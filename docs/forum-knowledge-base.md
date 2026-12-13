@@ -99,3 +99,34 @@
 3. **`Pilot Quantity Learning`:** İnjektor kodlaması (IMA) və ya kobud boş dövriyyə/dizel vurması zamanı (`ECT ≥ 80°C`, A/C/işıqlar sönülü, sabit akkumulyator gərginliyi!).
 4. **`EGR Learning` / `EGR Valve Initialization`:** EGR təmizliyi və ya dəyişimi sonrası 0%–100% bağlanma gərginliyini (`Close Lrn. Val.`) yenidən öyrədir.
 5. **Qızıl Qayda:** Gərginlik `12.1V` kimi aşağı olanda və ya aktiv hard DTC-lər qaldıqda Techstream `Pilot Quantity Learning` və `Supply Pump Initialization` prosedurlarını **yarımçıq kəsir** — əvvəl stabil `13.8V+` enerji / şarj cihazı qoşun və DTC-ləri təmizləyin.
+
+---
+
+## 8. Canlı Chrome-dan Əldə Olunan `2AD-FHV` Konstruktiv Detallar & Tam Rəsmi TSB Siyahısı (`toyota-club.net`)
+
+### `2AD-FHV` vs `2AD-FTV` Dəqiq Mexaniki Fərqlər
+- **Su-soyutmalı VNT Turbo:** `2AD-FTV`-də turbo yalnız yağla, **`2AD-FHV`-də isə həm yağ, həm də antifriz (su) ilə soyudulur.**
+- **Elektron Rail Təzyiq Boşaltma Klapanı (Pressure Discharge Valve):** `2AD-FTV`-də mexaniki (`211 MPa`) məhdudlaşdırıcıdır; **`2AD-FHV`-də EDU tərəfindən elektron idarə olunur** və SCV ilə birlikdə cüt-dövrəli `35–200 MPa` təzyiq tənzimləməsi + fövqəladə boşaltma edir.
+- **İki-kanallı (Dual-Channel) Rail Təzyiq Sensoru** (`-FHV`).
+- **Eksantrik Ötürməsi:** `9.525 mm` addımlı zəncir yalnız **egzoz eksantrik valını** fırladır; **sorma eksantrik valı** egzoz valından dişli ilə hərəkət alır. Vakuum nasosu sorma valının önündən, HP3 yanacaq nasosu egzoz valının arxasından fırlanır.
+- **Porşen və Blok:** İncədivarlı çuqun gilizlər alüminium açıq-göyərtəli bloka əridilib (yonulub təmir olunmur); porşenlərin üst halqa yuvacıqlarında *ni-resist* halqa, daxili yağ soyutma kanalı, ətəyində polimer örtük və altında yağ soyutma forsunkaları var.
+- **EGR Cooler Bypass Klapanı + VSV:** Aşağı yükdə egzoz qazını həddən artıq soyutmamaq üçün EGR soyuducusunu yan keçir (DPF/D-CAT versiyalarda).
+- **D-CAT 4-Mərhələli Kimya:** `NSR` + `DPNR` + arxa səsboğucuda oksidləşdirici katalizator; **A/F Ratio Sensor (AFS)** DPNR katalizatorundan **sonra** yerləşir. 4 rejim: (1) NOx yığılması, (2) NOx reduksiyası, (3) PM his yandırılması, (4) Kükürd (Desulphurization) təmizlənməsi.
+- **Boş Dövriyyədə Səs Azaltma:** Boş dövriyyədə ECU piezo injektorlara verilən gərginliyi azaldaraq işləmə sürətini yumşaldır və dizel vurma səsini aşağı salır; ümumilikdə 4 mərhələyə qədər püskürür (2-mərhələli pilot + əsas + sonrakı).
+
+### Hər `2AD-FHV` Sahibinin Bilməli Olduğu 25 Rəsmi Toyota TSB Bülleteni
+- **`EG-0050T-1008`** — `DTC P1386` Exhaust injector malfunction (5-ci injektor)
+- **`EG-0170T-0311-EN`** — `DTC P2002` DPNR / Pre-June 2007 dar `Pipe No.1` / 5-ci injektor `FB < 1.4` / Step 9B M8 bolt testi
+- **`EG-0018T-0809`** & **`EG-0003L-0110`** — Turbocharger overboost (`DTC P1251`, VNT turbo)
+- **`EG-0167T-0311`** — Qırıq dizel drossel dişlisi: anormal səs və `DTC P0488`
+- **`EG-0041L-0310`** — MIL + `DTC P0088` və ya `P0093` (SCV klapanı)
+- **`EG-0041T-0412`** & **`EG-0019L-0114`** — `05AD` (T25!) mühərriki: EGR nasazlığı səbəbindən güc itkisi (`P0400` ilə və ya DTC-siz; sorma kollektoru, EGR klapanı, EGR soyuducusu, injektor)
+- **`EG-0018T-0212`** — `08-AD`: `P0400` EGR axını (silindr başlığı qapağı)
+- **`EG-0067T-0510`**, **`EG-0038L-0412`**, **`EG-0061T-0712`**, **`EG-0034L-0511`**, **`EG-0009T-0311`**, **`EG-00127T-TME`** (2019) — Yağ sərfiyyatı (porşen/halqa dəstləri `13101-0R080 → 0R081`, short block `11410-09416 → 09417`)
+- **`EG-0072T-0610`** & **`EG-0119T-1211`** — Mühərrik qızması / başlıq araqatı (ZKD) / porşenlərdə karbon səbəbindən antifriz itkisi
+- **`EG-0076T-0710`** — Karter qatları arasından yağ sızması (yağ səviyyəsi sensoru)
+- **`EG-0078T-0710`** — HP3 yanacaq nasosunun silindr elementlərində çat
+- **`EG-0132T-1110`** — Soyuqda çətin işəsalma (SCV, injektor)
+- **`EG-0144T-1210`** — **`2AD-FHV`**: Qeyri-sabit boş dövriyyə / çətin işəsalma (közərmə şamları / glow plugs)
+- **`EG-0090T-1011`** — EDU sıradan çıxması səbəbindən işə düşməmə (`DTC P062D` / `P1604`)
+- **`EG-0108T-1211`**, **`EG-0068T-0514`**, **`EG-0130T-1215`**, **`EG-0024T-0212`** — Piezo injektor vurması, deformasiya (`P0093`), `P0201–P0208`, `P062D`
