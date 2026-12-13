@@ -23,6 +23,14 @@ import { AVENSIS_NARRATOR_STEPS } from '../data/narratorSteps';
 export type CutawayAxis = 'none' | 'x' | 'y' | 'z';
 export type RightPanelTab = 'oscilloscope' | 'presets' | 'narrator' | 'json' | 'csv';
 export type UiMode = 'basic' | 'advanced';
+export type RealCaseSnapshotId = 'load_ffd' | 'idle_p0400' | 'koeo_b2799';
+
+function lerpOpt(a: number | undefined, b: number | undefined, t: number): number | undefined {
+  if (a === undefined && b === undefined) return undefined;
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return a + (b - a) * t;
+}
 
 interface SimulatorStore {
   // Mode (Basic = clean core engine + full exhaust; Advanced = complete vehicle powertrain & all tools)
@@ -35,6 +43,11 @@ interface SimulatorStore {
   fpsEstimate: number;
   activePresetId: string;
   realCaseMode: boolean;
+  realCaseSnapshot: RealCaseSnapshotId;
+
+  // Panel Layout
+  leftPanelCollapsed: boolean;
+  rightPanelCollapsed: boolean;
 
   // Playback & Time
   paused: boolean;
@@ -66,12 +79,15 @@ interface SimulatorStore {
   csvLog: TechstreamLog | null;
   csvPlaybackActive: boolean;
   csvPlaying: boolean;
+  csvSpeed: number;
   csvSampleIndex: number;
   csvPlaybackAccumSec: number;
   csvActiveFfdIndex: number | null;
 
   // Actions
   setUiMode: (mode: UiMode) => void;
+  setLeftPanelCollapsed: (collapsed: boolean) => void;
+  setRightPanelCollapsed: (collapsed: boolean) => void;
   tick: (dtSec: number) => void;
   stepSingleDegree: (deltaDeg: number) => void;
   setControl: <K extends keyof EngineControls>(key: K, value: EngineControls[K]) => void;
@@ -79,6 +95,7 @@ interface SimulatorStore {
   setInjectorFault: (cylIndex: number, value: number) => void;
   setCompressionLoss: (cylIndex: number, value: number) => void;
   applyPreset: (presetId: string) => void;
+  applyRealCaseSnapshot: (snapshot: RealCaseSnapshotId) => void;
   applyJsonScenario: (scenario: DiagnosticScenarioJSON, mergedFaults: FaultState) => void;
   resetHealthy: () => void;
 
@@ -107,6 +124,7 @@ interface SimulatorStore {
   clearCsvLog: () => void;
   setCsvSampleIndex: (idx: number) => void;
   setCsvPlaying: (playing: boolean) => void;
+  setCsvSpeed: (speed: number) => void;
   selectCsvFreezeFrame: (ffdIdx: number | null) => void;
 }
 
@@ -139,6 +157,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   fpsEstimate: 60,
   activePresetId: 'healthy-baseline',
   realCaseMode: false,
+  realCaseSnapshot: 'load_ffd',
+
+  leftPanelCollapsed: false,
+  rightPanelCollapsed: false,
 
   paused: false,
   timeScale: 0.08,
@@ -148,7 +170,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   cameraPresetId: 'overview',
   cameraRequestCounter: 0,
   cutawayAxis: 'none',
-  cutawayOffset: 0.45,
+  cutawayOffset: 0.1,
   xrayMode: false,
   show3DBadges: false,
   visibleSubsystems: { ...BASIC_VISIBILITY },
@@ -165,6 +187,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   csvLog: null,
   csvPlaybackActive: false,
   csvPlaying: false,
+  csvSpeed: 1.0,
   csvSampleIndex: 0,
   csvPlaybackAccumSec: 0,
   csvActiveFfdIndex: null,
@@ -177,6 +200,9 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       cameraPresetId: mode === 'advanced' ? 'full_vehicle' : 'overview',
       cameraRequestCounter: s.cameraRequestCounter + 1,
     })),
+
+  setLeftPanelCollapsed: (leftPanelCollapsed) => set({ leftPanelCollapsed }),
+  setRightPanelCollapsed: (rightPanelCollapsed) => set({ rightPanelCollapsed }),
 
   tick: (dtSec) => {
     const state = get();
@@ -203,37 +229,48 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       }
     }
 
-    // Techstream CSV playback
+    // Techstream CSV playback with smooth sample-to-sample interpolation
     let effectiveControls = state.controls;
     let nextCsvIdx = state.csvSampleIndex;
     let nextCsvAccum = state.csvPlaybackAccumSec;
     let csvIdxChanged = false;
     let csvOverrideSample = null;
+    let csvAlpha = 0;
+    let csvNextSample = null;
 
     if (state.csvPlaybackActive && state.csvLog) {
+      const stepInterval = 0.85 / Math.max(0.25, state.csvSpeed);
       if (state.csvActiveFfdIndex !== null && state.csvLog.freezeFrames[state.csvActiveFfdIndex]) {
         csvOverrideSample = state.csvLog.freezeFrames[state.csvActiveFfdIndex].sample;
       } else if (state.csvLog.snapshotSamples.length > 0) {
         if (state.csvPlaying && !state.paused) {
           nextCsvAccum += dt;
-          if (nextCsvAccum >= 0.75) {
-            nextCsvAccum = 0;
+          if (nextCsvAccum >= stepInterval) {
+            nextCsvAccum -= stepInterval;
             nextCsvIdx = (nextCsvIdx + 1) % state.csvLog.snapshotSamples.length;
             csvIdxChanged = true;
           }
+          csvAlpha = Math.max(0, Math.min(1, nextCsvAccum / stepInterval));
         }
         csvOverrideSample = state.csvLog.snapshotSamples[nextCsvIdx] ?? null;
+        csvNextSample =
+          state.csvPlaying && state.csvLog.snapshotSamples.length > 1
+            ? state.csvLog.snapshotSamples[(nextCsvIdx + 1) % state.csvLog.snapshotSamples.length] ?? null
+            : null;
       }
 
       if (csvOverrideSample) {
+        const interpRpm = lerpOpt(csvOverrideSample.engineSpeedRpm, csvNextSample?.engineSpeedRpm, csvAlpha);
+        const interpEct = lerpOpt(csvOverrideSample.coolantTempC, csvNextSample?.coolantTempC, csvAlpha);
+        const interpMap = lerpOpt(csvOverrideSample.mapKpa, csvNextSample?.mapKpa, csvAlpha);
         effectiveControls = {
           ...state.controls,
-          targetRpm: csvOverrideSample.engineSpeedRpm ?? state.controls.targetRpm,
-          keyOnEngineOff: (csvOverrideSample.engineSpeedRpm ?? 1) === 0,
-          engineTempC: csvOverrideSample.coolantTempC ?? state.controls.engineTempC,
+          targetRpm: interpRpm ?? state.controls.targetRpm,
+          keyOnEngineOff: (interpRpm ?? 1) < 50,
+          engineTempC: interpEct ?? state.controls.engineTempC,
           throttle:
-            csvOverrideSample.mapKpa !== undefined
-              ? Math.max(0.05, Math.min(1, (csvOverrideSample.mapKpa - 96) / 135))
+            interpMap !== undefined
+              ? Math.max(0.05, Math.min(1, (interpMap - 96) / 135))
               : state.controls.throttle,
         };
       }
@@ -251,26 +288,31 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     let telemetry = rawTelemetry;
     if (csvOverrideSample) {
       const s = csvOverrideSample;
-      const battV = s.batteryVoltageV ?? rawTelemetry.batteryVoltageV;
-      const rpm = s.engineSpeedRpm !== undefined ? Math.round(s.engineSpeedRpm) : rawTelemetry.rpm;
+      const n = csvNextSample;
+      const battV = Number((lerpOpt(s.batteryVoltageV, n?.batteryVoltageV, csvAlpha) ?? rawTelemetry.batteryVoltageV).toFixed(2));
+      const rpmFloat = lerpOpt(s.engineSpeedRpm, n?.engineSpeedRpm, csvAlpha);
+      const rpm = rpmFloat !== undefined ? Math.round(rpmFloat) : rawTelemetry.rpm;
       const chargingFaultActive = rpm > 120 && battV < 13.5;
+      const dpfDiff = Number((lerpOpt(s.dpfDiffPressureKpa, n?.dpfDiffPressureKpa, csvAlpha) ?? rawTelemetry.dpfDiffPressureKpa).toFixed(3));
+      const b1s1 = Number((lerpOpt(s.exhaustTempB1S1C, n?.exhaustTempB1S1C, csvAlpha) ?? rawTelemetry.exhaustTempB1S1C).toFixed(1));
+      const b1s2 = Number((lerpOpt(s.exhaustTempB1S2C, n?.exhaustTempB1S2C, csvAlpha) ?? rawTelemetry.exhaustTempB1S2C).toFixed(1));
       telemetry = {
         ...rawTelemetry,
         rpm,
         batteryVoltageV: battV,
         chargingFaultActive,
-        coolantTempC: s.coolantTempC ?? rawTelemetry.coolantTempC,
-        mafGs: s.mafGs ?? rawTelemetry.mafGs,
-        mapKpa: s.mapKpa ?? rawTelemetry.mapKpa,
-        actualRailPressureMpa: s.fuelPressMpa ?? rawTelemetry.actualRailPressureMpa,
-        targetEgrPct: s.targetEgrPct ?? rawTelemetry.targetEgrPct,
-        egrLiftSensorVoltPct: s.egrLiftSensorVoltPct ?? rawTelemetry.egrLiftSensorVoltPct,
+        coolantTempC: Number((lerpOpt(s.coolantTempC, n?.coolantTempC, csvAlpha) ?? rawTelemetry.coolantTempC).toFixed(1)),
+        mafGs: Number((lerpOpt(s.mafGs, n?.mafGs, csvAlpha) ?? rawTelemetry.mafGs).toFixed(2)),
+        mapKpa: Number((lerpOpt(s.mapKpa, n?.mapKpa, csvAlpha) ?? rawTelemetry.mapKpa).toFixed(1)),
+        actualRailPressureMpa: Number((lerpOpt(s.fuelPressMpa, n?.fuelPressMpa, csvAlpha) ?? rawTelemetry.actualRailPressureMpa).toFixed(1)),
+        targetEgrPct: Number((lerpOpt(s.targetEgrPct, n?.targetEgrPct, csvAlpha) ?? rawTelemetry.targetEgrPct).toFixed(1)),
+        egrLiftSensorVoltPct: Number((lerpOpt(s.egrLiftSensorVoltPct, n?.egrLiftSensorVoltPct, csvAlpha) ?? rawTelemetry.egrLiftSensorVoltPct).toFixed(1)),
         egrCloseLrnValV: s.egrCloseLrnValV ?? rawTelemetry.egrCloseLrnValV,
-        actualThrottlePct: s.actualThrottlePct ?? rawTelemetry.actualThrottlePct,
-        vntVanePct: s.vntCommandPct ?? rawTelemetry.vntVanePct,
-        dpfDiffPressureKpa: s.dpfDiffPressureKpa ?? rawTelemetry.dpfDiffPressureKpa,
-        exhaustTempB1S1C: s.exhaustTempB1S1C ?? rawTelemetry.exhaustTempB1S1C,
-        exhaustTempB1S2C: s.exhaustTempB1S2C ?? rawTelemetry.exhaustTempB1S2C,
+        actualThrottlePct: Number((lerpOpt(s.actualThrottlePct, n?.actualThrottlePct, csvAlpha) ?? rawTelemetry.actualThrottlePct).toFixed(1)),
+        vntVanePct: Number((lerpOpt(s.vntCommandPct, n?.vntCommandPct, csvAlpha) ?? rawTelemetry.vntVanePct).toFixed(1)),
+        dpfDiffPressureKpa: dpfDiff,
+        exhaustTempB1S1C: b1s1,
+        exhaustTempB1S2C: b1s2,
         exhaustFuelAdditionFb: s.exhaustFuelAdditionFb ?? rawTelemetry.exhaustFuelAdditionFb,
         injectorCorrections: s.injectorFeedback ?? rawTelemetry.injectorCorrections,
         statusLevel: chargingFaultActive ? 'charging_alert' : rawTelemetry.statusLevel,
@@ -332,16 +374,30 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       const nextControls = { ...s.controls, [key]: value };
       if (key === 'tsbHosesDisconnected' && value === true) {
         nextControls.tsbPluggedHoseRegenTest = false;
+        nextControls.tsbMaf3000Test = false;
       }
       if (key === 'tsbPluggedHoseRegenTest' && value === true) {
         nextControls.tsbHosesDisconnected = false;
+        nextControls.tsbMaf3000Test = false;
         nextControls.dpnrRegenActive = true;
         nextControls.keyOnEngineOff = false;
         if (nextControls.targetRpm < 1800) nextControls.targetRpm = 2200;
       }
+      if (key === 'tsbMaf3000Test' && value === true) {
+        nextControls.tsbHosesDisconnected = false;
+        nextControls.tsbPluggedHoseRegenTest = false;
+        nextControls.dpnrRegenActive = false;
+        nextControls.keyOnEngineOff = false;
+        nextControls.targetRpm = 3000;
+        nextControls.throttle = 0.06;
+      }
+      if ((key === 'targetRpm' || key === 'throttle') && s.controls.tsbMaf3000Test) {
+        nextControls.tsbMaf3000Test = false;
+      }
       if (key === 'keyOnEngineOff' && value === true) {
         nextControls.dpnrRegenActive = false;
         nextControls.tsbPluggedHoseRegenTest = false;
+        nextControls.tsbMaf3000Test = false;
       }
       return { controls: nextControls, csvPlaybackActive: false };
     }),
@@ -373,6 +429,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     set((s) => ({
       activePresetId: preset.id,
       realCaseMode: isRealCase,
+      realCaseSnapshot: 'load_ffd',
       controls: buildControlsFromPreset(preset),
       faults: buildFaultStateFromPreset(preset),
       csvPlaybackActive: false,
@@ -380,6 +437,69 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       cameraRequestCounter: preset.recommendedCamera
         ? s.cameraRequestCounter + 1
         : s.cameraRequestCounter,
+    }));
+  },
+
+  applyRealCaseSnapshot: (snapshot) => {
+    const avensisPreset = FAULT_PRESETS[0];
+    const baseFaults = buildFaultStateFromPreset(avensisPreset);
+    const baseControls = buildControlsFromPreset(avensisPreset);
+
+    const snapshotConfig: Record<
+      RealCaseSnapshotId,
+      { controls: Partial<EngineControls>; cam: string }
+    > = {
+      load_ffd: {
+        controls: {
+          targetRpm: 2693,
+          throttle: 0.705,
+          engineTempC: 89,
+          dpnrRegenActive: true,
+          keyOnEngineOff: false,
+          tsbHosesDisconnected: false,
+          tsbPluggedHoseRegenTest: false,
+          tsbMaf3000Test: false,
+        },
+        cam: 'dpnr_diff',
+      },
+      idle_p0400: {
+        controls: {
+          targetRpm: 1000,
+          throttle: 0.08,
+          engineTempC: 54,
+          dpnrRegenActive: false,
+          keyOnEngineOff: false,
+          tsbHosesDisconnected: false,
+          tsbPluggedHoseRegenTest: false,
+          tsbMaf3000Test: false,
+        },
+        cam: 'intake_egr',
+      },
+      koeo_b2799: {
+        controls: {
+          targetRpm: 800,
+          throttle: 0,
+          engineTempC: 43,
+          dpnrRegenActive: false,
+          keyOnEngineOff: true,
+          tsbHosesDisconnected: false,
+          tsbPluggedHoseRegenTest: false,
+          tsbMaf3000Test: false,
+        },
+        cam: 'charging',
+      },
+    };
+
+    const cfg = snapshotConfig[snapshot];
+    set((s) => ({
+      activePresetId: avensisPreset.id,
+      realCaseMode: true,
+      realCaseSnapshot: snapshot,
+      faults: baseFaults,
+      controls: { ...baseControls, ...cfg.controls },
+      csvPlaybackActive: false,
+      cameraPresetId: cfg.cam,
+      cameraRequestCounter: s.cameraRequestCounter + 1,
     }));
   },
 
@@ -413,7 +533,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
           : cameraPresetId === 'overview' || cameraPresetId === 'full_vehicle'
           ? 'none'
           : s.cutawayAxis,
-      cutawayOffset: cameraPresetId === 'cylinders' ? 0.48 : s.cutawayOffset,
+      cutawayOffset: cameraPresetId === 'cylinders' ? 0.1 : s.cutawayOffset,
     })),
   setCutawayAxis: (cutawayAxis) => set({ cutawayAxis }),
   setCutawayOffset: (cutawayOffset) => set({ cutawayOffset }),
@@ -492,6 +612,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     })),
   setCsvPlaying: (csvPlaying) =>
     set({ csvPlaying, csvActiveFfdIndex: null, csvPlaybackActive: true }),
+  setCsvSpeed: (csvSpeed) => set({ csvSpeed: Math.max(0.25, Math.min(4, csvSpeed)) }),
   selectCsvFreezeFrame: (ffdIdx) =>
     set({
       csvActiveFfdIndex: ffdIdx,

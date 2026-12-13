@@ -4,7 +4,10 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
-import { computeEngineKinematics } from '../engine/kinematics';
+import {
+  CYLINDER_PHASE_OFFSETS_DEG,
+  computeEngineKinematics,
+} from '../engine/kinematics';
 import {
   BORE_RADIUS,
   CAM_Y,
@@ -20,6 +23,8 @@ import {
   SCALE_M_TO_SCENE,
 } from '../data/dimensions';
 import {
+  createCamLobeGeometry,
+  createCrankCounterweightGeometry,
   createCylinderHeadGeometry,
   createSculptedBlockGeometry,
   createValveCoverGeometry,
@@ -56,6 +61,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
   const combustionMeshRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const intakeValveRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const exhaustValveRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
+  const glowTipRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const busPulseRef = useRef<THREE.Mesh>(null);
 
   const geos = useMemo(() => {
@@ -68,14 +74,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const pistonBowl = new THREE.CylinderGeometry(BORE_RADIUS * 0.52, BORE_RADIUS * 0.38, 0.14, 14);
     const rodGeo = new THREE.BoxGeometry(0.1, ROD_LENGTH, 0.14);
     const crankMain = new THREE.CylinderGeometry(0.16, 0.16, 4.3, 14);
-    const crankThrow = new THREE.CylinderGeometry(0.12, 0.12, 0.36, 10);
-    const crankWeb = new THREE.CylinderGeometry(0.28, 0.24, 0.1, 10);
+    const crankThrow = new THREE.CylinderGeometry(0.125, 0.125, 0.36, 12);
+    const crankWeb = createCrankCounterweightGeometry(0.1);
+    const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.16, 18);
     const balShaft = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10);
     const flywheel = new THREE.CylinderGeometry(0.96, 0.96, 0.22, 24);
     const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 12);
-    const camLobe = new THREE.CylinderGeometry(0.13, 0.13, 0.09, 10);
+    const camLobe = createCamLobeGeometry(0.1, 0.09, 0.085);
     const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 8);
     const valveHead = new THREE.CylinderGeometry(0.13, 0.11, 0.045, 10);
+    const valveSpring = new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10, 3, true);
+    const glowPlugBody = new THREE.CylinderGeometry(0.036, 0.032, 0.62, 8);
+    const glowPlugTip = new THREE.CylinderGeometry(0.024, 0.018, 0.18, 8);
+    const rodBigEnd = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 12);
     const sprocketBig = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16);
     const sprocketSmall = new THREE.CylinderGeometry(0.2, 0.2, 0.1, 14);
     const timingChainCurve = new THREE.CatmullRomCurve3(
@@ -129,12 +140,17 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       crankMain,
       crankThrow,
       crankWeb,
+      crankPulley,
       balShaft,
       flywheel,
       camShaft,
       camLobe,
       valveStem,
       valveHead,
+      valveSpring,
+      glowPlugBody,
+      glowPlugTip,
+      rodBigEnd,
       sprocketBig,
       sprocketSmall,
       timingChain,
@@ -206,6 +222,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           mat.color.setRGB(1.0, 0.78, 0.18);
           mat.opacity = c.compressionGlow * 0.42;
           cMesh.position.y = DECK_Y - 0.15;
+        }
+      }
+      const glowTip = glowTipRefs.current[idx];
+      if (glowTip) {
+        const gMat = glowTip.material as THREE.MeshBasicMaterial;
+        const gpPct = telemetry.glowPlugPowerPct / 100;
+        if (gpPct > 0.05) {
+          const pulse = 0.85 + 0.15 * Math.sin(t * 7 + idx);
+          gMat.color.setRGB(1.0, 0.42 + 0.4 * gpPct * pulse, 0.12 * gpPct);
+          gMat.opacity = 0.45 + 0.52 * gpPct;
+        } else {
+          gMat.color.setRGB(0.38, 0.45, 0.55);
+          gMat.opacity = 0.35;
         }
       }
     });
@@ -293,12 +322,13 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           />
           {CYLINDER_X.map((cx, i) => {
             const dir = i === 0 || i === 3 ? 1 : -1;
+            const webRotX = dir === 1 ? 0 : Math.PI;
             return (
               <group key={i} position={[cx, 0, 0]}>
                 <WireMesh
                   geometry={geos.crankWeb}
-                  position={[-0.22, dir * 0.18, 0]}
-                  rotation={[0, 0, Math.PI / 2]}
+                  position={[-0.22, 0, 0]}
+                  rotation={[webRotX, 0, 0]}
                   edgeColor="#cbd5e1"
                   fillColor="#334155"
                   fillOpacity={0.35}
@@ -307,8 +337,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
                 />
                 <WireMesh
                   geometry={geos.crankWeb}
-                  position={[0.22, dir * 0.18, 0]}
-                  rotation={[0, 0, Math.PI / 2]}
+                  position={[0.22, 0, 0]}
+                  rotation={[webRotX, 0, 0]}
                   edgeColor="#cbd5e1"
                   fillColor="#334155"
                   fillOpacity={0.35}
@@ -328,6 +358,16 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               </group>
             );
           })}
+          <WireMesh
+            geometry={geos.crankPulley}
+            position={[-2.22, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#38bdf8"
+            fillColor="#1e293b"
+            fillOpacity={0.36}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
         </group>
 
         {CYLINDER_X.map((cx, i) => (
@@ -370,6 +410,16 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
                 fillColor="#475569"
                 fillOpacity={0.35}
                 faultLevel={maxCompLoss > 0.35 && faults.compressionLoss[i] > 0.35 ? 0.8 : 0}
+                xrayMode={xrayMode}
+                clippingPlanes={clippingPlanes}
+              />
+              <WireMesh
+                geometry={geos.rodBigEnd}
+                position={[0, -ROD_LENGTH * 0.5, 0]}
+                rotation={[0, 0, Math.PI / 2]}
+                edgeColor="#94a3b8"
+                fillColor="#334155"
+                fillOpacity={0.38}
                 xrayMode={xrayMode}
                 clippingPlanes={clippingPlanes}
               />
@@ -444,6 +494,32 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           fillOpacity={0.45}
           clippingPlanes={clippingPlanes}
         />
+        {/* 4x Denso Ceramic Glow Plugs (glow orange-gold into combustion chamber during Cold Start!) */}
+        {CYLINDER_X.map((cx, i) => (
+          <group key={i} position={[cx + 0.18, DECK_Y + 0.24, 0.26]} rotation={[-0.42, 0, 0]}>
+            <WireMesh
+              geometry={geos.glowPlugBody}
+              edgeColor="#94a3b8"
+              fillColor="#1e293b"
+              fillOpacity={0.42}
+              clippingPlanes={clippingPlanes}
+            />
+            <mesh
+              ref={(el) => {
+                glowTipRefs.current[i] = el;
+              }}
+              geometry={geos.glowPlugTip}
+              position={[0, -0.36, 0]}
+            >
+              <meshBasicMaterial
+                color="#64748b"
+                transparent
+                opacity={0.4}
+                clippingPlanes={clippingPlanes}
+              />
+            </mesh>
+          </group>
+        ))}
       </PartGroup>
 
       {/* 4. TWIN CAMSHAFTS & 16 VALVES */}
@@ -459,12 +535,16 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
-          {CYLINDER_X.map((cx, i) => (
-            <group key={i}>
-              <WireMesh geometry={geos.camLobe} position={[cx - 0.16, 0.05, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillOpacity={0.3} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.camLobe} position={[cx + 0.16, 0.05, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillOpacity={0.3} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-            </group>
-          ))}
+          {CYLINDER_X.map((cx, i) => {
+            // Exact 1-3-4-2 cam lobe phase so lobe nose presses straight down (-Y) at peak intake lift (462°)
+            const lobePhase = Math.PI - (((462 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
+            return (
+              <group key={i}>
+                <WireMesh geometry={geos.camLobe} position={[cx - 0.16, 0, 0]} rotation={[lobePhase, 0, 0]} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.42} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+                <WireMesh geometry={geos.camLobe} position={[cx + 0.16, 0, 0]} rotation={[lobePhase, 0, 0]} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.42} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+              </group>
+            );
+          })}
         </group>
 
         <group ref={exhaustCamRef} position={[0, CAM_Y, EXHAUST_CAM_Z]}>
@@ -478,16 +558,27 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
-          {CYLINDER_X.map((cx, i) => (
-            <group key={i}>
-              <WireMesh geometry={geos.camLobe} position={[cx - 0.16, -0.05, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fdba74" fillOpacity={0.3} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.camLobe} position={[cx + 0.16, -0.05, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fdba74" fillOpacity={0.3} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-            </group>
-          ))}
+          {CYLINDER_X.map((cx, i) => {
+            // Exact 1-3-4-2 cam lobe phase so lobe nose presses straight down (-Y) at peak exhaust lift (261°)
+            const lobePhase = Math.PI - (((261 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
+            return (
+              <group key={i}>
+                <WireMesh geometry={geos.camLobe} position={[cx - 0.16, 0, 0]} rotation={[lobePhase, 0, 0]} edgeColor="#fdba74" fillColor="#7c2d12" fillOpacity={0.42} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+                <WireMesh geometry={geos.camLobe} position={[cx + 0.16, 0, 0]} rotation={[lobePhase, 0, 0]} edgeColor="#fdba74" fillColor="#7c2d12" fillOpacity={0.42} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+              </group>
+            );
+          })}
         </group>
 
         {CYLINDER_X.map((cx, i) => (
           <group key={i}>
+            {/* Static Valve Springs seated on head deck */}
+            {[-0.16, 0.16].map((dx) => (
+              <group key={`sp-${dx}`}>
+                <WireMesh geometry={geos.valveSpring} position={[cx + dx, DECK_Y + 0.42, INTAKE_CAM_Z * 0.72]} edgeColor="#38bdf8" fillOpacity={0.12} clippingPlanes={clippingPlanes} thresholdAngle={12} />
+                <WireMesh geometry={geos.valveSpring} position={[cx + dx, DECK_Y + 0.42, EXHAUST_CAM_Z * 0.72]} edgeColor="#fb923c" fillOpacity={0.12} clippingPlanes={clippingPlanes} thresholdAngle={12} />
+              </group>
+            ))}
             <group
               ref={(el) => {
                 intakeValveRefs.current[i] = el;

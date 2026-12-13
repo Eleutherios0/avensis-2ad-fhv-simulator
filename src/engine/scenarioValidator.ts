@@ -148,6 +148,7 @@ export function validateDiagnosticScenarioJson(rawText: string): ValidationResul
     if (typeof c.dpnrRegenActive === 'boolean') controls.dpnrRegenActive = c.dpnrRegenActive;
     if (typeof c.tsbHosesDisconnected === 'boolean') controls.tsbHosesDisconnected = c.tsbHosesDisconnected;
     if (typeof c.tsbPluggedHoseRegenTest === 'boolean') controls.tsbPluggedHoseRegenTest = c.tsbPluggedHoseRegenTest;
+    if (typeof c.tsbMaf3000Test === 'boolean') controls.tsbMaf3000Test = c.tsbMaf3000Test;
     if (typeof c.keyOnEngineOff === 'boolean') controls.keyOnEngineOff = c.keyOnEngineOff;
   }
 

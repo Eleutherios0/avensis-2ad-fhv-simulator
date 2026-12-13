@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import type { HistoryPoint } from '../engine/liveState';
 
 interface ChartSeries {
   label: string;
+  unit?: string;
+  decimals?: number;
   color: string;
   getValue: (p: HistoryPoint) => number;
   min: number;
@@ -20,8 +22,8 @@ interface CanvasScopeProps {
 }
 
 /**
- * Self-animating HTML5 Canvas oscilloscope reading `liveSim.history` directly
- * inside requestAnimationFrame (~30fps canvas redraw) with ZERO React re-renders.
+ * Crisp HiDPI HTML5 Canvas oscilloscope with interactive mouse hover inspection.
+ * Reads `liveSim.history` directly inside requestAnimationFrame with ZERO React re-renders.
  */
 const CanvasScope: React.FC<CanvasScopeProps> = ({
   title,
@@ -31,6 +33,10 @@ const CanvasScope: React.FC<CanvasScopeProps> = ({
   zeroLine,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hoverNormRef = useRef<number | null>(null);
+  const hoverDirtyRef = useRef(false);
+  const [hoverText, setHoverText] = useState<string | null>(null);
+
   const seriesRef = useRef(series);
   seriesRef.current = series;
   const thresholdRef = useRef(thresholdLine);
@@ -44,21 +50,36 @@ const CanvasScope: React.FC<CanvasScopeProps> = ({
 
     const draw = () => {
       rafId = requestAnimationFrame(draw);
-      if (liveSim.historyVersion === lastVersion && lastVersion !== -1) return;
+      if (liveSim.historyVersion === lastVersion && !hoverDirtyRef.current && lastVersion !== -1) {
+        return;
+      }
       lastVersion = liveSim.historyVersion;
+      hoverDirtyRef.current = false;
 
       const canvas = canvasRef.current;
       if (!canvas) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = canvas.clientWidth || 320;
+      const cssH = canvas.clientHeight || 74;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
+      ctx.save();
+      ctx.scale(dpr, dpr);
 
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = cssW;
+      const h = cssH;
       const history = liveSim.history;
 
       ctx.fillStyle = '#080c12';
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#172030';
+      ctx.strokeStyle = '#152030';
       ctx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 40) {
         ctx.beginPath();
@@ -101,7 +122,7 @@ const CanvasScope: React.FC<CanvasScopeProps> = ({
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = tLine.color;
-        ctx.font = '9px monospace';
+        ctx.font = '600 9px Consolas, monospace';
         ctx.fillText(tLine.label, 4, Math.max(10, ty - 3));
       }
 
@@ -109,7 +130,7 @@ const CanvasScope: React.FC<CanvasScopeProps> = ({
         const stepX = w / 199;
         seriesRef.current.forEach((s) => {
           ctx.strokeStyle = s.color;
-          ctx.lineWidth = 1.7;
+          ctx.lineWidth = 1.75;
           ctx.beginPath();
           for (let idx = 0; idx < history.length; idx++) {
             const x = idx * stepX;
@@ -119,20 +140,83 @@ const CanvasScope: React.FC<CanvasScopeProps> = ({
           }
           ctx.stroke();
         });
+
+        // Interactive hover crosshair & sample dots
+        const hNorm = hoverNormRef.current;
+        if (hNorm !== null) {
+          const maxIdx = history.length - 1;
+          const idx = Math.max(0, Math.min(maxIdx, Math.round(hNorm * 199)));
+          const cx = idx * stepX;
+          const pt = history[idx];
+
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(cx, 0);
+          ctx.lineTo(cx, h);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (pt) {
+            seriesRef.current.forEach((s) => {
+              const py = toY(s.getValue(pt), s.min, s.max);
+              ctx.fillStyle = s.color;
+              ctx.beginPath();
+              ctx.arc(cx, py, 3, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+        }
       }
+
+      ctx.restore();
     };
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const norm = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    hoverNormRef.current = norm;
+    hoverDirtyRef.current = true;
+    const history = liveSim.history;
+    if (history.length > 0) {
+      const idx = Math.max(0, Math.min(history.length - 1, Math.round(norm * 199)));
+      const pt = history[idx];
+      if (pt) {
+        const parts = seriesRef.current.map((s) => {
+          const v = s.getValue(pt);
+          const dec = s.decimals ?? (Math.abs(v) >= 100 ? 0 : 1);
+          return `${s.label.split(' ')[0]}: ${v.toFixed(dec)}${s.unit ?? ''}`;
+        });
+        setHoverText(parts.join(' • '));
+      }
+    }
+  };
+
+  const handleMouseLeave = () => {
+    hoverNormRef.current = null;
+    hoverDirtyRef.current = true;
+    setHoverText(null);
+  };
+
   return (
     <div className="scope-card">
       <div className="scope-header">
         <span className="scope-title">{title}</span>
-        <span className="scope-readout">{readout}</span>
+        <span className="scope-readout">{hoverText ?? readout}</span>
       </div>
-      <canvas ref={canvasRef} width={320} height={72} className="scope-canvas" />
+      <canvas
+        ref={canvasRef}
+        width={320}
+        height={74}
+        className="scope-canvas"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      />
       <div className="scope-legend">
         {series.map((s) => (
           <span key={s.label} className="legend-item">

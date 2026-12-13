@@ -25,7 +25,9 @@ const SimulationDriver: React.FC = () => {
       state.faults,
       state.soundVolume,
       state.paused,
-      state.controls.coldStartMode
+      state.controls.coldStartMode,
+      state.controls.tsbHosesDisconnected,
+      state.timeScale
     );
   });
   return null;
@@ -136,7 +138,7 @@ export const EngineScene: React.FC = () => {
           powerPreference: 'high-performance',
           localClippingEnabled: true,
         }}
-        dpr={1}
+        dpr={[1, 1.75]}
       >
         <color attach="background" args={['#0b0f14']} />
         <fog attach="fog" args={['#0b0f14', 22, 52]} />

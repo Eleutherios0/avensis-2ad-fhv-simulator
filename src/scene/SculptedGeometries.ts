@@ -237,3 +237,55 @@ export function createOvalMufflerGeometry(
   geo.computeVertexNormals();
   return geo;
 }
+
+/** Egg-shaped DOHC cam lobe profile (nose points toward +Y in local Y-Z plane, extruded along X) */
+export function createCamLobeGeometry(
+  baseRadius: number = 0.105,
+  noseLift: number = 0.085,
+  widthX: number = 0.085
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const steps = 24;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    // Smooth raised lobe nose centered at angle = 0 (+Y axis)
+    const noseFactor = Math.pow(Math.max(0, Math.cos(a)), 2.4);
+    const r = baseRadius + noseLift * noseFactor;
+    const z = Math.sin(a) * r;
+    const y = Math.cos(a) * r;
+    if (i === 0) shape.moveTo(z, y);
+    else shape.lineTo(z, y);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: widthX,
+    bevelEnabled: false,
+  });
+  geo.translate(0, 0, -widthX * 0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Fan-shaped forged crankshaft counterweight web (in Y-Z plane, opposing crank pin along -Y) */
+export function createCrankCounterweightGeometry(thicknessX: number = 0.1): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.14, 0.48);
+  shape.lineTo(0.14, 0.48);
+  shape.lineTo(0.2, 0.05);
+  shape.absarc(0, -0.06, 0.42, -0.22, -Math.PI + 0.22, true);
+  shape.lineTo(-0.2, 0.05);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thicknessX,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.015,
+    bevelSegments: 1,
+  });
+  geo.translate(0, 0, -thicknessX * 0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}

@@ -88,7 +88,8 @@ export function computeEngineKinematics(
   masterCrankDeg: number,
   combustionQuality: readonly [number, number, number, number] = [1, 1, 1, 1],
   compressionLoss: readonly [number, number, number, number] = [0, 0, 0, 0],
-  engineRunning: boolean = true
+  engineRunning: boolean = true,
+  postInjectionEnabled: boolean = false
 ): {
   crankAngleDeg: number;
   crankAngleRad: number;
@@ -106,20 +107,27 @@ export function computeEngineKinematics(
     const crankPinAngleRad = ((cycleAngleDeg % 360) * Math.PI) / 180;
     const { y, normalized, rodAngleRad } = computePistonDisplacement(crankPinAngleRad);
 
-    // Exhaust valve opens ~150° ATDC power -> closes ~372° (just past TDC overlap)
+    // Exhaust valve opens ~148° ATDC power -> closes ~374° (peak lift at 261° cycle -> cam angle 130.5°)
     const exhaustValveLiftMm = computeCamLift(cycleAngleDeg, 148, 374);
-    // Intake valve opens ~348° (overlap) -> closes ~575° (ABDC intake)
+    // Intake valve opens ~348° (overlap) -> closes ~576° (peak lift at 462° cycle -> cam angle 231°)
     const intakeValveLiftMm = computeCamLift(cycleAngleDeg, 348, 576);
+
+    // Exact per-cylinder cam lobe orientation (when cycleAngleDeg == peakDeg, lobe nose points straight down at -Y = Math.PI)
+    const exhaustCamLobeRad = (((cycleAngleDeg - 261) * 0.5) * Math.PI) / 180 + Math.PI;
+    const intakeCamLobeRad = (((cycleAngleDeg - 462) * 0.5) * Math.PI) / 180 + Math.PI;
 
     const stroke = getStrokePhase(cycleAngleDeg);
 
     // Denso Piezo multi-stage injection:
-    // Pilot injection: ~702°..711° (18..9° BTDC)
+    // Pilot injection: ~701°..711° (19..9° BTDC)
     // Main injection: ~715°..16° (5° BTDC to 16° ATDC)
+    // Post injection (active during DPNR regen thermal management): ~28°..42° ATDC
     const pilotInjectionActive =
       engineRunning && cycleAngleDeg >= 701 && cycleAngleDeg <= 711;
     const injectionActive =
       engineRunning && (cycleAngleDeg >= 715 || cycleAngleDeg <= 16);
+    const postInjectionActive =
+      engineRunning && postInjectionEnabled && cycleAngleDeg >= 28 && cycleAngleDeg <= 42;
 
     const compRetention = Math.max(0.15, 1 - (compressionLoss[idx] ?? 0));
     const combQ = Math.max(0, Math.min(1, combustionQuality[idx] ?? 1));
@@ -150,9 +158,12 @@ export function computeEngineKinematics(
       rodAngleRad,
       intakeValveLiftMm,
       exhaustValveLiftMm,
+      intakeCamLobeRad,
+      exhaustCamLobeRad,
       stroke,
       injectionActive,
       pilotInjectionActive,
+      postInjectionActive,
       combustionIntensity,
       compressionGlow,
     };

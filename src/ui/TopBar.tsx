@@ -3,6 +3,10 @@ import {
   AlertTriangle,
   Camera,
   Gauge,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Pause,
   Play,
   RotateCcw,
@@ -30,8 +34,12 @@ export const TopBar: React.FC = () => {
   const soundVolume = useSimulatorStore((s) => s.soundVolume);
   const cameraPresetId = useSimulatorStore((s) => s.cameraPresetId);
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
+  const leftPanelCollapsed = useSimulatorStore((s) => s.leftPanelCollapsed);
+  const rightPanelCollapsed = useSimulatorStore((s) => s.rightPanelCollapsed);
 
   const setPaused = useSimulatorStore((s) => s.setPaused);
+  const setLeftPanelCollapsed = useSimulatorStore((s) => s.setLeftPanelCollapsed);
+  const setRightPanelCollapsed = useSimulatorStore((s) => s.setRightPanelCollapsed);
   const setTimeScale = useSimulatorStore((s) => s.setTimeScale);
   const setSoundEnabled = useSimulatorStore((s) => s.setSoundEnabled);
   const setSoundVolume = useSimulatorStore((s) => s.setSoundVolume);
@@ -65,6 +73,13 @@ export const TopBar: React.FC = () => {
       <div className="topbar-row">
         {/* Brand + BASIC / ADVANCED Mode Switcher + Status */}
         <div className="brand-group">
+          <button
+            className="icon-btn"
+            onClick={() => setLeftPanelCollapsed(!leftPanelCollapsed)}
+            title={leftPanelCollapsed ? 'Show Controls Panel' : 'Hide Controls Panel'}
+          >
+            {leftPanelCollapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
+          </button>
           <div className="brand-title">
             <span className="brand-code">2AD-FHV</span>
             <span className="brand-sub">2.2 D-CAT</span>
@@ -199,8 +214,15 @@ export const TopBar: React.FC = () => {
               <Scissors size={12} /> Cutaway
             </button>
           )}
-          <button className="icon-btn" onClick={resetHealthy} title="Reset Healthy Baseline">
+          <button className="icon-btn" onClick={resetHealthy} title="Reset Healthy Baseline (H)">
             <RotateCcw size={13} />
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
+            title={rightPanelCollapsed ? 'Show Telemetry Panel' : 'Hide Telemetry Panel'}
+          >
+            {rightPanelCollapsed ? <PanelRightOpen size={13} /> : <PanelRightClose size={13} />}
           </button>
         </div>
       </div>

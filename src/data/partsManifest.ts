@@ -7,7 +7,12 @@ export type SubsystemId =
   | 'lubrication'
   | 'drivetrain_aux';
 
-export type MicroCutawayType = 'piezo_injector' | 'vnt_turbo' | 'dpf_diff_sensor';
+export type MicroCutawayType =
+  | 'piezo_injector'
+  | 'vnt_turbo'
+  | 'dpf_diff_sensor'
+  | 'egr_throttle_choke'
+  | 'alternator_charging';
 
 export interface PartManifestEntry {
   id: string;
@@ -74,6 +79,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     repairGuidance: 'Load-test battery and inspect B+ terminal & engine-to-chassis ground straps after alternator repair.',
     realCaseStatus: 'fault',
     realCaseNote: 'B2799 recorded at 0 RPM (12.5V); running bus sagged to 12.1V after 35 min drive.',
+    microCutaway: 'alternator_charging',
   },
   {
     id: 'alternator',
@@ -93,6 +99,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'PRIORITY #1 REPAIR: Measure voltage at alternator B+ stud vs. battery post at 2,000 RPM. Replace worn brushes, voltage regulator, rectifier diode pack, or alternator assembly to restore 13.8–14.4V.',
     realCaseStatus: 'fault',
     realCaseNote: 'CRITICAL HIDDEN FAULT: 12.1–12.3V at 2,426–2,693 RPM after 35 min (spec 13.8–14.4V).',
+    microCutaway: 'alternator_charging',
   },
 
   // Order 3: DPF Diff Pressure Sensor, Pipe No.1 & No.2, EGT Sensors
@@ -219,6 +226,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Clean carbon deposits from throttle body bore while removing intake manifold. Shutter closing to 89% is an ECU symptom of choked EGR flow, not a bad throttle motor.',
     realCaseStatus: 'warning',
     realCaseNote: 'Actuated to 68→89% closed at 1,000 RPM idle (pulling 94–95 kPa vacuum) trying to force EGR flow.',
+    microCutaway: 'egr_throttle_choke',
   },
 
   // Order 5: DPNR Catalyst & 5th Exhaust Injector
@@ -277,6 +285,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Remove valve, verify smooth pintle travel, and scrape carbon from seat and mating intake port. Check Close Lrn. Val. (~3.92–3.95V).',
     realCaseStatus: 'fault',
     realCaseNote: 'Motor & lift sensor healthy (3.94V Close Lrn), but soot-clogged port chokes flow → P0400.',
+    microCutaway: 'egr_throttle_choke',
   },
   {
     id: 'egr_cooler',
@@ -291,6 +300,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     repairGuidance: 'Flush or ultrasonically clean EGR cooler passages whenever decarbonizing a P0400 2AD-FHV.',
     realCaseStatus: 'fault',
     realCaseNote: 'Prime carbon bottleneck contributing to P0400 insufficient EGR flow.',
+    microCutaway: 'egr_throttle_choke',
   },
   {
     id: 'intake_manifold',
@@ -309,6 +319,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Mechanically remove manifold and scrape/soak clean (never spray in-situ chemical foam on heavy buildup — loosened chunks can damage valves/DPNR).',
     realCaseStatus: 'fault',
     realCaseNote: 'Soot restriction (>3 mm estimated); 2,774 RPM MAF was 47.75 g/s vs 49–60 g/s spec.',
+    microCutaway: 'egr_throttle_choke',
   },
 
   // Order 7: VNT Turbocharger & Exhaust Manifold

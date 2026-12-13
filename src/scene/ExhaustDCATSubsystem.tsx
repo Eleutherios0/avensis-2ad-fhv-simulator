@@ -304,8 +304,12 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 2. VNT TURBINE VOLUTE, VARIABLE VANES & ACTUATOR */}
-      <PartGroup partId="vnt_turbo" badgeOffset={[POS.turboCenter[0] + 0.4, POS.turboCenter[1] + 0.72, POS.turboCenter[2]]}>
+      {/* 2. VNT TURBINE VOLUTE, VARIABLE VANES & ACTUATOR (suppress duplicate badge — compressor side shows it) */}
+      <PartGroup
+        partId="vnt_turbo"
+        badgeOffset={[POS.turboCenter[0] + 0.4, POS.turboCenter[1] + 0.72, POS.turboCenter[2]]}
+        suppressBadge
+      >
         <group position={[POS.turboCenter[0] + 0.38, POS.turboCenter[1], POS.turboCenter[2]]}>
           <WireMesh
             geometry={geos.turbVolute}
@@ -416,9 +420,19 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 8. EGT SENSORS B1S1 & B1S2 */}
+      {/* 8. EGT SENSORS B1S1 & B1S2 + WIDEBAND A/F LAMBDA PROBE */}
       <PartGroup partId="egt_b1s1" badgeOffset={[POS.egtB1S1[0], POS.egtB1S1[1] + 0.52, POS.egtB1S1[2]]}>
         <WireMesh geometry={geos.egtProbe} position={POS.egtB1S1} edgeColor={b1s1Hot ? '#fbbf24' : '#fb923c'} fillColor={b1s1Hot ? '#ea580c' : '#7c2d12'} fillOpacity={0.55} selected={selectedPartId === 'egt_b1s1'} clippingPlanes={clippingPlanes} />
+        <WireMesh
+          geometry={geos.egtProbe}
+          position={[POS.dpnrCenter[0] + 0.36, POS.dpnrCenter[1] + 0.3, POS.egtB1S1[2] + 0.14]}
+          rotation={[0, 0, -0.78]}
+          edgeColor="#38bdf8"
+          fillColor="#0c4a6e"
+          fillOpacity={0.5}
+          selected={selectedPartId === 'egt_b1s1'}
+          clippingPlanes={clippingPlanes}
+        />
         {!activeMicroCutaway && (
           <Html position={[POS.egtB1S1[0] - 0.15, POS.egtB1S1[1] + 0.36, POS.egtB1S1[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div style={{ background: 'rgba(15,23,42,0.88)', border: '1px solid #fb923c', color: '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>

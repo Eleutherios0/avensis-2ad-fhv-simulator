@@ -95,11 +95,14 @@ export function stepEngineSimulation(
 
   const stalled = !isKoeo && stallRisk > 0.92;
 
-  let desiredRpm = isKoeo || stalled ? 0 : controls.targetRpm;
+  let desiredRpm = isKoeo || stalled ? 0 : controls.tsbMaf3000Test ? 3000 : controls.targetRpm;
+  const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : controls.throttle;
   if (!isKoeo && !stalled) {
-    // Cold idle bump (2AD-FHV idles ~980-1050 RPM when cold or during regen)
+    // Cold idle bump (2AD-FHV idles ~980-1050 RPM when cold; stationary forced Step 9B holds >=1150 RPM)
     const minIdle =
-      controls.dpnrRegenActive || controls.tsbPluggedHoseRegenTest
+      controls.tsbPluggedHoseRegenTest
+        ? 1150
+        : controls.dpnrRegenActive && effectiveThrottle > 0.22
         ? 1150
         : controls.coldStartMode || controls.engineTempC < 65
         ? 1000
@@ -107,9 +110,9 @@ export function stepEngineSimulation(
     desiredRpm = Math.max(desiredRpm, minIdle);
 
     // DPNR severe backpressure chokes top-end RPM
-    desiredRpm *= 1 - faults.dpnrClogRatio * 0.28 * controls.throttle;
+    desiredRpm *= 1 - faults.dpnrClogRatio * 0.28 * effectiveThrottle;
     // Boost leak reduces load pull slightly
-    desiredRpm *= 1 - faults.boostLeakRatio * 0.12 * controls.throttle;
+    desiredRpm *= 1 - faults.boostLeakRatio * 0.12 * effectiveThrottle;
     // SCV hunting & air ingress RPM swings
     desiredRpm += scvOsc * 165 - airBubblePulse * 240;
     // Single-cylinder compression/injector imbalance slight cyclic roughness
@@ -134,7 +137,10 @@ export function stepEngineSimulation(
     : (runtime.crankAngleDeg + degPerSec * dt) % 720;
 
   const rpmNorm = clamp((currentRpm - 750) / 3000, 0, 1);
-  const load = engineRunning ? clamp(controls.throttle * 0.85 + rpmNorm * 0.25, 0.05, 1) : 0;
+  // Separate true torque load from free-revving no-load RPM (critical for TSB 3,000 RPM no-load MAF check!)
+  const load = engineRunning
+    ? clamp(effectiveThrottle * 0.92 + rpmNorm * (0.05 + effectiveThrottle * 0.16), 0.04, 1)
+    : 0;
 
   // --- 2. Electrical & Charging System (12.1V Critical Fault) ---
   // Normal: 12.5V KOEO, 14.15V running. With alternatorFailure=1: 12.1-12.25V running!
@@ -186,15 +192,19 @@ export function stepEngineSimulation(
   }) as [number, number, number, number];
 
   // --- 4. EGR, Diesel Throttle Shutter, VNT Turbo, MAF & MAP ---
-  // Idle/light load requests EGR; high load closes EGR.
-  const isIdleOrLight = engineRunning && currentRpm < 1650 && controls.throttle < 0.32;
+  // Idle/light load requests EGR; no-load 3,000 RPM TSB test also keeps EGR open; heavy load closes EGR.
+  const isIdleOrLight = engineRunning && currentRpm < 1650 && effectiveThrottle < 0.26;
+  const isNoLoadFreeRev = engineRunning && effectiveThrottle < 0.14 && currentRpm >= 1650;
+  // Stationary forced regen (Step 9B) overrides idle EGR, whereas normal driving regen pauses at idle!
+  const activeRegenOverridesEgr =
+    controls.tsbPluggedHoseRegenTest || (controls.dpnrRegenActive && !isIdleOrLight && !controls.tsbMaf3000Test);
 
   // When EGR passage is clogged (P0400), ECU commands Target EGR up to 89.8% AND closes Diesel Throttle to 89%!
   let targetEgrPct = 0;
   let actualThrottlePct = 0; // Toyota convention: higher % = more closed (68..89% choked in real log!)
   if (engineRunning) {
-    if (isIdleOrLight && !controls.dpnrRegenActive && !controls.tsbPluggedHoseRegenTest) {
-      const baseEgr = 34 - controls.throttle * 55;
+    if (isIdleOrLight && !activeRegenOverridesEgr) {
+      const baseEgr = 34 - effectiveThrottle * 55;
       // ECU ramps EGR up to 70-89.8% trying to achieve target MAF delta when passage is clogged
       targetEgrPct = clamp(baseEgr + faults.egrPassageClogRatio * 56, 0, 89.8);
       // Throttle shutter closes 14% normally for gentle EGR draw, up to 89% when passage is clogged
@@ -203,12 +213,16 @@ export function stepEngineSimulation(
         0,
         90
       );
-    } else if (controls.dpnrRegenActive || controls.tsbPluggedHoseRegenTest) {
+    } else if (isNoLoadFreeRev && !controls.tsbPluggedHoseRegenTest) {
+      // TSB 3,000 RPM no-load EGR-open operating point
+      targetEgrPct = clamp(28 + faults.egrPassageClogRatio * 18, 0, 52);
+      actualThrottlePct = clamp(6 + faults.egrPassageClogRatio * 10, 0, 22);
+    } else if (activeRegenOverridesEgr) {
       targetEgrPct = 0;
-      actualThrottlePct = 36; // DPNR regen throttles intake to raise exhaust temp
+      actualThrottlePct = effectiveThrottle > 0.55 ? 6 : 36; // DPNR regen throttles light-load intake, opens under highway load
     } else {
       // Medium/high load: EGR closes toward 0-13.7% (matching real P2002 FFD)
-      targetEgrPct = clamp(18 * (1 - controls.throttle), 0, 22);
+      targetEgrPct = clamp(18 * (1 - effectiveThrottle), 0, 22);
       actualThrottlePct = clamp(4 + faults.egrPassageClogRatio * 6, 0, 18);
     }
   }
@@ -250,45 +264,74 @@ export function stepEngineSimulation(
 
   let targetMapKpa = 101.3;
   if (engineRunning) {
+    // Free-revving no-load produces minimal turbine enthalpy (~109-113 kPa @ 3000 RPM); loaded driving builds full 200+ kPa boost
+    const enthalpyFactor = isNoLoadFreeRev
+      ? 0.085 + rpmNorm * 0.045
+      : Math.pow(clamp(load * 1.02 + rpmNorm * 0.24 * effectiveThrottle, 0, 1.25), 1.28);
     const rawBoostAboveAtm =
-      Math.pow(clamp(load * 0.95 + rpmNorm * 0.35, 0, 1.2), 1.35) *
-      118 *
+      enthalpyFactor *
+      126 *
       vntBoostFactor *
       dpnrSpoolPenalty *
       boostLeakPenalty *
       egrLeakBoostPenalty;
 
-    // Throttle shutter choking at idle pulls MAP below atmospheric (94-95 kPa in real log!)
+    // Throttle shutter sits BETWEEN intercooler and intake manifold: when closed >35%, it blocks upstream boost and pulls manifold vacuum (94-95 kPa in real P0400 log!)
+    const shutterClosureNorm = actualThrottlePct > 35 ? clamp((actualThrottlePct - 35) / 54, 0, 1) : 0;
+    const postShutterBoost = rawBoostAboveAtm * (1 - shutterClosureNorm * 0.92);
     const throttleVacuumKpa =
-      actualThrottlePct > 35 && rawBoostAboveAtm < 15
-        ? ((actualThrottlePct - 35) / 55) * 6.8
-        : 0;
+      shutterClosureNorm > 0 && rawBoostAboveAtm < 18 ? shutterClosureNorm * 7.8 : 0;
 
-    targetMapKpa = clamp(101.3 + rawBoostAboveAtm - throttleVacuumKpa, 86, 255);
+    targetMapKpa = clamp(101.3 + postShutterBoost - throttleVacuumKpa, 86, 255);
   }
   const currentMapKpa = lerp(runtime.currentMapKpa, targetMapKpa, clamp(dt * 6, 0, 1));
 
   // MAF (g/s):
   // - 0 RPM baseline: ~0.05 healthy, 0.62 when soot/dirty intake present
   // - Boost leak INCREASES MAF (turbo draws air that escapes before manifold!)
-  // - Intake manifold soot (>3mm) restricts volumetric efficiency (TSB: 49-60 g/s @3000 RPM)
+  // - Intake manifold soot (>3mm) restricts high-RPM breathing (TSB: 49-60 g/s @3000 RPM no-load; <49 g/s when >3mm soot!)
   // - EGR flow displaces fresh air (high actual EGR flow lowers MAF)
-  const manifoldSootPenalty =
-    faults.intakeManifoldSootMm > 2.5
-      ? 1 - clamp((faults.intakeManifoldSootMm - 2.5) / 16, 0, 0.28)
-      : 1;
+  const sootChokeDepth =
+    faults.intakeManifoldSootMm > 1.2
+      ? ((faults.intakeManifoldSootMm - 1.2) / 4.8) *
+        (0.11 + 0.37 * rpmNorm * (1 - effectiveThrottle * 0.8))
+      : 0;
+  const manifoldSootPenalty = 1 - clamp(sootChokeDepth, 0, 0.42);
+  const idleShutterAirChoke =
+    actualThrottlePct > 65 ? 1 - ((actualThrottlePct - 65) / 35) * 0.22 : 1;
   let mafGs = faults.intakeManifoldSootMm > 3.0 ? 0.62 : 0.05;
   if (engineRunning) {
     // 2.231L 4-stroke air mass formula scaled to real 2AD-FHV data:
-    // At 2650 RPM, 200 kPa MAP -> ~98-104 g/s; at 1000 RPM, 95 kPa -> ~11-15 g/s
-    const ve = 0.86 * manifoldSootPenalty * (1 - faults.dpnrClogRatio * 0.22);
+    // - 2650 RPM, 70.5% load, 200 kPa MAP -> ~88-104 g/s
+    // - 3000 RPM, no-load EGR open -> ~54-56 g/s clean (PASS 49-60), ~45-47 g/s with 4.5mm soot (FAIL <49!)
+    // - 1000 RPM, 94.5 kPa idle -> ~12.4-13.8 g/s
+    const ve = 0.86 * manifoldSootPenalty * idleShutterAirChoke * (1 - faults.dpnrClogRatio * 0.22);
     const egrDisplacement = 1 - (actualEgrFlowPct / 100) * 0.44;
     const cylinderAirGs =
-      (2.231 * (currentRpm / 120) * (currentMapKpa / 101.3) * 1.18 * ve * egrDisplacement);
+      2.231 * (currentRpm / 120) * (currentMapKpa / 101.3) * 1.18 * ve * egrDisplacement;
     // Boost leak adds unmetered-out escaping air seen by MAF upstream of compressor!
     const leakExtraMaf = faults.boostLeakRatio * load * 34;
     mafGs = clamp(cylinderAirGs + leakExtraMaf + Math.sin(t * 5.5) * 0.35, 2.5, 165);
   }
+
+  // TSB Test 3: 3,000 RPM No-Load MAF Carbon Evaluation (spec 49-60 g/s)
+  let tsbMaf3000Status: TelemetryFrame['tsbMaf3000Status'] = 'off';
+  if (controls.tsbMaf3000Test && engineRunning) {
+    if (Math.abs(currentRpm - 3000) > 140) {
+      tsbMaf3000Status = 'stabilizing';
+    } else if (mafGs >= 49.0 && mafGs <= 62.0) {
+      tsbMaf3000Status = 'pass';
+    } else {
+      tsbMaf3000Status = 'fail';
+    }
+  }
+
+  // Ceramic Glow Plug Power (active during cold start / KOEO pre-heat / ECT < 60°C after-glow)
+  const glowPlugPowerPct = controls.coldStartMode
+    ? 100
+    : controls.engineTempC < 60
+    ? Math.round(clamp(((60 - controls.engineTempC) / 45) * 90, 15, 95))
+    : 0;
 
   // --- 5. DPNR Aftertreatment, Differential Pressure & TSB EG-0170T-0311-EN ---
   // Exhaust mass flow proxy
@@ -344,7 +387,10 @@ export function stepEngineSimulation(
   );
 
   // Determine whether DPNR Regeneration runs cleanly or ABORTS!
-  const regenRequested = engineRunning && (controls.dpnrRegenActive || controls.tsbPluggedHoseRegenTest);
+  const regenRequested =
+    engineRunning &&
+    !controls.tsbMaf3000Test &&
+    (controls.tsbPluggedHoseRegenTest || (controls.dpnrRegenActive && !isIdleOrLight));
   const diffSensorCorrupted =
     !controls.tsbPluggedHoseRegenTest &&
     (faults.diffPressurePipe1Clog > 0.45 ||
@@ -615,6 +661,8 @@ export function stepEngineSimulation(
     dpfRegenAborted,
     pipe1PulsationStrength,
     pipe2PulsationStrength,
+    glowPlugPowerPct,
+    tsbMaf3000Status,
     cylinderCombustionQuality,
     activeDtcs,
     statusLevel,

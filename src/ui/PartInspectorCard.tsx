@@ -1,12 +1,32 @@
 import React from 'react';
-import { Microscope, Wrench, X, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Microscope, Wrench, X, CheckCircle2, AlertTriangle, Camera } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { PARTS_BY_ID } from '../data/partsManifest';
+
+function getRecommendedCameraForPart(partId: string, subsystem: string): string {
+  if (partId === 'alternator' || partId === 'battery_bus' || partId === 'ecu_edu_auxiliaries') return 'charging';
+  if (
+    partId.startsWith('dpf_') ||
+    partId.startsWith('egt_') ||
+    partId === 'dpnr_catalyst' ||
+    partId === 'fifth_injector'
+  ) {
+    return 'dpnr_diff';
+  }
+  if (partId === 'engine_block' || partId === 'rotating_assembly' || partId === 'camshafts_valves' || partId === 'cylinder_head') {
+    return 'cylinders';
+  }
+  if (subsystem === 'fuel') return 'fuel_piezo';
+  if (subsystem === 'cooling') return 'cooling';
+  if (subsystem === 'intake_turbo' || partId.startsWith('egr_')) return 'intake_egr';
+  return 'overview';
+}
 
 export const PartInspectorCard: React.FC = () => {
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
   const setActiveMicroCutaway = useSimulatorStore((s) => s.setActiveMicroCutaway);
+  const requestCameraPreset = useSimulatorStore((s) => s.requestCameraPreset);
   const telemetry = useSimulatorStore((s) => s.telemetry);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
 
@@ -114,14 +134,26 @@ export const PartInspectorCard: React.FC = () => {
         <p className="inspector-repair">{part.repairGuidance}</p>
       </div>
 
-      {part.microCutaway && (
+      <div className="flagship-subrow">
         <button
-          className="btn-primary full-width"
-          onClick={() => setActiveMicroCutaway(part.microCutaway!)}
+          className="btn-mini"
+          onClick={() => requestCameraPreset(getRecommendedCameraForPart(part.id, part.subsystem))}
         >
-          <Microscope size={14} /> Open Interactive Micro-Cutaway Explainer
+          <Camera size={12} /> Focus Camera
         </button>
-      )}
+        {part.microCutaway ? (
+          <button
+            className="btn-primary"
+            onClick={() => setActiveMicroCutaway(part.microCutaway!)}
+          >
+            <Microscope size={13} /> Micro-Cutaway
+          </button>
+        ) : (
+          <button className="btn-mini" onClick={() => setSelectedPartId(null)}>
+            Dismiss
+          </button>
+        )}
+      </div>
     </div>
   );
 };

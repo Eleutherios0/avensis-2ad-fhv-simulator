@@ -8,12 +8,14 @@ import {
   Microscope,
   Play,
   Scissors,
+  Search,
   Sliders,
   Snowflake,
   Wrench,
 } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { CutawayAxis } from '../store/useSimulatorStore';
+import { PARTS_MANIFEST } from '../data/partsManifest';
 import type { SubsystemId } from '../data/partsManifest';
 
 const SUBSYSTEM_ITEMS: Array<{ id: SubsystemId; label: string; color: string }> = [
@@ -33,6 +35,9 @@ export const LeftPanel: React.FC = () => {
   const telemetry = useSimulatorStore((s) => s.telemetry);
   const faults = useSimulatorStore((s) => s.faults);
   const activePresetId = useSimulatorStore((s) => s.activePresetId);
+  const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const realCaseSnapshot = useSimulatorStore((s) => s.realCaseSnapshot);
+  const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const teardownProgress = useSimulatorStore((s) => s.teardownProgress);
   const autoTeardownDir = useSimulatorStore((s) => s.autoTeardownDir);
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
@@ -43,6 +48,8 @@ export const LeftPanel: React.FC = () => {
 
   const setControl = useSimulatorStore((s) => s.setControl);
   const applyPreset = useSimulatorStore((s) => s.applyPreset);
+  const applyRealCaseSnapshot = useSimulatorStore((s) => s.applyRealCaseSnapshot);
+  const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
   const setTeardownProgress = useSimulatorStore((s) => s.setTeardownProgress);
   const setAutoTeardownDir = useSimulatorStore((s) => s.setAutoTeardownDir);
   const setCutawayAxis = useSimulatorStore((s) => s.setCutawayAxis);
@@ -94,6 +101,29 @@ export const LeftPanel: React.FC = () => {
             Healthy Mode
           </button>
         </div>
+
+        {realCaseMode && (
+          <div className="snapshot-strip" title="Switch between the 3 recorded real-world states from this Avensis">
+            <button
+              className={`snap-btn ${realCaseSnapshot === 'load_ffd' ? 'active' : ''}`}
+              onClick={() => applyRealCaseSnapshot('load_ffd')}
+            >
+              P2002 Load (2693)
+            </button>
+            <button
+              className={`snap-btn ${realCaseSnapshot === 'idle_p0400' ? 'active' : ''}`}
+              onClick={() => applyRealCaseSnapshot('idle_p0400')}
+            >
+              P0400 Idle (1000)
+            </button>
+            <button
+              className={`snap-btn ${realCaseSnapshot === 'koeo_b2799' ? 'active' : ''}`}
+              onClick={() => applyRealCaseSnapshot('koeo_b2799')}
+            >
+              B2799 0-RPM
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Essential Engine Controls (Shown in Both Basic & Advanced) */}
@@ -306,6 +336,53 @@ export const LeftPanel: React.FC = () => {
                 </div>
               </div>
             )}
+
+            <button
+              className={`tsb-btn ${controls.tsbMaf3000Test ? 'tsb-active' : ''}`}
+              onClick={() => {
+                const next = !controls.tsbMaf3000Test;
+                setControl('tsbMaf3000Test', next);
+                if (next) requestCameraPreset('intake_egr');
+              }}
+            >
+              <span>Test 3: 3,000 RPM No-Load MAF</span>
+              <span className="tsb-pill">{controls.tsbMaf3000Test ? 'ON' : 'RUN'}</span>
+            </button>
+
+            {controls.tsbMaf3000Test && (
+              <div className="tsb-readout">
+                <div>
+                  Live MAF @ {telemetry.rpm} RPM:{' '}
+                  <strong
+                    className={
+                      telemetry.tsbMaf3000Status === 'pass'
+                        ? 'text-green'
+                        : telemetry.tsbMaf3000Status === 'stabilizing'
+                        ? 'text-amber'
+                        : 'text-red'
+                    }
+                  >
+                    {telemetry.mafGs.toFixed(1)} g/s
+                  </strong>{' '}
+                  (Spec 49–60)
+                </div>
+                <div
+                  className={
+                    telemetry.tsbMaf3000Status === 'pass'
+                      ? 'text-green'
+                      : telemetry.tsbMaf3000Status === 'stabilizing'
+                      ? 'text-amber'
+                      : 'text-red'
+                  }
+                >
+                  {telemetry.tsbMaf3000Status === 'stabilizing'
+                    ? 'Stabilizing at 3,000 RPM no-load...'
+                    : telemetry.tsbMaf3000Status === 'pass'
+                    ? '✓ PASS: Intake ports breathing within TSB spec.'
+                    : `✗ FAIL (<49 g/s): Intake manifold carbon >3 mm (${faults.intakeManifoldSootMm.toFixed(1)} mm)!`}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 3D Cutaway & All 7 Subsystem Layers */}
@@ -378,15 +455,41 @@ export const LeftPanel: React.FC = () => {
             </div>
           </div>
 
+          {/* Quick Part Inspector Selector */}
+          <div className="panel-section">
+            <div className="section-header">
+              <Search size={13} />
+              <span>Jump to 3D Component</span>
+            </div>
+            <select
+              className="part-jump-select"
+              value={selectedPartId ?? ''}
+              onChange={(e) => setSelectedPartId(e.target.value || null)}
+            >
+              <option value="">Select any 2AD-FHV part ({PARTS_MANIFEST.length})...</option>
+              {PARTS_MANIFEST.map((p) => (
+                <option key={p.id} value={p.id}>
+                  #{p.teardownOrder} — {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Micro-Detail Cutaways */}
           <div className="panel-section">
             <div className="section-header">
               <Microscope size={13} />
-              <span>Micro-Detail Cutaways</span>
+              <span>Micro-Detail Cutaways (5)</span>
             </div>
             <div className="micro-btn-col">
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('dpf_diff_sensor')}>
-                DPF Diff Sensor &amp; Pipe No.1
+                DPF Diff Sensor &amp; Pipe No.1 (P2002)
+              </button>
+              <button className="btn-mini" onClick={() => setActiveMicroCutaway('egr_throttle_choke')}>
+                EGR Clog &amp; 89% Throttle (P0400)
+              </button>
+              <button className="btn-mini" onClick={() => setActiveMicroCutaway('alternator_charging')}>
+                12.1V Alternator &amp; B2799 Bus
               </button>
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('piezo_injector')}>
                 Denso Piezo Injector (3-Way)

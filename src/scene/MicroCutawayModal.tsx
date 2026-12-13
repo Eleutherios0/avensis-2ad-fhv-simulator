@@ -1,6 +1,15 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
+import type { MicroCutawayType } from '../data/partsManifest';
+
+const CUTAWAY_TABS: Array<{ id: MicroCutawayType; label: string }> = [
+  { id: 'dpf_diff_sensor', label: 'DPF Pipe No.1 (P2002)' },
+  { id: 'egr_throttle_choke', label: 'EGR & 89% Throttle (P0400)' },
+  { id: 'alternator_charging', label: '12.1V Alternator & B2799' },
+  { id: 'piezo_injector', label: 'Denso Piezo Injector' },
+  { id: 'vnt_turbo', label: 'VNT Variable Turbo' },
+];
 
 export const MicroCutawayModal: React.FC = () => {
   const active = useSimulatorStore((s) => s.activeMicroCutaway);
@@ -16,17 +25,33 @@ export const MicroCutawayModal: React.FC = () => {
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
-            <span className="tag-chip tag-info">MICRO-DETAIL CUTAWAY</span>
+            <span className="tag-chip tag-info">INTERACTIVE MICRO-DETAIL CUTAWAY</span>
             <h3 className="modal-title">
               {active === 'piezo_injector' && 'Denso Piezoelectric Injector — Hydraulic 3-Way Valve Cutaway'}
               {active === 'vnt_turbo' && 'VNT Variable-Nozzle Turbocharger — Vane Ring & Flow Cutaway'}
               {active === 'dpf_diff_sensor' &&
                 'DPF Differential Pressure Sensor & Pipe No.1 Blockage Physics (TSB EG-0170T-0311-EN)'}
+              {active === 'egr_throttle_choke' &&
+                'P0400 Soot-Clogged EGR Passage, >3mm Manifold Crust & 89% Diesel Throttle Vacuum Choke'}
+              {active === 'alternator_charging' &&
+                'Hidden 12.1V Alternator Failure (No OBD DTC) & B2799 Immobiliser Bus Vulnerability'}
             </h3>
           </div>
           <button className="icon-btn" onClick={() => setActive(null)} aria-label="Close">
             <X size={16} />
           </button>
+        </div>
+
+        <div className="modal-tab-strip">
+          {CUTAWAY_TABS.map((t) => (
+            <button
+              key={t.id}
+              className={`cam-btn ${active === t.id ? 'active' : ''}`}
+              onClick={() => setActive(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         <div className="modal-body">
@@ -211,6 +236,153 @@ export const MicroCutawayModal: React.FC = () => {
                 <div className="metric-list">
                   <div>Sensor Offset (0 RPM): <strong>{faults.diffPressureSensorOffsetKpa.toFixed(2)} kPa</strong> (Spec 0.00 ± 0.15)</div>
                   <div>5th Injector FB: <strong className={telemetry.exhaustFuelAdditionFb < 1.4 ? 'text-green' : 'text-red'}>{telemetry.exhaustFuelAdditionFb.toFixed(2)}</strong> (TSB OK &lt; 1.4)</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {active === 'egr_throttle_choke' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                {/* Intake Duct & Diesel Throttle Shutter */}
+                <rect x="18" y="42" width="344" height="58" rx="8" fill="#131f31" stroke="#38bdf8" strokeWidth="1.8" />
+                {/* Soot Crust inside Intake Manifold */}
+                {faults.intakeManifoldSootMm > 1.2 && (
+                  <>
+                    <rect x="195" y="44" width="160" height={Math.min(18, faults.intakeManifoldSootMm * 2.6)} fill="#181210" stroke="#f87171" strokeWidth="0.8" />
+                    <rect x="195" y={98 - Math.min(18, faults.intakeManifoldSootMm * 2.6)} width="160" height={Math.min(18, faults.intakeManifoldSootMm * 2.6)} fill="#181210" stroke="#f87171" strokeWidth="0.8" />
+                  </>
+                )}
+                {/* Animated Butterfly Plate rotated by actualThrottlePct */}
+                <g transform={`translate(112, 71) rotate(${90 - (telemetry.actualThrottlePct / 100) * 82})`}>
+                  <rect x="-3" y="-25" width="6" height="50" rx="2" fill={telemetry.actualThrottlePct > 55 ? '#ef4444' : '#fbbf24'} stroke="#fef08a" strokeWidth="1.2" />
+                </g>
+                <circle cx="112" cy="71" r="4" fill="#e2e8f0" />
+                <text x="24" y="32" fill="#fbbf24" fontSize="10.5" fontWeight="700">
+                  Diesel Throttle Closed: {telemetry.actualThrottlePct.toFixed(0)}%
+                </text>
+                <text x="215" y="32" fill={telemetry.mapKpa < 97 ? '#c084fc' : '#38bdf8'} fontSize="10.5" fontWeight="700">
+                  Manifold MAP: {telemetry.mapKpa.toFixed(1)} kPa
+                </text>
+                <text x="220" y="75" fill="#e2e8f0" fontSize="10" fontWeight="700">
+                  Intake Soot: {faults.intakeManifoldSootMm.toFixed(1)} mm {faults.intakeManifoldSootMm > 3 ? '(>3mm TSB FAIL)' : '(OK)'}
+                </text>
+
+                {/* EGR Mixing Port */}
+                <rect x="166" y="100" width="48" height="125" fill="#231236" stroke="#a855f7" strokeWidth="1.8" />
+                {/* Heavy Carbon Restriction inside EGR Port */}
+                {faults.egrPassageClogRatio > 0.25 && (
+                  <>
+                    <rect x="168" y="114" width={19 * faults.egrPassageClogRatio} height="68" rx="3" fill="#120e0d" stroke="#ef4444" strokeWidth="1.2" />
+                    <rect x={212 - 19 * faults.egrPassageClogRatio} y="114" width={19 * faults.egrPassageClogRatio} height="68" rx="3" fill="#120e0d" stroke="#ef4444" strokeWidth="1.2" />
+                  </>
+                )}
+
+                {/* Electric EGR Valve Motor & Pintle */}
+                <rect x="150" y="225" width="80" height="72" rx="6" fill="#3b0764" stroke="#c084fc" strokeWidth="1.8" />
+                <text x="190" y="286" textAnchor="middle" fill="#f3e8ff" fontSize="10" fontWeight="700">
+                  DC Motor + Lift Sensor ({telemetry.egrCloseLrnValV.toFixed(2)}V OK)
+                </text>
+                {/* Moving Pintle */}
+                <g transform={`translate(0, ${(telemetry.targetEgrPct / 100) * 18})`}>
+                  <line x1="190" y1="192" x2="190" y2="255" stroke="#e9d5ff" strokeWidth="4" />
+                  <polygon points="174,196 206,196 198,184 182,184" fill="#c084fc" stroke="#fff" strokeWidth="1" />
+                </g>
+
+                <text x="238" y="152" fill="#f87171" fontSize="10" fontWeight="700">
+                  {faults.egrPassageClogRatio > 0.4 ? 'CARBON PLUG CHOKES FLOW!' : 'Clean EGR Port'}
+                </text>
+                <text x="238" y="168" fill="#c084fc" fontSize="9.5">
+                  ECU Command: {telemetry.targetEgrPct.toFixed(1)}%
+                </text>
+                <text x="238" y="183" fill="#94a3b8" fontSize="9.5">
+                  Actual Flow: {telemetry.actualEgrFlowPct.toFixed(1)}%
+                </text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>Why P0400 Pulls 94–95 kPa Vacuum at Idle</h4>
+                <p>
+                  Your Avensis EGR DC motor and lift sensor are <strong>electrically healthy</strong> (<code>Close Lrn = 3.94 V</code>). However, dense carbon crust inside the EGR cooler/port prevents exhaust gas from entering the intake manifold.
+                </p>
+                <p>
+                  Because the ECU does not see the expected fresh-air MAF drop, it commands the EGR valve to <strong>89.8% open</strong> AND slams the <strong>Diesel Throttle Shutter to 89% closed</strong> to suck exhaust gas by vacuum—pulling <code>MAP</code> down to <strong>94–95 kPa</strong> and logging <code>P0400</code>.
+                </p>
+                <div className="metric-list">
+                  <div>Live MAF: <strong>{telemetry.mafGs.toFixed(2)} g/s</strong> (3,000 RPM No-Load TSB Spec: <strong>49–60 g/s</strong>)</div>
+                  <div>EGR Lift Sensor: <strong>{telemetry.egrLiftSensorVoltPct.toFixed(1)}%</strong> | Target: <strong>{telemetry.targetEgrPct.toFixed(1)}%</strong></div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {active === 'alternator_charging' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                {/* Alternator */}
+                <rect x="18" y="34" width="136" height="96" rx="10" fill={telemetry.chargingFaultActive ? '#450a0a' : '#0f293a'} stroke={telemetry.chargingFaultActive ? '#ff2e4c' : '#22d3ee'} strokeWidth="2" />
+                <text x="86" y="56" textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="700">Denso 12V Alternator</text>
+                <text x="86" y="75" textAnchor="middle" fill={telemetry.chargingFaultActive ? '#fca5a5' : '#67e8f9'} fontSize="10" fontWeight="700">
+                  {telemetry.chargingFaultActive ? 'REGULATOR / BRUSH FAIL' : 'Regulator Output: 14.2V'}
+                </text>
+                <text x="86" y="94" textAnchor="middle" fill="#fbbf24" fontSize="9.5">
+                  No OBD-II DTC Monitored!
+                </text>
+                <text x="86" y="114" textAnchor="middle" fill="#94a3b8" fontSize="9">
+                  RPM: {telemetry.rpm}
+                </text>
+
+                {/* Main B+ Bus Wire */}
+                <line x1="154" y1="82" x2="225" y2="82" stroke={telemetry.chargingFaultActive ? '#ef4444' : '#22d3ee'} strokeWidth="5" strokeDasharray={telemetry.chargingFaultActive ? '6 4' : undefined} />
+
+                {/* 12V Battery */}
+                <rect x="225" y="38" width="136" height="88" rx="8" fill="#111926" stroke={telemetry.chargingFaultActive ? '#f87171' : '#4ade80'} strokeWidth="2" />
+                <text x="293" y="62" textAnchor="middle" fill="#e2e8f0" fontSize="11" fontWeight="700">12V Lead-Acid Battery</text>
+                <text x="293" y="88" textAnchor="middle" fill={telemetry.chargingFaultActive ? '#ff2e4c' : '#4ade80'} fontSize="16" fontWeight="800">
+                  {telemetry.batteryVoltageV.toFixed(2)} V
+                </text>
+                <text x="293" y="110" textAnchor="middle" fill="#94a3b8" fontSize="9">
+                  Running Spec: 13.8 – 14.4 V
+                </text>
+
+                {/* Downstream Modules */}
+                <line x1="293" y1="126" x2="293" y2="168" stroke={telemetry.chargingFaultActive ? '#f87171' : '#38bdf8'} strokeWidth="3" />
+                <line x1="85" y1="168" x2="305" y2="168" stroke={telemetry.chargingFaultActive ? '#f87171' : '#38bdf8'} strokeWidth="2.5" />
+
+                {/* Engine ECU */}
+                <rect x="20" y="190" width="104" height="96" rx="7" fill="#131f31" stroke="#38bdf8" strokeWidth="1.5" />
+                <text x="72" y="216" textAnchor="middle" fill="#7dd3fc" fontSize="10.5" fontWeight="700">Engine ECU</text>
+                <text x="72" y="236" textAnchor="middle" fill="#cbd5e1" fontSize="9">5V Sensor Ref</text>
+                <text x="72" y="254" textAnchor="middle" fill="#cbd5e1" fontSize="9">DPNR &amp; EGR Maps</text>
+
+                {/* Piezo EDU */}
+                <rect x="138" y="190" width="104" height="96" rx="7" fill="#062e22" stroke="#4ade80" strokeWidth="1.5" />
+                <text x="190" y="216" textAnchor="middle" fill="#86efac" fontSize="10.5" fontWeight="700">Piezo EDU</text>
+                <text x="190" y="236" textAnchor="middle" fill="#cbd5e1" fontSize="9">12V → 150V Boost</text>
+                <text x="190" y="254" textAnchor="middle" fill="#cbd5e1" fontSize="9">High Current Draw</text>
+
+                {/* Immobiliser ECU (B2799) */}
+                <rect x="256" y="190" width="106" height="96" rx="7" fill={faults.alternatorFailure > 0.5 ? '#3b1219' : '#131f31'} stroke={faults.alternatorFailure > 0.5 ? '#f87171' : '#94a3b8'} strokeWidth="1.5" />
+                <text x="309" y="216" textAnchor="middle" fill="#fda4af" fontSize="10.5" fontWeight="700">Immobiliser ECU</text>
+                <text x="309" y="236" textAnchor="middle" fill="#fecdd3" fontSize="9.5" fontWeight="700">
+                  {faults.alternatorFailure > 0.5 ? 'DTC B2799 Risk!' : 'Handshake OK'}
+                </text>
+                <text x="309" y="254" textAnchor="middle" fill="#94a3b8" fontSize="8.8">Key-On Crank Dip</text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>Priority #1 Hidden Breakdown Risk (12.1 V)</h4>
+                <p>
+                  In the real <code>P2002</code> Freeze Frame after <strong>35 minutes of highway driving</strong> (<code>2,693 RPM</code>, <code>65 km/h</code>, A/C OFF), battery voltage sagged <code>12.3 → 12.2 → 12.1 V</code> without triggering any alternator DTC.
+                </p>
+                <p>
+                  Because the <strong>Denso Piezo EDU</strong>, electric EGR motor, glow plugs, and ECU draw continuous current from an uncharged battery, cranking/key-on voltage dips disrupt the <code>IMO / IMI</code> digital handshake between the Engine ECU and Transponder Key ECU—logging secondary <strong><code>B2799</code></strong>.
+                </p>
+                <div className="metric-list">
+                  <div>Live Bus Voltage: <strong className={telemetry.chargingFaultActive ? 'text-red' : 'text-green'}>{telemetry.batteryVoltageV.toFixed(2)} V</strong> (Must be 13.8–14.4 V running)</div>
+                  <div>Action: <strong>Test B+ voltage at alternator stud @ 2,000 RPM, repair regulator/brushes FIRST, then clear B2799.</strong></div>
                 </div>
               </div>
             </div>

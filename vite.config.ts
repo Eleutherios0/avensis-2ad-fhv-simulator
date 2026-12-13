@@ -7,4 +7,15 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
   },
+  build: {
+    chunkSizeWarningLimit: 850,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'three-core': ['three'],
+          'app-vendor': ['react', 'react-dom', '@react-three/fiber', '@react-three/drei', 'zustand', 'lucide-react'],
+        },
+      },
+    },
+  },
 });

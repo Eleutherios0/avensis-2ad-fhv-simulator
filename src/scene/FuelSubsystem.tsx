@@ -125,13 +125,16 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     const { runtime, telemetry } = liveSim;
-    const f = useSimulatorStore.getState().faults;
+    const storeState = useSimulatorStore.getState();
+    const f = storeState.faults;
+    const postInjOn = storeState.controls.dpnrRegenActive || storeState.controls.tsbPluggedHoseRegenTest;
     const running = telemetry.rpm > 100;
     const kin = computeEngineKinematics(
       runtime.crankAngleDeg,
       telemetry.cylinderCombustionQuality,
       f.compressionLoss,
-      running
+      running,
+      postInjOn
     );
 
     if (railScaleRef.current) {
@@ -145,15 +148,17 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       if (!mesh) return;
       const injFault = f.injectorFaults[idx];
       const railOk = telemetry.actualRailPressureMpa > 14;
-      const active = railOk && (c.injectionActive || c.pilotInjectionActive);
+      const active = railOk && (c.injectionActive || c.pilotInjectionActive || c.postInjectionActive);
       mesh.visible = active;
       if (active) {
         const isPilot = c.pilotInjectionActive && !c.injectionActive;
-        const scaleMult = (isPilot ? 0.52 : 1.0) * Math.max(0.25, 1 - injFault * 0.65);
+        const isPost = c.postInjectionActive && !c.injectionActive;
+        const stageScale = isPilot ? 0.52 : isPost ? 0.68 : 1.0;
+        const scaleMult = stageScale * Math.max(0.25, 1 - injFault * 0.65);
         mesh.scale.set(scaleMult, scaleMult, scaleMult);
         const mat = mesh.material as THREE.MeshBasicMaterial;
-        mat.color.set(injFault > 0.35 ? '#f97316' : '#4ade80');
-        mat.opacity = isPilot ? 0.5 : 0.85;
+        mat.color.set(injFault > 0.35 ? '#f97316' : isPost ? '#fbbf24' : '#4ade80');
+        mat.opacity = isPilot ? 0.5 : isPost ? 0.68 : 0.85;
       }
     });
   });

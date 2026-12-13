@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -132,6 +132,7 @@ interface PartGroupProps {
   badgeOffset?: [number, number, number];
   showBadgeWhenRealCase?: boolean;
   overrideFaultActive?: boolean;
+  suppressBadge?: boolean;
 }
 
 export const PartGroup: React.FC<PartGroupProps> = ({
@@ -141,8 +142,10 @@ export const PartGroup: React.FC<PartGroupProps> = ({
   badgeOffset = [0, 0.55, 0],
   showBadgeWhenRealCase = false,
   overrideFaultActive = false,
+  suppressBadge = false,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState(false);
   const teardownProgress = useSimulatorStore((s) => s.teardownProgress);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
@@ -164,9 +167,26 @@ export const PartGroup: React.FC<PartGroupProps> = ({
     );
   }, [partId, teardownProgress, basePosition]);
 
+  useEffect(() => {
+    return () => {
+      if (hovered) document.body.style.cursor = 'auto';
+    };
+  }, [hovered]);
+
   const handleClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     setSelectedPartId(partId);
+  };
+
+  const handlePointerOver = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    setHovered(true);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const handlePointerOut = () => {
+    setHovered(false);
+    document.body.style.cursor = 'auto';
   };
 
   const showHealthyBadge =
@@ -175,9 +195,15 @@ export const PartGroup: React.FC<PartGroupProps> = ({
     show3DBadges && realCaseMode && showBadgeWhenRealCase && (part?.realCaseStatus === 'fault' || overrideFaultActive);
 
   return (
-    <group ref={groupRef} position={basePosition} onClick={handleClick}>
+    <group
+      ref={groupRef}
+      position={basePosition}
+      onClick={handleClick}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
+    >
       {children}
-      {!activeMicroCutaway && (showHealthyBadge || showFaultBadge || isSelected) && part && (
+      {!suppressBadge && !activeMicroCutaway && (showHealthyBadge || showFaultBadge || isSelected || hovered) && part && (
         <Html
           position={badgeOffset}
           center
@@ -186,7 +212,7 @@ export const PartGroup: React.FC<PartGroupProps> = ({
         >
           <div
             style={{
-              padding: '2px 5px',
+              padding: '2px 6px',
               borderRadius: '4px',
               fontSize: '9.5px',
               fontWeight: 700,
@@ -196,13 +222,15 @@ export const PartGroup: React.FC<PartGroupProps> = ({
                 ? '1px solid #ff3b5c'
                 : showHealthyBadge
                 ? '1px solid #22c55e'
-                : '1px solid #fde047',
+                : isSelected
+                ? '1px solid #fde047'
+                : '1px solid #38bdf8',
               background: showFaultBadge
                 ? 'rgba(127, 29, 29, 0.9)'
                 : showHealthyBadge
                 ? 'rgba(20, 83, 45, 0.88)'
                 : 'rgba(15, 23, 42, 0.94)',
-              color: showFaultBadge ? '#fecdd3' : showHealthyBadge ? '#bbf7d0' : '#fef08a',
+              color: showFaultBadge ? '#fecdd3' : showHealthyBadge ? '#bbf7d0' : isSelected ? '#fef08a' : '#bae6fd',
               boxShadow: '0 2px 6px rgba(0,0,0,0.55)',
             }}
           >

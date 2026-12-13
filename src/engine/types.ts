@@ -44,6 +44,7 @@ export interface EngineControls {
   dpnrRegenActive: boolean;
   tsbHosesDisconnected: boolean;    // TSB Test 1: Idle hose pulsation & zero check
   tsbPluggedHoseRegenTest: boolean; // TSB Step 9B: M8 bolt plugged-hose forced regen
+  tsbMaf3000Test: boolean;          // TSB Test 3: 3,000 RPM no-load MAF carbon check (49-60 g/s)
   keyOnEngineOff: boolean;          // 0 RPM KOEO diagnostic mode
 }
 
@@ -55,6 +56,7 @@ export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   dpnrRegenActive: false,
   tsbHosesDisconnected: false,
   tsbPluggedHoseRegenTest: false,
+  tsbMaf3000Test: false,
   keyOnEngineOff: false,
 };
 
@@ -79,9 +81,12 @@ export interface CylinderKinematics {
   rodAngleRad: number;         // connecting rod swing angle
   intakeValveLiftMm: number;   // 0..9.2 mm
   exhaustValveLiftMm: number;  // 0..9.2 mm
+  intakeCamLobeRad: number;    // exact cam lobe angle so lobe nose points down at peak lift
+  exhaustCamLobeRad: number;   // exact cam lobe angle so lobe nose points down at peak lift
   stroke: StrokePhase;
   injectionActive: boolean;
   pilotInjectionActive: boolean;
+  postInjectionActive: boolean;
   combustionIntensity: number; // 0..1
   compressionGlow: number;     // 0..1
 }
@@ -118,6 +123,8 @@ export interface TelemetryFrame {
   dpfRegenAborted: boolean;
   pipe1PulsationStrength: number;   // 0..1 for TSB Test 1
   pipe2PulsationStrength: number;   // 0..1 for TSB Test 1
+  glowPlugPowerPct: number;         // 0..100% ceramic glow plug heating (cold start / warm-up)
+  tsbMaf3000Status: 'off' | 'stabilizing' | 'pass' | 'fail';
   cylinderCombustionQuality: [number, number, number, number]; // 0..1
   activeDtcs: ActiveDtc[];
   statusLevel: 'healthy' | 'fault' | 'charging_alert' | 'stalled';

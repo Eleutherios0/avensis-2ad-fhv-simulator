@@ -1,6 +1,44 @@
 import type { TechstreamLog, TechstreamSample } from './types';
 
 /**
+ * Decodes raw CSV bytes from Toyota Techstream exports, automatically handling
+ * UTF-16LE BOM (FF FE), UTF-16BE BOM (FE FF), UTF-8 BOM, BOM-less UTF-16LE with
+ * interleaved NUL bytes, and Windows-1252 / ISO-8859-1 European encodings.
+ */
+export function decodeTechstreamArrayBuffer(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length >= 2) {
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    }
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    }
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder('utf-8').decode(bytes.subarray(3));
+  }
+
+  // Detect BOM-less UTF-16LE (common in older Windows Techstream exports)
+  const checkLen = Math.min(bytes.length, 256);
+  if (checkLen >= 16) {
+    let oddNulls = 0;
+    for (let i = 1; i < checkLen; i += 2) {
+      if (bytes[i] === 0) oddNulls++;
+    }
+    if (oddNulls > checkLen * 0.25) {
+      return new TextDecoder('utf-16le').decode(bytes);
+    }
+  }
+
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\0/g, '');
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes).replace(/\0/g, '');
+  }
+}
+
+/**
  * Parses numbers in European comma-decimal format (e.g. "80,92" -> 80.92)
  * as well as standard dot-decimal strings, stripping units like "kPa", "°C", "V".
  */
@@ -126,7 +164,8 @@ function assignFieldToSample(sample: TechstreamSample, key: string, rawVal: stri
  * - Tester Snapshot Data (tabular live recording rows)
  */
 export function parseTechstreamCsv(text: string, fileName: string = 'TechstreamLog.csv'): TechstreamLog {
-  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const cleaned = text.replace(/\0/g, '').replace(/^\uFEFF/, '');
+  const lines = cleaned.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
 
   const dtcs: TechstreamLog['dtcs'] = [];
   const monitors: TechstreamLog['monitors'] = [];

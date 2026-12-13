@@ -7,9 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
+  Copy,
+  Download,
   FileSpreadsheet,
   Pause,
   Play,
+  RotateCcw,
   Sliders,
   Upload,
 } from 'lucide-react';
@@ -22,6 +25,7 @@ import {
   validateDiagnosticScenarioJson,
 } from '../engine/scenarioValidator';
 import {
+  decodeTechstreamArrayBuffer,
   parseTechstreamCsv,
   SAMPLE_AVENSIS_TECHSTREAM_CSV,
 } from '../engine/techstreamCsvParser';
@@ -40,8 +44,14 @@ export const RightPanel: React.FC = () => {
   const rightTab = useSimulatorStore((s) => s.rightTab);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
   const activePresetId = useSimulatorStore((s) => s.activePresetId);
+  const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const realCaseSnapshot = useSimulatorStore((s) => s.realCaseSnapshot);
+  const controls = useSimulatorStore((s) => s.controls);
+  const telemetry = useSimulatorStore((s) => s.telemetry);
   const faults = useSimulatorStore((s) => s.faults);
   const applyPreset = useSimulatorStore((s) => s.applyPreset);
+  const applyRealCaseSnapshot = useSimulatorStore((s) => s.applyRealCaseSnapshot);
+  const resetHealthy = useSimulatorStore((s) => s.resetHealthy);
   const setFault = useSimulatorStore((s) => s.setFault);
   const setInjectorFault = useSimulatorStore((s) => s.setInjectorFault);
   const setCompressionLoss = useSimulatorStore((s) => s.setCompressionLoss);
@@ -52,11 +62,13 @@ export const RightPanel: React.FC = () => {
 
   const csvLog = useSimulatorStore((s) => s.csvLog);
   const csvPlaying = useSimulatorStore((s) => s.csvPlaying);
+  const csvSpeed = useSimulatorStore((s) => s.csvSpeed);
   const csvSampleIndex = useSimulatorStore((s) => s.csvSampleIndex);
   const csvActiveFfdIndex = useSimulatorStore((s) => s.csvActiveFfdIndex);
   const loadCsvLog = useSimulatorStore((s) => s.loadCsvLog);
   const clearCsvLog = useSimulatorStore((s) => s.clearCsvLog);
   const setCsvPlaying = useSimulatorStore((s) => s.setCsvPlaying);
+  const setCsvSpeed = useSimulatorStore((s) => s.setCsvSpeed);
   const setCsvSampleIndex = useSimulatorStore((s) => s.setCsvSampleIndex);
   const selectCsvFreezeFrame = useSimulatorStore((s) => s.selectCsvFreezeFrame);
 
@@ -80,11 +92,41 @@ export const RightPanel: React.FC = () => {
     setJsonStatus({ ok: true, messages: [`Applied scenario: "${res.scenario.title}"`] });
   };
 
+  const handleExportCurrentToJson = () => {
+    const exported = {
+      schemaVersion: '1.0' as const,
+      id: `sim-snapshot-${Date.now()}`,
+      title: `Custom 2AD-FHV Diagnostic State (${telemetry.rpm} RPM)`,
+      description: `Exported live state — Status: ${telemetry.statusLabel}`,
+      vehicleContext: 'Toyota Avensis T25 2AD-FHV (2.2 D-CAT)',
+      controls,
+      faults,
+      expectedDtcs: telemetry.activeDtcs.map((d) => d.code),
+    };
+    const formatted = JSON.stringify(exported, null, 2);
+    setJsonText(formatted);
+    setJsonStatus({ ok: true, messages: ['Exported live simulator controls & faults into editor.'] });
+  };
+
+  const handleCopyJson = async () => {
+    try {
+      await navigator.clipboard.writeText(jsonText);
+      setJsonStatus({ ok: true, messages: ['Copied JSON scenario to clipboard.'] });
+    } catch {
+      setJsonStatus({ ok: false, messages: ['Clipboard permission unavailable — select and copy manually.'] });
+    }
+  };
+
   const handleCsvFile = (file: File) => {
     setCsvError(null);
     const reader = new FileReader();
     reader.onload = () => {
-      const content = typeof reader.result === 'string' ? reader.result : '';
+      const content =
+        reader.result instanceof ArrayBuffer
+          ? decodeTechstreamArrayBuffer(reader.result)
+          : typeof reader.result === 'string'
+          ? reader.result
+          : '';
       const parsed = parseTechstreamCsv(content, file.name);
       if (parsed.snapshotSamples.length === 0 && parsed.freezeFrames.length === 0) {
         setCsvError('Could not detect Techstream Freeze Frame or Tester Snapshot rows in this file.');
@@ -93,7 +135,7 @@ export const RightPanel: React.FC = () => {
       loadCsvLog(parsed);
     };
     reader.onerror = () => setCsvError('Failed to read selected CSV file.');
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   };
 
   return (
@@ -136,6 +178,28 @@ export const RightPanel: React.FC = () => {
                     <div className="check-item bad">⚠ B2799 Immobiliser (Low-V link)</div>
                   </div>
                 </div>
+                {realCaseMode && (
+                  <div className="snapshot-strip">
+                    <button
+                      className={`snap-btn ${realCaseSnapshot === 'load_ffd' ? 'active' : ''}`}
+                      onClick={() => applyRealCaseSnapshot('load_ffd')}
+                    >
+                      Load FFD (2693)
+                    </button>
+                    <button
+                      className={`snap-btn ${realCaseSnapshot === 'idle_p0400' ? 'active' : ''}`}
+                      onClick={() => applyRealCaseSnapshot('idle_p0400')}
+                    >
+                      Idle P0400 (1000)
+                    </button>
+                    <button
+                      className={`snap-btn ${realCaseSnapshot === 'koeo_b2799' ? 'active' : ''}`}
+                      onClick={() => applyRealCaseSnapshot('koeo_b2799')}
+                    >
+                      0-RPM KOEO
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -169,6 +233,9 @@ export const RightPanel: React.FC = () => {
                 <div className="section-header">
                   <AlertTriangle size={13} />
                   <span>Manual Fault Injection</span>
+                  <button className="btn-link" style={{ marginLeft: 'auto' }} onClick={resetHealthy}>
+                    <RotateCcw size={11} /> Clear All
+                  </button>
                 </div>
 
                 {(
@@ -213,6 +280,35 @@ export const RightPanel: React.FC = () => {
                   />
                   <span>Swap Pipe No.1 &amp; Pipe No.2 Hoses (Invert ΔP)</span>
                 </label>
+
+                <div className="slider-label" style={{ marginTop: 4 }}>
+                  <span>VNT Turbo Vane Ring</span>
+                  <span className="mono-val">
+                    {faults.vntVaneStuckPosition === null
+                      ? 'Normal ECU'
+                      : `Stuck ${Math.round(faults.vntVaneStuckPosition * 100)}%`}
+                  </span>
+                </div>
+                <div className="snapshot-strip">
+                  <button
+                    className={`snap-btn ${faults.vntVaneStuckPosition === null ? 'active' : ''}`}
+                    onClick={() => setFault('vntVaneStuckPosition', null)}
+                  >
+                    Healthy VNT
+                  </button>
+                  <button
+                    className={`snap-btn ${faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition < 0.35 ? 'active' : ''}`}
+                    onClick={() => setFault('vntVaneStuckPosition', 0.12)}
+                  >
+                    Stuck Open (P0299)
+                  </button>
+                  <button
+                    className={`snap-btn ${faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition > 0.7 ? 'active' : ''}`}
+                    onClick={() => setFault('vntVaneStuckPosition', 0.88)}
+                  >
+                    Stuck Shut (P0234)
+                  </button>
+                </div>
 
                 <div className="slider-label" style={{ marginTop: 6 }}>
                   <span>Cyl #3 Piezo Injector Fault</span>
@@ -313,7 +409,15 @@ export const RightPanel: React.FC = () => {
                 className="btn-mini"
                 onClick={() => setJsonText(JSON.stringify(AVENSIS_REAL_CASE_JSON_TEMPLATE, null, 2))}
               >
-                Load Avensis JSON
+                Avensis Template
+              </button>
+              <button className="btn-mini" onClick={handleExportCurrentToJson}>
+                <Download size={12} /> Export Live State
+              </button>
+            </div>
+            <div className="flagship-subrow">
+              <button className="btn-mini" onClick={handleCopyJson}>
+                <Copy size={12} /> Copy JSON
               </button>
               <button className="btn-primary" onClick={handleApplyJson}>
                 Validate &amp; Apply
@@ -419,13 +523,34 @@ export const RightPanel: React.FC = () => {
 
                 {csvLog.snapshotSamples.length > 0 && (
                   <div className="csv-scrubber">
-                    <div className="section-mini-label">
-                      Live Snapshot ({csvSampleIndex + 1} / {csvLog.snapshotSamples.length})
+                    <div className="section-mini-label" style={{ justifyContent: 'space-between' }}>
+                      <span>
+                        Live Snapshot ({csvSampleIndex + 1} / {csvLog.snapshotSamples.length})
+                      </span>
+                      <span style={{ display: 'inline-flex', gap: 3 }}>
+                        {[0.5, 1, 2].map((spd) => (
+                          <button
+                            key={spd}
+                            className={`snap-btn ${csvSpeed === spd ? 'active' : ''}`}
+                            style={{ padding: '1px 5px' }}
+                            onClick={() => setCsvSpeed(spd)}
+                          >
+                            {spd}x
+                          </button>
+                        ))}
+                      </span>
                     </div>
                     <div className="csv-controls">
                       <button className="ctrl-btn" onClick={() => setCsvPlaying(!csvPlaying)}>
                         {csvPlaying ? <Pause size={13} /> : <Play size={13} />}
                         <span>{csvPlaying ? 'Pause' : 'Play'}</span>
+                      </button>
+                      <button
+                        className="icon-btn"
+                        onClick={() => setCsvSampleIndex(Math.max(0, csvSampleIndex - 1))}
+                        title="Previous Sample"
+                      >
+                        <ChevronLeft size={13} />
                       </button>
                       <input
                         type="range"
@@ -435,6 +560,15 @@ export const RightPanel: React.FC = () => {
                         onChange={(e) => setCsvSampleIndex(Number(e.target.value))}
                         className="full-range"
                       />
+                      <button
+                        className="icon-btn"
+                        onClick={() =>
+                          setCsvSampleIndex(Math.min(csvLog.snapshotSamples.length - 1, csvSampleIndex + 1))
+                        }
+                        title="Next Sample"
+                      >
+                        <ChevronRight size={13} />
+                      </button>
                     </div>
                     {(() => {
                       const cur =

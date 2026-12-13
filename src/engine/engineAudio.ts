@@ -227,7 +227,9 @@ class DieselEngineAudioSynth {
     faults: FaultState,
     volume: number,
     paused: boolean,
-    coldStart: boolean
+    coldStart: boolean,
+    tsbHosesDisconnected: boolean = false,
+    timeScale: number = 0.08
   ): void {
     if (!this.initialized || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
@@ -246,7 +248,9 @@ class DieselEngineAudioSynth {
     const loadNorm = Math.min(1, Math.max(0, (telemetry.mapKpa - 95) / 130));
 
     // Inline-4 4-stroke firing frequency: 2 firings per crank revolution -> RPM / 30 Hz
-    const fireHz = rpm / 30;
+    // Gently pull pitch down slightly only in ultra-slow-motion (<0.04x) so visual slow-mo stays musical
+    const slowMoPitch = timeScale < 0.04 ? 0.72 + (timeScale / 0.04) * 0.28 : 1.0;
+    const fireHz = (rpm / 30) * slowMoPitch;
     const maxInjFault = Math.max(...faults.injectorFaults);
     const maxCompLoss = Math.max(...faults.compressionLoss);
     const misfireRoughness = Math.max(maxInjFault, maxCompLoss);
@@ -290,13 +294,26 @@ class DieselEngineAudioSynth {
       this.turboGain.gain.setTargetAtTime(boostNorm * 0.055 * (1 - faults.dpnrClogRatio * 0.4), now, 0.06);
     }
 
-    // 4. Exhaust Airflow & P0299 Boost Leak Hiss
+    // 4. Exhaust Airflow, TSB Disconnected Hose Puffing & P0299 Boost Leak Hiss
     if (this.exhaustFilter && this.exhaustGain && this.pulseLfo && this.pulseLfoGain) {
       this.pulseLfo.frequency.setTargetAtTime(fireHz, now, 0.03);
-      this.pulseLfoGain.gain.setTargetAtTime(0.08 + loadNorm * 0.08, now, 0.04);
-      const throttleChokeShift = telemetry.actualThrottlePct > 60 ? 130 : 0;
-      this.exhaustFilter.frequency.setTargetAtTime(190 + rpmNorm * 420 + throttleChokeShift, now, 0.05);
-      this.exhaustGain.gain.setTargetAtTime(0.16 + rpmNorm * 0.2 + loadNorm * 0.12, now, 0.05);
+      const hosePuffBoost = tsbHosesDisconnected
+        ? 0.12 * (0.4 + 0.6 * telemetry.pipe1PulsationStrength)
+        : 0;
+      this.pulseLfoGain.gain.setTargetAtTime(0.08 + loadNorm * 0.08 + hosePuffBoost, now, 0.04);
+      // P0400 89% throttle choke deepens intake/exhaust suction drone
+      const throttleChokeShift = telemetry.actualThrottlePct > 60 ? -55 : 0;
+      const hoseOpenBright = tsbHosesDisconnected ? 220 : 0;
+      this.exhaustFilter.frequency.setTargetAtTime(
+        Math.max(95, 190 + rpmNorm * 420 + throttleChokeShift + hoseOpenBright),
+        now,
+        0.05
+      );
+      this.exhaustGain.gain.setTargetAtTime(
+        0.16 + rpmNorm * 0.2 + loadNorm * 0.12 + hosePuffBoost * 0.7,
+        now,
+        0.05
+      );
     }
 
     if (this.leakFilter && this.leakGain) {
