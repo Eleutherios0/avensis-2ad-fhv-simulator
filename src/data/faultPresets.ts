@@ -1,0 +1,229 @@
+import { DEFAULT_ENGINE_CONTROLS, DEFAULT_FAULT_STATE } from '../engine/types';
+import type { EngineControls, FaultState } from '../engine/types';
+
+export interface FaultPreset {
+  id: string;
+  name: string;
+  badge: string;
+  flagship?: boolean;
+  dtcs: string[];
+  summary: string;
+  controls: Partial<EngineControls>;
+  faults: Partial<FaultState>;
+  verifiedHealthy?: string[];
+  recommendedCamera?: string;
+}
+
+export const FAULT_PRESETS: FaultPreset[] = [
+  {
+    id: 'my-avensis-real-case',
+    name: 'My Avensis Real Case (Dec 2026: P2002 + P0400 + B2799 + 12.1V)',
+    badge: 'FLAGSHIP REAL CASE',
+    flagship: true,
+    dtcs: ['CHG-12.1V', 'P2002', 'P0400', 'B2799'],
+    summary:
+      'Real Techstream Freeze Frame & Live Data from 2006–2007 Avensis T25 2AD-FHV (0604–0706). Alternator fails at 12.1V; pre-June 2007 narrow Pipe No.1 carbon plug + drifted sensor (-0.83 kPa @0 RPM, -2.71 kPa load) aborts DPNR regen at 522°C; soot-choked EGR forces 89% throttle closure & 95 kPa idle vacuum. 4× Piezo injectors, HP3 pump, VNT turbo & 5th injector (1.26) are Verified Healthy.',
+    controls: {
+      targetRpm: 2650,
+      throttle: 0.705,
+      engineTempC: 89,
+      dpnrRegenActive: true,
+      coldStartMode: false,
+      tsbHosesDisconnected: false,
+      tsbPluggedHoseRegenTest: false,
+      keyOnEngineOff: false,
+    },
+    faults: {
+      alternatorFailure: 1.0,
+      diffPressurePipe1Clog: 0.96,
+      diffPressureSensorOffsetKpa: -0.83,
+      diffPressureHosesSwapped: false,
+      dpnrClogRatio: 0.14,
+      egrPassageClogRatio: 0.92,
+      intakeManifoldSootMm: 4.5,
+      fifthInjectorFault: 0.0,
+    },
+    verifiedHealthy: [
+      '4× Denso Piezo Injectors (-0.2 / -0.2 / +0.4 / -0.4 mm³/st)',
+      'Denso HP3 Supply Pump & SCV (99–111 MPa, 1356–1406 mA)',
+      'VNT Turbocharger (188–207 kPa MAP, 81–104 g/s MAF)',
+      'Cooling System / Thermostat (89 °C steady)',
+      '5th Exhaust Injector (FB = 1.26 < 1.4 TSB OK)',
+    ],
+    recommendedCamera: 'overview',
+  },
+  {
+    id: 'healthy-baseline',
+    name: 'Healthy 2AD-FHV Baseline (All Systems Nominal)',
+    badge: 'HEALTHY',
+    dtcs: [],
+    summary:
+      'Factory-spec 2.2 D-CAT operation: 14.2V charging, crisp piezo multi-injection, balanced rail pressure, clean EGR/intake, and positive DPNR differential pressure.',
+    controls: { ...DEFAULT_ENGINE_CONTROLS, targetRpm: 1850, throttle: 0.35 },
+    faults: { ...DEFAULT_FAULT_STATE },
+    recommendedCamera: 'overview',
+  },
+  {
+    id: 'boost-hose-leak',
+    name: '1. Intercooler / Boost Hose Leak (P0299)',
+    badge: 'AIR / BOOST',
+    dtcs: ['P0299'],
+    summary:
+      'Split intercooler charge hose vents pressurized orange boost air directly to atmosphere. MAF reads abnormally HIGH while MAP collapses and combustion runs smoky/rich.',
+    controls: { targetRpm: 2600, throttle: 0.72, engineTempC: 88, dpnrRegenActive: false },
+    faults: { boostLeakRatio: 0.78 },
+    recommendedCamera: 'intake_egr',
+  },
+  {
+    id: 'sticking-scv',
+    name: '2. Sticking HP3 Suction Control Valve (SCV)',
+    badge: 'FUEL / SCV',
+    dtcs: ['P0087'],
+    summary:
+      'Worn/sticking Denso SCV causes severe cold-start idle RPM hunting, ±20 MPa rail pressure oscillations, erratic SCV current, and stalling risk.',
+    controls: { targetRpm: 920, throttle: 0.08, engineTempC: 24, coldStartMode: true },
+    faults: { scvSticking: 0.85 },
+    recommendedCamera: 'fuel_piezo',
+  },
+  {
+    id: 'air-in-fuel',
+    name: '3. Air Ingress in Fuel Supply Line / Filter',
+    badge: 'FUEL / AIR',
+    dtcs: ['P0087'],
+    summary:
+      'Vacuum-side air leak at fuel filter primer/seal draws air bubbles into the HP3 pump, causing abrupt rail pressure collapse, rough combustion, and stalling.',
+    controls: { targetRpm: 1100, throttle: 0.18, engineTempC: 72 },
+    faults: { airInFuelLine: 0.82 },
+    recommendedCamera: 'fuel_piezo',
+  },
+  {
+    id: 'egr-stuck-open',
+    name: '4. EGR Valve Stuck Open (P0400)',
+    badge: 'EGR VALVE',
+    dtcs: ['P0400'],
+    summary:
+      'EGR pintle mechanically jammed open floods cylinders with inert exhaust gas at all loads, collapsing MAF/boost and causing sluggish, smoky combustion.',
+    controls: { targetRpm: 1350, throttle: 0.25, engineTempC: 84 },
+    faults: { egrStuckOpen: 0.88 },
+    recommendedCamera: 'intake_egr',
+  },
+  {
+    id: 'egr-passage-clog',
+    name: '5. EGR Passage & Intake Manifold Carbon Clog (P0400)',
+    badge: 'REAL AVENSIS P0400',
+    dtcs: ['P0400'],
+    summary:
+      'Electric EGR motor works normally, but heavy soot (>3 mm) chokes the passage & manifold. ECU commands EGR to 89.8% and slams Diesel Throttle closed to 89%, pulling MAP down to 94–95 kPa vacuum.',
+    controls: { targetRpm: 1000, throttle: 0.08, engineTempC: 54, dpnrRegenActive: false },
+    faults: { egrPassageClogRatio: 0.94, intakeManifoldSootMm: 5.2 },
+    recommendedCamera: 'intake_egr',
+  },
+  {
+    id: 'tsb-pipe1-clog',
+    name: '6. Pre-June 2007 Blocked Pipe No.1 & Drifted Sensor (TSB EG-0170T-0311-EN)',
+    badge: 'TSB P2002',
+    dtcs: ['P2002'],
+    summary:
+      'Narrow upstream Pipe No.1 plugs solid with soot while sensor zero-point drifts to -0.83 kPa. Under load ΔP plunges to -2.71 kPa, aborting DPNR regen at 522°C despite a healthy DPNR core.',
+    controls: { targetRpm: 2650, throttle: 0.70, engineTempC: 89, dpnrRegenActive: true },
+    faults: { diffPressurePipe1Clog: 0.96, diffPressureSensorOffsetKpa: -0.83, dpnrClogRatio: 0.14 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'true-dpnr-clog',
+    name: '7. Truly Clogged DPNR Catalyst Core (P2002)',
+    badge: 'DPNR CORE',
+    dtcs: ['P2002'],
+    summary:
+      'Genuine severe soot/ash saturation inside the DPNR honeycomb drives high POSITIVE differential pressure (+25 to +42 kPa), high exhaust backpressure, and sluggish turbo spool.',
+    controls: { targetRpm: 2600, throttle: 0.72, engineTempC: 89, dpnrRegenActive: true },
+    faults: { dpnrClogRatio: 0.88 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'fuel-rail-leak',
+    name: '8. Large High-Pressure Fuel Rail Leak (P0093)',
+    badge: 'CRITICAL FUEL',
+    dtcs: ['P0093'],
+    summary:
+      'Failed rail pressure discharge valve or leaking piezo return collapses actual rail pressure far below target, triggering P0093 limp/stall protection.',
+    controls: { targetRpm: 1900, throttle: 0.45, engineTempC: 86 },
+    faults: { railLeakRatio: 0.72 },
+    recommendedCamera: 'fuel_piezo',
+  },
+  {
+    id: 'piezo-injector-cyl3',
+    name: '9. Piezo Injector Clog / Leak-Off (Cylinder #3)',
+    badge: 'PIEZO #3',
+    dtcs: ['P0203'],
+    summary:
+      'Cylinder #3 Denso piezo injector clogs/leaks internally, driving feedback correction past +3.9 mm³/st (spec ±3.0) with uneven spray cone and combustion knock.',
+    controls: { targetRpm: 950, throttle: 0.15, engineTempC: 87 },
+    faults: { injectorFaults: [0, 0, 0.86, 0] },
+    recommendedCamera: 'cylinders',
+  },
+  {
+    id: 'vnt-vanes-stuck',
+    name: '10. VNT Turbo Vanes Stuck Open (P0299 Underboost)',
+    badge: 'VNT TURBO',
+    dtcs: ['P0299'],
+    summary:
+      'Carbon-seized VNT variable vane ring stays stuck open, preventing low-to-mid RPM boost buildup despite high throttle demand.',
+    controls: { targetRpm: 2700, throttle: 0.78, engineTempC: 89 },
+    faults: { vntVaneStuckPosition: 0.12 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'fifth-injector-clog',
+    name: '11. 5th Exhaust Injector Clogged (FB > 1.4 / Failed Regen)',
+    badge: '5TH INJECTOR',
+    dtcs: ['P2002', 'P1386'],
+    summary:
+      'Carbon-coked 5th exhaust port injector cannot dose fuel into the DPNR. Exhaust Fuel Addition FB climbs past 1.4 (1.68+) and B1S2 fails to heat during regeneration.',
+    controls: { targetRpm: 2200, throttle: 0.45, engineTempC: 89, dpnrRegenActive: true },
+    faults: { fifthInjectorFault: 0.85 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'alternator-failure',
+    name: '12. Alternator / Charging Failure (12.1V + B2799)',
+    badge: 'CHARGING 12.1V',
+    dtcs: ['CHG-12.1V', 'B2799'],
+    summary:
+      'Hidden no-DTC charging breakdown: running battery voltage falls to 12.1V instead of 13.8–14.4V, dimming electrical bus and risking B2799 immobilizer & sensor dropouts.',
+    controls: { targetRpm: 2450, throttle: 0.55, engineTempC: 89 },
+    faults: { alternatorFailure: 1.0 },
+    recommendedCamera: 'charging',
+  },
+  {
+    id: 'compression-loss-cyl2',
+    name: '13. Single-Cylinder Compression Loss (Cylinder #2)',
+    badge: 'MECHANICAL',
+    dtcs: ['P0302'],
+    summary:
+      'Blown head gasket / worn rings in Cylinder #2 dim compression flash, weaken power stroke, cause cyclic RPM dip, and push Cyl #2 trim compensation high.',
+    controls: { targetRpm: 1150, throttle: 0.22, engineTempC: 88 },
+    faults: { compressionLoss: [0, 0.82, 0, 0] },
+    recommendedCamera: 'cylinders',
+  },
+];
+
+export function buildFaultStateFromPreset(preset: FaultPreset): FaultState {
+  return {
+    ...DEFAULT_FAULT_STATE,
+    ...preset.faults,
+    injectorFaults: preset.faults.injectorFaults
+      ? ([...preset.faults.injectorFaults] as [number, number, number, number])
+      : [...DEFAULT_FAULT_STATE.injectorFaults],
+    compressionLoss: preset.faults.compressionLoss
+      ? ([...preset.faults.compressionLoss] as [number, number, number, number])
+      : [...DEFAULT_FAULT_STATE.compressionLoss],
+  };
+}
+
+export function buildControlsFromPreset(preset: FaultPreset): EngineControls {
+  return {
+    ...DEFAULT_ENGINE_CONTROLS,
+    ...preset.controls,
+  };
+}

@@ -1,0 +1,508 @@
+import React, { useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import { useSimulatorStore } from '../store/useSimulatorStore';
+import { liveSim } from '../engine/liveState';
+import { CYLINDER_X, POS } from '../data/dimensions';
+import {
+  createOvalMufflerGeometry,
+  createTaperedCanisterGeometry,
+  createTurboVoluteGeometry,
+} from './SculptedGeometries';
+import { PartGroup, WireMesh } from './WireframeHelpers';
+
+interface ExhaustDCATSubsystemProps {
+  clippingPlanes: THREE.Plane[];
+}
+
+export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
+  clippingPlanes,
+}) => {
+  const visible = useSimulatorStore((s) => s.visibleSubsystems.exhaust_dcat);
+  const xrayMode = useSimulatorStore((s) => s.xrayMode);
+  const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
+  const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
+  const faults = useSimulatorStore((s) => s.faults);
+  const controls = useSimulatorStore((s) => s.controls);
+  const telemetry = useSimulatorStore((s) => s.telemetry);
+
+  const turbineWheelRef = useRef<THREE.Group>(null);
+  const vntVanesRef = useRef<THREE.Group>(null);
+  const egrPintleRef = useRef<THREE.Group>(null);
+  const fifthSprayRef = useRef<THREE.Mesh>(null);
+  const dpnrCoreGlowRef = useRef<THREE.Mesh>(null);
+  const pipe1PuffRef = useRef<THREE.Mesh>(null);
+  const pipe2PuffRef = useRef<THREE.Mesh>(null);
+
+  const geos = useMemo(() => {
+    // Sculpted 4-to-1 curved cast exhaust manifold runners merging into collector
+    const exhRunners = CYLINDER_X.map((cx) => {
+      const c = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(cx, POS.exhaustManifold[1], -0.78),
+        new THREE.Vector3(cx * 0.72, POS.exhaustManifold[1] - 0.14, -1.28),
+        new THREE.Vector3(-0.18, 2.32, -1.65),
+      ]);
+      return new THREE.TubeGeometry(c, 12, 0.125, 8, false);
+    });
+    const toTurbineCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.18, 2.32, -1.65),
+      new THREE.Vector3(POS.turboCenter[0] + 0.34, POS.turboCenter[1] + 0.12, POS.turboCenter[2]),
+    ]);
+    const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 12, 0.16, 10, false);
+
+    // Sculpted snail-shell VNT Turbine volute + wheel + vanes + electronic actuator
+    const turbVolute = createTurboVoluteGeometry(0.38, 0.16);
+    const turbWheel = new THREE.CylinderGeometry(0.24, 0.1, 0.22, 12);
+    const vntVane = new THREE.BoxGeometry(0.03, 0.14, 0.08);
+    const turboShaft = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 10);
+    const vntActuator = new THREE.CylinderGeometry(0.14, 0.14, 0.32, 10);
+
+    // Downpipe + Braided Flex Section: VNT Turbine -> 5th Injector -> DPNR Catalyst
+    const downpipeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.turboCenter[0] + 0.42, POS.turboCenter[1] - 0.14, POS.turboCenter[2] - 0.16),
+      new THREE.Vector3(0.42, 1.12, -2.35),
+      new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1] + 0.05, POS.dpnrCenter[2] + 1.25),
+    ]);
+    const downpipe = new THREE.TubeGeometry(downpipeCurve, 22, 0.16, 10, false);
+    const flexBellows = new THREE.CylinderGeometry(0.21, 0.21, 0.56, 12, 4, true);
+
+    // Tapered Cone-Ended DPNR Catalyst Canister + Honeycomb Core (oriented along -Z!)
+    const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 18, 0.85);
+    dpnrCan.rotateX(Math.PI / 2);
+    const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 14, 3, true);
+    dpnrHoneycomb.rotateX(Math.PI / 2);
+
+    // Complete Underbody Exhaust System: DPNR -> Mid-Pipe -> Center Resonator -> Over-Axle -> Rear Muffler -> Tailpipe!
+    const midPipeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] - 1.25),
+      new THREE.Vector3(POS.dpnrCenter[0], -0.15, -5.6),
+      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] + 0.95),
+    ]);
+    const midPipe = new THREE.TubeGeometry(midPipeCurve, 18, 0.145, 8, false);
+
+    // Center Resonator / Acoustic Silencer (tapered oval canister)
+    const resonatorCan = createTaperedCanisterGeometry(0.32, 0.15, 1.15, 0.35, 14, 0.72);
+    resonatorCan.rotateX(Math.PI / 2);
+
+    // Over-Axle Exhaust Pipe: Resonator -> Rear Muffler
+    const overAxleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] - 0.92),
+      new THREE.Vector3(0.75, 0.22, -9.1), // Humps neatly over rear suspension axle!
+      new THREE.Vector3(POS.rearMuffler[0] - 0.15, POS.rearMuffler[1], POS.rearMuffler[2] + 0.85),
+    ]);
+    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 20, 0.14, 8, false);
+
+    // Sculpted Oval Rear Muffler + Dual-Wall Chrome Tailpipe Exit!
+    const rearMuffler = createOvalMufflerGeometry(0.95, 0.56, 1.65);
+    const tailpipeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.rearMuffler[0] + 0.1, POS.rearMuffler[1] - 0.05, POS.rearMuffler[2] - 0.82),
+      new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2] + 0.45),
+      new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2]),
+    ]);
+    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 12, 0.155, 10, false);
+    const tailpipeTip = new THREE.CylinderGeometry(0.185, 0.165, 0.38, 14, 1, true);
+    tailpipeTip.rotateX(Math.PI / 2);
+
+    // Cylindrical Ribbed EGR Cooler + Electric EGR Valve
+    const egrCoolerCan = new THREE.CylinderGeometry(0.24, 0.24, 1.38, 12);
+    egrCoolerCan.rotateX(Math.PI / 2);
+    const egrPipeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.egrCooler[0], POS.egrCooler[1], POS.egrCooler[2] + 0.72),
+      new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
+      new THREE.Vector3(1.15, POS.intakeManifold[1] + 0.1, POS.intakeManifold[2]),
+    ]);
+    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 20, 0.105, 8, false);
+    const egrMotorBody = new THREE.CylinderGeometry(0.2, 0.2, 0.46, 12);
+    const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10);
+    const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8);
+
+    // 5th Exhaust Injector
+    const fifthBody = new THREE.CylinderGeometry(0.08, 0.06, 0.48, 10);
+    const fifthSpray = new THREE.ConeGeometry(0.22, 0.52, 10, 1, true);
+
+    // EGT Sensors B1S1 & B1S2 + A/F Lambda Probe
+    const egtProbe = new THREE.CylinderGeometry(0.045, 0.045, 0.46, 8);
+
+    // Firewall DPF Differential Pressure Sensor + Pipe No.1 (Upstream) & Pipe No.2 (Downstream)
+    const diffSensorBox = new THREE.BoxGeometry(0.46, 0.34, 0.26);
+    const diffPortNipple = new THREE.CylinderGeometry(0.038, 0.038, 0.18, 8);
+
+    const pipe1Curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1], POS.pipe1Tap[2]),
+      new THREE.Vector3(POS.pipe1Tap[0] + 0.42, 2.05, POS.pipe1Tap[2] - 0.1),
+      new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, 2.95, POS.diffPressureSensor[2]),
+      new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
+    ]);
+    const pipe1Connected = new THREE.TubeGeometry(pipe1Curve, 24, 0.04, 8, false);
+
+    const pipe1DiscCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1], POS.pipe1Tap[2]),
+      new THREE.Vector3(POS.pipe1Tap[0] + 0.38, 2.05, POS.pipe1Tap[2] - 0.12),
+      new THREE.Vector3(POS.diffPressureSensor[0] - 0.52, 2.9, POS.diffPressureSensor[2]),
+    ]);
+    const pipe1Disconnected = new THREE.TubeGeometry(pipe1DiscCurve, 20, 0.04, 8, false);
+
+    const sootPlugCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1] + 0.1, POS.pipe1Tap[2]),
+      new THREE.Vector3(POS.pipe1Tap[0] + 0.32, 1.85, POS.pipe1Tap[2] - 0.08),
+    ]);
+    const pipe1SootPlug = new THREE.TubeGeometry(sootPlugCurve, 10, 0.056, 8, false);
+
+    const pipe2Curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
+      new THREE.Vector3(POS.pipe2Tap[0] + 0.65, 2.05, POS.pipe2Tap[2] + 0.35),
+      new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, 2.95, POS.diffPressureSensor[2]),
+      new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
+    ]);
+    const pipe2Connected = new THREE.TubeGeometry(pipe2Curve, 24, 0.04, 8, false);
+
+    const pipe2DiscCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
+      new THREE.Vector3(POS.pipe2Tap[0] + 0.65, 2.05, POS.pipe2Tap[2] + 0.35),
+      new THREE.Vector3(POS.diffPressureSensor[0] + 0.52, 2.9, POS.diffPressureSensor[2]),
+    ]);
+    const pipe2Disconnected = new THREE.TubeGeometry(pipe2DiscCurve, 20, 0.04, 8, false);
+
+    const m8BoltHead = new THREE.CylinderGeometry(0.085, 0.085, 0.08, 6);
+    const m8BoltShaft = new THREE.CylinderGeometry(0.052, 0.052, 0.22, 8);
+    const puffSphere = new THREE.SphereGeometry(0.14, 10, 10);
+
+    return {
+      exhRunners,
+      toTurbinePipe,
+      turbVolute,
+      turbWheel,
+      vntVane,
+      turboShaft,
+      vntActuator,
+      downpipe,
+      flexBellows,
+      dpnrCan,
+      dpnrHoneycomb,
+      midPipe,
+      resonatorCan,
+      overAxlePipe,
+      rearMuffler,
+      tailpipe,
+      tailpipeTip,
+      egrCoolerCan,
+      egrPipe,
+      egrMotorBody,
+      egrPintle,
+      egrSootPlug,
+      fifthBody,
+      fifthSpray,
+      egtProbe,
+      diffSensorBox,
+      diffPortNipple,
+      pipe1Connected,
+      pipe1Disconnected,
+      pipe1SootPlug,
+      pipe2Connected,
+      pipe2Disconnected,
+      m8BoltHead,
+      m8BoltShaft,
+      puffSphere,
+    };
+  }, []);
+
+  useFrame(({ clock }, dt) => {
+    const state = useSimulatorStore.getState();
+    const { telemetry: liveTel } = liveSim;
+    const t = clock.getElapsedTime();
+    const spinSpeed = (liveTel.rpm / 600) * 14 * Math.max(0.25, state.timeScale * 5);
+    if (turbineWheelRef.current && !state.paused) {
+      turbineWheelRef.current.rotation.x += spinSpeed * dt;
+    }
+
+    if (vntVanesRef.current) {
+      const vaneAngle = ((liveTel.vntVanePct - 50) / 50) * 0.52;
+      vntVanesRef.current.children.forEach((child, idx) => {
+        const base = (idx / 8) * Math.PI * 2;
+        child.rotation.x = base + vaneAngle;
+      });
+    }
+
+    if (egrPintleRef.current) {
+      const openLift = Math.max(liveTel.targetEgrPct / 100, state.faults.egrStuckOpen);
+      egrPintleRef.current.position.y = -0.18 - openLift * 0.2;
+    }
+
+    if (fifthSprayRef.current) {
+      fifthSprayRef.current.visible = liveTel.fifthInjectorDosing;
+      if (liveTel.fifthInjectorDosing) {
+        const pulse = 0.75 + 0.25 * Math.sin(t * 16);
+        fifthSprayRef.current.scale.set(pulse, 1, pulse);
+      }
+    }
+
+    if (dpnrCoreGlowRef.current) {
+      const mat = dpnrCoreGlowRef.current.material as THREE.MeshBasicMaterial;
+      const tempNorm = Math.max(0, Math.min(1, (liveTel.exhaustTempB1S2C - 260) / 380));
+      mat.opacity = 0.08 + tempNorm * 0.58;
+      if (liveTel.exhaustTempB1S2C >= 595) {
+        mat.color.setRGB(1.0, 0.65, 0.18);
+      } else if (liveTel.dpfRegenAborted) {
+        mat.color.setRGB(0.85, 0.22, 0.15);
+      } else {
+        mat.color.setRGB(0.65, 0.25, 0.18);
+      }
+    }
+
+    if (pipe1PuffRef.current) {
+      const s1 = liveTel.pipe1PulsationStrength;
+      const vis1 = state.controls.tsbHosesDisconnected && s1 > 0.12;
+      pipe1PuffRef.current.visible = vis1;
+      if (vis1) {
+        const pulse = (Math.sin(t * 12) * 0.5 + 0.5) * s1;
+        pipe1PuffRef.current.scale.setScalar(0.45 + pulse * 1.15);
+      }
+    }
+    if (pipe2PuffRef.current) {
+      const s2 = liveTel.pipe2PulsationStrength;
+      const vis2 = state.controls.tsbHosesDisconnected && s2 > 0.12;
+      pipe2PuffRef.current.visible = vis2;
+      if (vis2) {
+        const pulse = (Math.sin(t * 12 + 1.2) * 0.5 + 0.5) * s2;
+        pipe2PuffRef.current.scale.setScalar(0.45 + pulse * 1.15);
+      }
+    }
+  });
+
+  if (!visible) return null;
+
+  const pipe1Blocked = faults.diffPressurePipe1Clog > 0.35;
+  const diffSensorFault =
+    Math.abs(faults.diffPressureSensorOffsetKpa) > 0.3 ||
+    telemetry.dpfDiffPressureKpa < -0.15 ||
+    faults.diffPressureHosesSwapped;
+  const egrClogged = faults.egrPassageClogRatio > 0.35 || faults.egrStuckOpen > 0.35;
+  const vntFault = faults.vntVaneStuckPosition !== null ? 0.85 : 0;
+  const hosesDetached = controls.tsbHosesDisconnected || controls.tsbPluggedHoseRegenTest;
+
+  const b1s1Hot = telemetry.exhaustTempB1S1C > 540;
+  const b1s2HealthyRegen = telemetry.exhaustTempB1S2C >= 595;
+
+  return (
+    <group>
+      {/* 1. SCULPTED 4-TO-1 CAST EXHAUST MANIFOLD */}
+      <PartGroup partId="exhaust_manifold" badgeOffset={[0, POS.exhaustManifold[1] + 0.55, POS.exhaustManifold[2]]}>
+        {geos.exhRunners.map((rGeo, idx) => (
+          <WireMesh
+            key={idx}
+            geometry={rGeo}
+            edgeColor="#ef4444"
+            fillColor="#450a0a"
+            fillOpacity={0.28}
+            selected={selectedPartId === 'exhaust_manifold'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+        ))}
+        <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 2. VNT TURBINE VOLUTE, VARIABLE VANES & ACTUATOR */}
+      <PartGroup partId="vnt_turbo" badgeOffset={[POS.turboCenter[0] + 0.4, POS.turboCenter[1] + 0.72, POS.turboCenter[2]]}>
+        <group position={[POS.turboCenter[0] + 0.38, POS.turboCenter[1], POS.turboCenter[2]]}>
+          <WireMesh
+            geometry={geos.turbVolute}
+            edgeColor="#ef4444"
+            fillColor="#7f1d1d"
+            fillOpacity={0.26}
+            faultLevel={vntFault}
+            verifiedHealthy={realCaseMode && vntFault === 0}
+            selected={selectedPartId === 'vnt_turbo'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh geometry={geos.turboShaft} position={[-0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#e2e8f0" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.vntActuator} position={[0.18, 0.48, -0.15]} edgeColor="#fbbf24" fillColor="#451a03" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
+          <group ref={turbineWheelRef}>
+            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
+          </group>
+          <group ref={vntVanesRef}>
+            {Array.from({ length: 8 }).map((_, idx) => {
+              const a = (idx / 8) * Math.PI * 2;
+              return (
+                <group key={idx} position={[0, Math.cos(a) * 0.29, Math.sin(a) * 0.29]}>
+                  <WireMesh geometry={geos.vntVane} edgeColor={vntFault > 0 ? '#ff2e4c' : '#fbbf24'} fillColor="#f59e0b" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
+                </group>
+              );
+            })}
+          </group>
+        </group>
+      </PartGroup>
+
+      {/* 3. CYLINDRICAL WATER-COOLED EGR COOLER */}
+      <PartGroup partId="egr_cooler" badgeOffset={[POS.egrCooler[0], POS.egrCooler[1] + 0.58, POS.egrCooler[2]]} showBadgeWhenRealCase overrideFaultActive={faults.egrPassageClogRatio > 0.35}>
+        <WireMesh
+          geometry={geos.egrCoolerCan}
+          position={POS.egrCooler}
+          edgeColor={faults.egrPassageClogRatio > 0.35 ? '#ff2e4c' : '#a855f7'}
+          fillColor="#3b0764"
+          fillOpacity={0.28}
+          faultLevel={faults.egrPassageClogRatio}
+          selected={selectedPartId === 'egr_cooler'}
+          xrayMode={xrayMode}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh geometry={geos.egrPipe} edgeColor="#c084fc" fillColor="#3b0764" fillOpacity={0.2} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 4. ELECTRIC EGR VALVE + CARBON PASSAGE PLUG */}
+      <PartGroup partId="egr_valve" badgeOffset={[POS.egrValve[0], POS.egrValve[1] + 0.65, POS.egrValve[2]]} showBadgeWhenRealCase overrideFaultActive={egrClogged}>
+        <group position={POS.egrValve}>
+          <WireMesh geometry={geos.egrMotorBody} edgeColor={egrClogged ? '#ff2e4c' : '#a855f7'} fillColor="#581c87" fillOpacity={0.34} faultLevel={Math.max(faults.egrPassageClogRatio, faults.egrStuckOpen)} selected={selectedPartId === 'egr_valve'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          <group ref={egrPintleRef} position={[0, -0.22, 0]}>
+            <WireMesh geometry={geos.egrPintle} edgeColor="#e9d5ff" fillColor="#a855f7" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+          </group>
+          {faults.egrPassageClogRatio > 0.25 && (
+            <mesh geometry={geos.egrSootPlug} position={[-0.12, -0.18, 0.24]} rotation={[Math.PI / 2, 0, 0]}>
+              <meshStandardMaterial color="#141110" roughness={0.95} transparent opacity={Math.min(0.95, faults.egrPassageClogRatio)} clippingPlanes={clippingPlanes} />
+            </mesh>
+          )}
+        </group>
+        {!activeMicroCutaway && faults.egrPassageClogRatio > 0.45 && (
+          <Html position={[POS.egrValve[0] + 0.15, POS.egrValve[1] + 0.52, POS.egrValve[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: 'rgba(88, 28, 135, 0.92)', border: '1px solid #c084fc', color: '#f3e8ff', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              P0400 EGR {telemetry.targetEgrPct.toFixed(0)}% CHOKED
+            </div>
+          </Html>
+        )}
+      </PartGroup>
+
+      {/* 5. 5TH EXHAUST FUEL ADDITION INJECTOR */}
+      <PartGroup partId="fifth_injector" badgeOffset={[POS.fifthInjector[0], POS.fifthInjector[1] + 0.56, POS.fifthInjector[2]]} showBadgeWhenRealCase overrideFaultActive={faults.fifthInjectorFault > 0.35}>
+        <group position={POS.fifthInjector} rotation={[0.45, 0, -0.35]}>
+          <WireMesh geometry={geos.fifthBody} edgeColor={faults.fifthInjectorFault > 0.35 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.38} faultLevel={faults.fifthInjectorFault} verifiedHealthy={realCaseMode && faults.fifthInjectorFault < 0.25} selected={selectedPartId === 'fifth_injector'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          <mesh ref={fifthSprayRef} geometry={geos.fifthSpray} position={[0, -0.45, 0]} visible={false}>
+            <meshBasicMaterial color="#4ade80" transparent opacity={0.75} side={THREE.DoubleSide} depthWrite={false} clippingPlanes={clippingPlanes} />
+          </mesh>
+        </group>
+      </PartGroup>
+
+      {/* 6. TAPERED DPNR CATALYST CANISTER & FLEX PIPE */}
+      <PartGroup partId="dpnr_catalyst" badgeOffset={[POS.dpnrCenter[0], POS.dpnrCenter[1] - 0.78, POS.dpnrCenter[2]]}>
+        <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.flexBellows} position={[0.52, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} clippingPlanes={clippingPlanes} />
+        <group position={POS.dpnrCenter}>
+          <WireMesh
+            geometry={geos.dpnrCan}
+            edgeColor={b1s2HealthyRegen ? '#f59e0b' : faults.dpnrClogRatio > 0.5 ? '#ff2e4c' : '#f87171'}
+            fillColor="#271212"
+            fillOpacity={0.22}
+            faultLevel={faults.dpnrClogRatio > 0.5 ? faults.dpnrClogRatio : 0}
+            selected={selectedPartId === 'dpnr_catalyst'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh geometry={geos.dpnrHoneycomb} edgeColor={b1s2HealthyRegen ? '#fde047' : '#fb923c'} fillOpacity={0.08} clippingPlanes={clippingPlanes} thresholdAngle={10} />
+          <mesh ref={dpnrCoreGlowRef} geometry={geos.dpnrHoneycomb}>
+            <meshBasicMaterial color="#f97316" transparent opacity={0.18} depthWrite={false} clippingPlanes={clippingPlanes} />
+          </mesh>
+        </group>
+      </PartGroup>
+
+      {/* 7. COMPLETE UNDERBODY EXHAUST LINE: MID-PIPE -> RESONATOR -> OVER-AXLE -> REAR MUFFLER -> TAILPIPE! */}
+      <PartGroup partId="exhaust_tailpipe" badgeOffset={[POS.rearMuffler[0], POS.rearMuffler[1] + 0.72, POS.rearMuffler[2]]}>
+        <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 8. EGT SENSORS B1S1 & B1S2 */}
+      <PartGroup partId="egt_b1s1" badgeOffset={[POS.egtB1S1[0], POS.egtB1S1[1] + 0.52, POS.egtB1S1[2]]}>
+        <WireMesh geometry={geos.egtProbe} position={POS.egtB1S1} edgeColor={b1s1Hot ? '#fbbf24' : '#fb923c'} fillColor={b1s1Hot ? '#ea580c' : '#7c2d12'} fillOpacity={0.55} selected={selectedPartId === 'egt_b1s1'} clippingPlanes={clippingPlanes} />
+        {!activeMicroCutaway && (
+          <Html position={[POS.egtB1S1[0] - 0.15, POS.egtB1S1[1] + 0.36, POS.egtB1S1[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: 'rgba(15,23,42,0.88)', border: '1px solid #fb923c', color: '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              B1S1 {telemetry.exhaustTempB1S1C.toFixed(0)}°C
+            </div>
+          </Html>
+        )}
+      </PartGroup>
+
+      <PartGroup partId="egt_b1s2" badgeOffset={[POS.egtB1S2[0], POS.egtB1S2[1] + 0.52, POS.egtB1S2[2]]}>
+        <WireMesh geometry={geos.egtProbe} position={POS.egtB1S2} edgeColor={b1s2HealthyRegen ? '#4ade80' : telemetry.dpfRegenAborted ? '#ff2e4c' : '#fb923c'} fillColor={b1s2HealthyRegen ? '#16a34a' : '#7c2d12'} fillOpacity={0.55} faultLevel={telemetry.dpfRegenAborted ? 0.85 : 0} selected={selectedPartId === 'egt_b1s2'} clippingPlanes={clippingPlanes} />
+        {!activeMicroCutaway && (
+          <Html position={[POS.egtB1S2[0] + 0.15, POS.egtB1S2[1] + 0.36, POS.egtB1S2[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: b1s2HealthyRegen ? 'rgba(20, 83, 45, 0.92)' : telemetry.dpfRegenAborted ? 'rgba(127, 29, 29, 0.92)' : 'rgba(15,23,42,0.88)', border: b1s2HealthyRegen ? '1px solid #4ade80' : telemetry.dpfRegenAborted ? '1px solid #f87171' : '1px solid #fb923c', color: b1s2HealthyRegen ? '#bbf7d0' : '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              B1S2 {telemetry.exhaustTempB1S2C.toFixed(0)}°C{b1s2HealthyRegen ? ' ✓' : telemetry.dpfRegenAborted ? ' ✗' : ''}
+            </div>
+          </Html>
+        )}
+      </PartGroup>
+
+      {/* 9. DPF DIFFERENTIAL PRESSURE SENSOR + PIPE NO.1 & PIPE NO.2 */}
+      <PartGroup partId="dpf_diff_pressure_sensor" badgeOffset={[POS.diffPressureSensor[0], POS.diffPressureSensor[1] + 0.56, POS.diffPressureSensor[2]]} showBadgeWhenRealCase overrideFaultActive={diffSensorFault}>
+        <group position={POS.diffPressureSensor}>
+          <WireMesh geometry={geos.diffSensorBox} edgeColor={diffSensorFault ? '#ff2e4c' : '#38bdf8'} fillColor={diffSensorFault ? '#7f1d1d' : '#0c4a6e'} fillOpacity={0.42} faultLevel={diffSensorFault ? 0.95 : 0} selected={selectedPartId === 'dpf_diff_pressure_sensor'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.diffPortNipple} position={[-0.14, -0.22, 0]} edgeColor="#f59e0b" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.diffPortNipple} position={[0.14, -0.22, 0]} edgeColor="#38bdf8" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
+        </group>
+        {!activeMicroCutaway && (
+          <Html position={[POS.diffPressureSensor[0], POS.diffPressureSensor[1] + 0.48, POS.diffPressureSensor[2] - 0.15]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: controls.tsbPluggedHoseRegenTest ? 'rgba(20, 83, 45, 0.94)' : telemetry.dpfDiffPressureKpa < -0.15 ? 'rgba(153, 27, 27, 0.95)' : 'rgba(15, 23, 42, 0.92)', border: controls.tsbPluggedHoseRegenTest ? '1px solid #4ade80' : telemetry.dpfDiffPressureKpa < -0.15 ? '1px solid #f87171' : '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+              {controls.tsbHosesDisconnected
+                ? `ZERO CHECK: ${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa (${Math.abs(telemetry.dpfDiffPressureKpa) > 0.15 ? 'FAULT' : 'OK'})`
+                : controls.tsbPluggedHoseRegenTest
+                ? `STEP 9B (M8 BOLTS): B1S2 ${telemetry.exhaustTempB1S2C.toFixed(0)}°C`
+                : `ΔP ${telemetry.dpfDiffPressureKpa >= 0 ? '+' : ''}${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa`}
+            </div>
+          </Html>
+        )}
+      </PartGroup>
+
+      <PartGroup partId="dpf_pipe_no1" badgeOffset={[POS.pipe1Tap[0] - 0.35, 2.1, POS.pipe1Tap[2]]} showBadgeWhenRealCase overrideFaultActive={pipe1Blocked}>
+        <WireMesh geometry={hosesDetached ? geos.pipe1Disconnected : geos.pipe1Connected} edgeColor={pipe1Blocked ? '#ff2e4c' : '#f59e0b'} fillColor={pipe1Blocked ? '#7f1d1d' : '#78350f'} fillOpacity={0.35} faultLevel={faults.diffPressurePipe1Clog} selected={selectedPartId === 'dpf_pipe_no1'} clippingPlanes={clippingPlanes} />
+        {pipe1Blocked && (
+          <mesh geometry={geos.pipe1SootPlug}>
+            <meshStandardMaterial color="#110d0c" roughness={0.95} transparent opacity={Math.min(0.96, faults.diffPressurePipe1Clog)} clippingPlanes={clippingPlanes} />
+          </mesh>
+        )}
+        <mesh ref={pipe1PuffRef} geometry={geos.puffSphere} position={[POS.diffPressureSensor[0] - 0.52, 3.05, POS.diffPressureSensor[2]]} visible={false}>
+          <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} />
+        </mesh>
+        {!activeMicroCutaway && controls.tsbHosesDisconnected && (
+          <Html position={[POS.diffPressureSensor[0] - 0.85, 3.05, POS.diffPressureSensor[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: pipe1Blocked ? 'rgba(127,29,29,0.92)' : 'rgba(20,83,45,0.92)', border: '1px solid #f87171', color: '#fff', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Pipe 1: {pipe1Blocked ? 'DEAD (CLOGGED)' : 'PULSING OK'}
+            </div>
+          </Html>
+        )}
+        {controls.tsbPluggedHoseRegenTest && (
+          <group position={[POS.diffPressureSensor[0] - 0.52, 2.98, POS.diffPressureSensor[2]]}>
+            <WireMesh geometry={geos.m8BoltShaft} edgeColor="#e2e8f0" fillColor="#94a3b8" fillOpacity={0.85} />
+            <WireMesh geometry={geos.m8BoltHead} position={[0, 0.14, 0]} edgeColor="#fde047" fillColor="#cbd5e1" fillOpacity={0.9} />
+          </group>
+        )}
+      </PartGroup>
+
+      <PartGroup partId="dpf_pipe_no2" badgeOffset={[POS.pipe2Tap[0] + 0.45, 2.1, POS.pipe2Tap[2]]} showBadgeWhenRealCase>
+        <WireMesh geometry={hosesDetached ? geos.pipe2Disconnected : geos.pipe2Connected} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.32} verifiedHealthy={realCaseMode} selected={selectedPartId === 'dpf_pipe_no2'} clippingPlanes={clippingPlanes} />
+        <mesh ref={pipe2PuffRef} geometry={geos.puffSphere} position={[POS.diffPressureSensor[0] + 0.52, 3.05, POS.diffPressureSensor[2]]} visible={false}>
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.65} />
+        </mesh>
+        {!activeMicroCutaway && controls.tsbHosesDisconnected && (
+          <Html position={[POS.diffPressureSensor[0] + 0.85, 3.05, POS.diffPressureSensor[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: 'rgba(20,83,45,0.92)', border: '1px solid #4ade80', color: '#dcfce7', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+              Pipe 2: PULSING OK
+            </div>
+          </Html>
+        )}
+        {controls.tsbPluggedHoseRegenTest && (
+          <group position={[POS.diffPressureSensor[0] + 0.52, 2.98, POS.diffPressureSensor[2]]}>
+            <WireMesh geometry={geos.m8BoltShaft} edgeColor="#e2e8f0" fillColor="#94a3b8" fillOpacity={0.85} />
+            <WireMesh geometry={geos.m8BoltHead} position={[0, 0.14, 0]} edgeColor="#fde047" fillColor="#cbd5e1" fillOpacity={0.9} />
+          </group>
+        )}
+      </PartGroup>
+    </group>
+  );
+};
