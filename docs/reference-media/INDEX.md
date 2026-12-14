@@ -1,12 +1,78 @@
-# Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları və Sxemlər İndeksi
+# Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları, Elektrik Sxemləri (EWD) və Osiloskop Dalğaları İndeksi
 
-Cəmi **40 ədəd** yüksək dəqiqlikli PNG zavod diaqramı toplanıb:
-- **33 ədəd** — `toyota-club.net` AD-seriyası texniki arxivi (`toyota-club/`)
-- **7 ədəd** — Rəsmi Toyota Zavod Servis Manualı **`RM01N3E`** (`2005–2008 ALA30 2AD-FHV D-CAT`, `jdmfsm.info`) (`toyota-rm01n3e/`)
+Cəmi **81 ədəd** rəsmi zavod texniki vizual faylı toplanıb və kateqoriyalaşdırılıb:
+- **12 ədəd** — Rəsmi **Toyota Avensis T25 (`ADT251`) `NCF288E`** zavod bülleteni səhifələri (`toyota-ncf288e-avensis/`)
+- **26 ədəd PNG + 3 ədəd rəngli vektor PDF (`26` səhifə)** — Rəsmi **`RM01N3E`** ECM Pinout, 12 Etalon Osiloskop Dalğası və Tam Rəngli Elektrik Sxemləri (`toyota-ewd-and-waveforms/`)
+- **7 ədəd** — Rəsmi **`RM01N3E`** `P2002 / P1425–P1428` DPNR diaqnostika sxemləri (`toyota-rm01n3e/`)
+- **33 ədəd** — `toyota-club.net` AD-seriyası kəsik və konstruksiya sxemləri (`toyota-club/`)
 
 ---
 
-## 1. Rəsmi Toyota `RM01N3E` Servis Manualı Diaqramları (`toyota-rm01n3e/` — 7 ədəd)
+## 1. Avensis T25 (`ADT251`) Rəsmi `NCF288E` Zavod Səhifələri (`toyota-ncf288e-avensis/` — 12 ədəd)
+
+| Fayl | Səhifə (`NCF288E`) | Təsvir |
+|---|---|---|
+| [`ncf288e_p1159_smart_alternator_se0_wiring.png`](./toyota-ncf288e-avensis/ncf288e_p1159_smart_alternator_se0_wiring.png) | `p.1159` (`49`) | Avensis T25 Denso `SE0` `100A` Smart Alternator (`RLO`, `ALT`) və `B31` cərəyan/temp sensoru sxemi |
+| [`ncf288e_p1173_smart_charging_control_ib_curve.png`](./toyota-ncf288e-avensis/ncf288e_p1173_smart_charging_control_ib_curve.png) | `p.1173` (`63`) | Avensis T25 Smart Charging idarəetmə məntiqi və Hall-IC `IB` (`-100..+100 A → 0..5 V`) əyrisi |
+| [`ncf288e_p1174_battery_temp_thb_characteristic.png`](./toyota-ncf288e-avensis/ncf288e_p1174_battery_temp_thb_characteristic.png) | `p.1174` (`64`) | Akkumulyator temperatur sensoru (`THB`) müqavimət əyrisi və sürətlənmə/yavaşlama gərginlik rejimi |
+| [`ncf288e_p1181_2ad_fhv_valve_timing_torque_curve.png`](./toyota-ncf288e-avensis/ncf288e_p1181_2ad_fhv_valve_timing_torque_curve.png) | `p.1181` (`71`) | `2AD-FHV` klapan fazaları diaqramı (`IN 2°/31°`, `EX 51°/2°`) və `130 kW / 400 N·m` xarakteristikası |
+| [`ncf288e_p1183_dcat_nsr_dpnr_system_overview.png`](./toyota-ncf288e-avensis/ncf288e_p1183_dcat_nsr_dpnr_system_overview.png) | `p.1183` (`73`) | Avensis T25 D-CAT tam sistem sxemi (`NSR + DPNR + DOC`, 5-ci injektor, EGR soyuducu bypass) |
+| [`ncf288e_p1187_piston_bowl_fhv_vs_ftv.png`](./toyota-ncf288e-avensis/ncf288e_p1187_piston_bowl_fhv_vs_ftv.png) | `p.1187` (`77`) | `2AD-FHV` (`15.8:1` pilləsiz çökəklik) vs `2AD-FTV` (`16.8:1`) porşen yanma kamerası müqayisəsi |
+| [`ncf288e_p1189_dual_valve_egr_and_bypass_cooler.png`](./toyota-ncf288e-avensis/ncf288e_p1189_dual_valve_egr_and_bypass_cooler.png) | `p.1189` (`79`) | İkiklapanlı (*Dual-Valve*) xətti solenoid EGR və 5-qatlı su soyutmalı bypass EGR soyuducusu |
+| [`ncf288e_p1190_vnt_turbo_evrv_and_nsr_dpnr_manifold.png`](./toyota-ncf288e-avensis/ncf288e_p1190_vnt_turbo_evrv_and_nsr_dpnr_manifold.png) | `p.1190` (`80`) | Avensis T25 vakuum aktuatorlu (`E-VRV`) VNT turbo və `NSR + DPNR` ikili kollektor katalizatoru |
+| [`ncf288e_p1196_piezo_idle_quiet_idlo_and_5th_injector.png`](./toyota-ncf288e-avensis/ncf288e_p1196_piezo_idle_quiet_idlo_and_5th_injector.png) | `p.1196` (`86`) | Piezo Sakit Boş Dövriyyə dövrəsi (`IDLO → IJEN`) və #4 egzoz portundakı 5-ci injektor |
+| [`ncf288e_p1205_diff_pressure_and_egt_ntc_curves.png`](./toyota-ncf288e-avensis/ncf288e_p1205_diff_pressure_and_egt_ntc_curves.png) | `p.1205` (`95`) | Diferensial təzyiq sensoru (`Vp = 0.75 + 0.039×ΔP`) və EGT NTC termistor xarakteristikası |
+| [`ncf288e_p1207_planar_af_sensor_output_curve.png`](./toyota-ncf288e-avensis/ncf288e_p1207_planar_af_sensor_output_curve.png) | `p.1207` (`97`) | Çıxış Planar A/F (Lambda) sensorunun gərginlik əyrisi (`2.2 V @ AFR 11` – `4.2 V @ AFR 19`) |
+| [`ncf288e_p1221_ea60_twin_shaft_6mt_gear_layout.png`](./toyota-ncf288e-avensis/ncf288e_p1221_ea60_twin_shaft_6mt_gear_layout.png) | `p.1221` (`110`) | `EA60` iki çıxış vallı (*Twin-Output-Shaft*) 6-pilləli mexaniki sürətlər qutusunun dişli sxemi |
+
+---
+
+## 2. Rəsmi Rəngli Vektor EWD PDF-ləri, ECM Pinout və 12 Osiloskop Dalğası (`toyota-ewd-and-waveforms/` — 29 fayl)
+
+### 2.1. Rəsmi Rəngli Vektor Elektrik Sxemləri (EWD PDF — 3 ədəd, cəmi 26 səhifə)
+| Fayl | Səhifə | Təsvir |
+|---|---|---|
+| [`RM01N3E_EWD_ECS-2ADFHV.pdf`](./toyota-ewd-and-waveforms/RM01N3E_EWD_ECS-2ADFHV.pdf) | 17 səh. | **`2AD-FHV` Mühərrik İdarəetmə Sistemi (ECS)** tam rəngli vektor elektrik sxemi (ECM, EDU, Piezo `#1–#4`, 5-ci injektor, SCV, PRD, EGR, DPNR sensorları, A/F, MAF, MAP, VNT, Glow) |
+| [`RM01N3E_EWD_CS-DIE_Charging.pdf`](./toyota-ewd-and-waveforms/RM01N3E_EWD_CS-DIE_Charging.pdf) | 4 səh. | **`2AD-FHV` Smart Şarj Sistemi (`CS-DIE`)** rəngli vektor sxemi (`140A ALT`, Denso `SE0` `RLO/ALT/L/IG/S`, `B31` `IB/THB/VCIB/EIB`) |
+| [`RM01N3E_EWD_EIS_Immobiliser.pdf`](./toyota-ewd-and-waveforms/RM01N3E_EWD_EIS_Immobiliser.pdf) | 5 səh. | **Mühərrik İmmobilayzer Sistemi (`EIS` — `B2799`)** rəngli vektor sxemi (`A12-15 IMO` / `A12-16 IMI`) |
+
+### 2.2. ECM Pinout, Sistem Bloku, Yerləşmə və `RLO / P0400 / B2799` Sxemləri (14 PNG)
+| Fayl | Təsvir |
+|---|---|
+| [`ecm_connectors_a12_b32_pinout.png`](./toyota-ewd-and-waveforms/ecm_connectors_a12_b32_pinout.png) | `2AD-FHV` ECM **`A12` və `B32`** konnektorlarının rəsmi pin nömrələnməsi (`TI5`) |
+| [`ecd_2ad_fhv_system_diagram_1.png`](./toyota-ewd-and-waveforms/ecd_2ad_fhv_system_diagram_1.png) | `2AD-FHV` ECD sistem blok-sxemi — Hissə 1 |
+| [`ecd_2ad_fhv_system_diagram_2.png`](./toyota-ewd-and-waveforms/ecd_2ad_fhv_system_diagram_2.png) | `2AD-FHV` ECD sistem blok-sxemi — Hissə 2 |
+| [`ecd_2ad_fhv_system_diagram_3.png`](./toyota-ewd-and-waveforms/ecd_2ad_fhv_system_diagram_3.png) | `2AD-FHV` ECD sistem blok-sxemi — Hissə 3 |
+| [`ecd_2ad_fhv_system_diagram_4.png`](./toyota-ewd-and-waveforms/ecd_2ad_fhv_system_diagram_4.png) | `2AD-FHV` ECD sistem blok-sxemi — Hissə 4 |
+| [`parts_location_engine_room_1.png`](./toyota-ewd-and-waveforms/parts_location_engine_room_1.png) | Mühərrik bölməsi detallarının yerləşməsi (EDU, relelər, E-VRV, diff sensor) |
+| [`parts_location_engine_unit_2.png`](./toyota-ewd-and-waveforms/parts_location_engine_unit_2.png) | Mühərrik üzərindəki sensor və aktuatorların yerləşməsi — Görünüş 1 |
+| [`parts_location_engine_unit_3.png`](./toyota-ewd-and-waveforms/parts_location_engine_unit_3.png) | Mühərrik üzərindəki sensor və aktuatorların yerləşməsi — Görünüş 2 |
+| [`parts_location_cabin_ecm_edu_4.png`](./toyota-ewd-and-waveforms/parts_location_cabin_ecm_edu_4.png) | Salon daxili komponentlər (ECM, DLC3, qaz pedalı, immobilayzer bloku) |
+| [`smart_charging_rlo_ib_thb_diagram.png`](./toyota-ewd-and-waveforms/smart_charging_rlo_ib_thb_diagram.png) | `RM01N3E` Smart Charging sistem sxemi (`RLO`, `ALT`, `IB`, `THB`) |
+| [`p0400_egr_valve_wiring_b54_b32.png`](./toyota-ewd-and-waveforms/p0400_egr_valve_wiring_b54_b32.png) | `P0400` EGR klapanı (`B54`) ↔ ECM (`B32`) elektrik qoşulma sxemi |
+| [`p0400_egr_valve_terminals.png`](./toyota-ewd-and-waveforms/p0400_egr_valve_terminals.png) | `B54` EGR klapanı konnektor pinləri (`+B, E2, VC, EGLS, EGRS`) |
+| [`b2799_immobiliser_id_box_wiring_imo_imi.png`](./toyota-ewd-and-waveforms/b2799_immobiliser_id_box_wiring_imo_imi.png) | `B2799` ID Code Box (`E51-5/6`) ↔ `2AD-FHV` ECM (`A12-15 IMO / A12-16 IMI`) sxemi |
+| [`b2799_transponder_ecu_wiring_imo_imi.png`](./toyota-ewd-and-waveforms/b2799_transponder_ecu_wiring_imo_imi.png) | `B2799` Transponder Key ECU (`E50-12/13`) ↔ ECM (`A12-15 IMO / A12-16 IMI`) sxemi |
+
+### 2.3. Rəsmi `RM01N3E` 12 Etalon Osiloskop Siqnalı (12 PNG)
+| Fayl | Pinlər | Osiloskop Şkalası |
+|---|---|---|
+| [`waveform_01_scv_pcv_signal.png`](./toyota-ewd-and-waveforms/waveform_01_scv_pcv_signal.png) | `PCV+ (B32-42) – PCV- (B32-41)` | `10 V/DIV`, `5 ms/DIV` (HP3 SCV impulsu) |
+| [`waveform_02_piezo_injectors_1_to_4.png`](./toyota-ewd-and-waveforms/waveform_02_piezo_injectors_1_to_4.png) | `#1..#4 (B32-50..47) – E1` | `5 V/DIV`, `20 ms/DIV` (4× Piezo əmr impulsu) |
+| [`waveform_03_edu_injf_confirmation.png`](./toyota-ewd-and-waveforms/waveform_03_edu_injf_confirmation.png) | `INJF (B32-51) – E1` | `2 V/DIV`, `20 ms/DIV` (EDU püskürmə təsdiqi) |
+| [`waveform_04_crank_ne_and_cam_g.png`](./toyota-ewd-and-waveforms/waveform_04_crank_ne_and_cam_g.png) | `NE+/NE-` & `G+/G-` | `5 V/DIV`, `20 ms/DIV` (`36-2` dirsəkli + `1-diş` paylayıcı val) |
+| [`waveform_05_vnt_turbo_evrv_duty.png`](./toyota-ewd-and-waveforms/waveform_05_vnt_turbo_evrv_duty.png) | `VN (B32-84) – E1` | `5 V/DIV`, `1 ms/DIV` (VNT turbo `E-VRV` PWM) |
+| [`waveform_06_diesel_throttle_lusl_duty.png`](./toyota-ewd-and-waveforms/waveform_06_diesel_throttle_lusl_duty.png) | `LUSL (B32-86) – E1` | `1 V/DIV`, `2 ms/DIV` (Dizel drossel PWM) |
+| [`waveform_07_vehicle_speed_spd.png`](./toyota-ewd-and-waveforms/waveform_07_vehicle_speed_spd.png) | `SPD (A12-14) – E1` | `5 V/DIV`, `20 ms/DIV` (Sürət siqnalı) |
+| [`waveform_08_engine_speed_tach.png`](./toyota-ewd-and-waveforms/waveform_08_engine_speed_tach.png) | `TACH (A12-13) – E1` | `5 V/DIV`, `20 ms/DIV` (Taxometr çıxışı) |
+| [`waveform_09_smart_alternator_alt_duty.png`](./toyota-ewd-and-waveforms/waveform_09_smart_alternator_alt_duty.png) | `ALT (B32-54) – E1` | `5 V/DIV`, `5 ms/DIV` (Smart Alternator duty siqnalı) |
+| [`waveform_10_egr_duty_egrs.png`](./toyota-ewd-and-waveforms/waveform_10_egr_duty_egrs.png) | `EGRS (B32-85) – EEGL` | `5 V/DIV`, `5 ms/DIV` (EGR klapanı PWM) |
+| [`waveform_11_can_high.png`](./toyota-ewd-and-waveforms/waveform_11_can_high.png) | `CANH (A12-38) – E1` | `1 V/DIV`, `10 μs/DIV` (CAN High şini) |
+| [`waveform_12_can_low.png`](./toyota-ewd-and-waveforms/waveform_12_can_low.png) | `CANL (A12-46) – E1` | `1 V/DIV`, `10 μs/DIV` (CAN Low şini) |
+
+---
+
+## 3. Rəsmi Toyota `RM01N3E` `P2002 / P1425–P1428` DPNR Diaqramları (`toyota-rm01n3e/` — 7 ədəd)
 
 | Fayl | Ölçü | Mənbə (`RM01N3E`) | Təsvir |
 |---|---|---|---|
@@ -20,7 +86,7 @@ Cəmi **40 ədəd** yüksək dəqiqlikli PNG zavod diaqramı toplanıb:
 
 ---
 
-## 2. Mühərrik Mexanikası, Blok, Başlıq, Zəncir və Yağlama (`toyota-club/` — 10 ədəd)
+## 4. Mühərrik Mexanikası, Blok, Başlıq, Zəncir və Yağlama (`toyota-club/` — 10 ədəd)
 
 | Fayl | Ölçü | Təsvir |
 |---|---|---|
@@ -37,7 +103,7 @@ Cəmi **40 ədəd** yüksək dəqiqlikli PNG zavod diaqramı toplanıb:
 
 ---
 
-## 3. Soyutma, VNT Turbo, EGR və TSB (`toyota-club/` — 9 ədəd)
+## 5. Soyutma, VNT Turbo, EGR və TSB (`toyota-club/` — 9 ədəd)
 
 | Fayl | Ölçü | Təsvir |
 |---|---|---|
@@ -46,14 +112,14 @@ Cəmi **40 ədəd** yüksək dəqiqlikli PNG zavod diaqramı toplanıb:
 | [`ad_turbo-1.png`](./toyota-club/ad_turbo-1.png) | 600×228 | VNT pərlərinin (vanes) aşağı dövriyyə (qapalı / yüksək təzyiq) rejimi |
 | [`ad_turbo-2.png`](./toyota-club/ad_turbo-2.png) | 600×236 | VNT pərlərinin yüksək dövriyyə (açıq / həddindən artıq təzyiqdən qorunma) rejimi |
 | [`ad_egr-1.png`](./toyota-club/ad_egr-1.png) | 800×253 | EGR sistemi sxemi (EGR klapanı, soyuducu, VSV bypass klapanı) |
-| [`ad_egrv.png`](./toyota-club/ad_egrv.png) | 600×321 | Elektrikli EGR klapanı kəsiyi (DC motor + mövqe sensoru) |
+| [`ad_egrv.png`](./toyota-club/ad_egrv.png) | 600×321 | Elektrikli EGR klapanı kəsiyi (mövqe sensoru ilə) |
 | [`ad_egr-2.png`](./toyota-club/ad_egr-2.png) | 600×338 | EGR soyuducu bypass klapanının soyuq/aşağı yük və isti/yüksək yük rejimləri |
-| [`ad_fuel_cooler.png`](./toyota-club/ad_fuel_cooler.png) | 400×221 | Qayıdan yanacaq soyuducusu (alt gövdə radiatoru) |
+| [`ad_fuel_cooler.png`](./toyota-club/ad_fuel_cooler.png) | 400×221 | Qayıdan yanacaq soyuducusu (yalnız `2AD-FTV`; `NCF288E`-yə görə `2AD-FHV`-də ləğv edilib) |
 | [`tsb_00127t-tme.png`](./toyota-club/tsb_00127t-tme.png) | 600×150 | Rəsmi Toyota `EG-00127T-TME` TSB — yağ yemə / porşen halqası diaqramı |
 
 ---
 
-## 4. Denso Common Rail, HP3, Piezo İnjektorlar və D-CAT / DPNR (`toyota-club/` — 14 ədəd)
+## 6. Denso Common Rail, HP3, Piezo İnjektorlar və D-CAT / DPNR (`toyota-club/` — 14 ədəd)
 
 | Fayl | Ölçü | Təsvir |
 |---|---|---|
@@ -63,9 +129,9 @@ Cəmi **40 ədəd** yüksək dəqiqlikli PNG zavod diaqramı toplanıb:
 | [`ad_tnvd-1.png`](./toyota-club/ad_tnvd-1.png) | 800×819 | Denso HP3 yüksək təzyiq yanacaq nasosu (kəsik və SCV) |
 | [`ad_tnvd-3.png`](./toyota-club/ad_tnvd-3.png) | 600×621 | HP3 SCV (Suction Control Valve) yanacaq dozalama prinsipi |
 | [`ad_tnvd-4.png`](./toyota-club/ad_tnvd-4.png) | 600×467 | HP3 daxili plunjer və ötürmə nasosu (feed pump) dövrəsi |
-| [`ad_inj_piezo.png`](./toyota-club/ad_inj_piezo.png) | 600×205 | Denso Piezo injektor (2AD-FHV) iş prinsipi və yüksək gərginlikli EDU impulsu |
+| [`ad_inj_piezo.png`](./toyota-club/ad_inj_piezo.png) | 600×205 | Denso Piezo injektor (`2AD-FHV`) iş prinsipi və yüksək gərginlikli EDU impulsu |
 | [`ad_injector_piezo.png`](./toyota-club/ad_injector_piezo.png) | 600×627 | Denso Piezo injektorun daxili quruluşu (piezo stack, hidravlik gücləndirici, iynə) |
-| [`ad_inj_em.png`](./toyota-club/ad_inj_em.png) | 600×208 | Elektromaqnit solenoid injektor (2AD-FTV müqayisəsi) |
+| [`ad_inj_em.png`](./toyota-club/ad_inj_em.png) | 600×208 | Elektromaqnit solenoid injektor (`2AD-FTV` müqayisəsi) |
 | [`ad_injector_em.png`](./toyota-club/ad_injector_em.png) | 600×373 | Elektromaqnit solenoid injektorun daxili quruluşu (müqayisə) |
 | [`ad_injector_dpf.png`](./toyota-club/ad_injector_dpf.png) | 600×216 | Egzoz 5-ci injektoru (`Exhaust Fuel Addition Injector`) quruluşu və püskürməsi |
 | [`ad_dcat.png`](./toyota-club/ad_dcat.png) | 800×548 | D-CAT tam egzoz sistemi (DPNR, 5-ci injektor, 2× EGT, çıxış A/F Lambda sensoru) |
