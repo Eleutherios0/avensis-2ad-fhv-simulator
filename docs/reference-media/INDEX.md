@@ -1,12 +1,12 @@
 # Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları, Elektrik Sxemləri (EWD) və Osiloskop Dalğaları İndeksi
 
-Cəmi **116 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
+Cəmi **122 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
 - **12 ədəd** — Rəsmi **Toyota Avensis T25 (`ADT251`) `NCF288E`** zavod bülleteni səhifələri (`toyota-ncf288e-avensis/`)
 - **26 ədəd PNG + 3 ədəd rəngli vektor PDF (`26` səhifə)** — Rəsmi **`RM01N3E`** ECM Pinout, 12 Etalon Osiloskop Dalğası və Tam Rəngli Elektrik Sxemləri (`toyota-ewd-and-waveforms/`)
 - **7 ədəd** — Rəsmi **`RM01N3E`** `P2002 / P1425–P1428` DPNR diaqnostika sxemləri (`toyota-rm01n3e/`)
 - **33 ədəd** — `toyota-club.net` AD-seriyası kəsik və konstruksiya sxemləri (`toyota-club/`)
 - **22 ədəd** — YouTube real usta sökülmə və diaqnostika videolarından çıxarılmış real foto-kadrlar (`youtube-real-photos/`)
-- **13 ədəd** — `MB` kanalı (`UC3C_sD-itfXPxAAwauODGdQ`) + `MARVAL21` + `Auto Challenge` videolarından real **Avensis T25 `2.2 D-CAT` kapot-altı parça yerləri** foto-kadrları (`avensis-t25-dcat-bay/`)
+- **19 ədəd** — `MB`, `TrisFix`, `Bildeler.no`, `bustler garage`, `golf Wagen`, `ModS.lv`, `MARVAL21` & `Auto Challenge` videolarından real **Avensis T25 `2.2 D-CAT` kapot-altı parça yerləri** foto-kadrları (`avensis-t25-dcat-bay/`)
 
 ---
 
@@ -171,7 +171,7 @@ Cəmi **116 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 
 ---
 
-## 8. Avensis T25 `2.2 D-CAT` Real Kapot-Altı Parça Yerləri (`avensis-t25-dcat-bay/` — 13 ədəd)
+## 8. Avensis T25 `2.2 D-CAT` Real Kapot-Altı Parça Yerləri (`avensis-t25-dcat-bay/` — 19 ədəd)
 
 | Fayl | Mənbə Video | Kapot-Altı Zona və Təsvir |
 |---|---|---|
@@ -184,7 +184,13 @@ Cəmi **116 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 | [`mb_avensis_t25_piezo_return_leakoff_test.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_piezo_return_leakoff_test.jpg) | `AkIdl6mwhno` | Mərkəz-üst: Piezo injektorların qayıdış (`обратка`) sızma testi qurğusu |
 | [`mb_avensis_t25_airbox_to_turbo_duct.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_airbox_to_turbo_duct.jpg) | `D0I-a1nDVKE` | Sağ tərəf: Hava filtrindən turboyadək qofra borusu və içindəki cırılan rezin araqat (`проставка`) |
 | [`mb_avensis_t25_pcv_crankcase_breather_burst.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_pcv_crankcase_breather_burst.jpg) | `vwCZ5cuhlKo` | Sağ-arxa: Klapan qapağından qofra borusuna gedən çatlamış `PCV` karter qazları şlanqı |
-| [`mb_avensis_t25_fuel_filter_bay_location.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_fuel_filter_bay_location.jpg) | `mVaLlxMe2Dc` | Sağ-arxa: 4 şlanqlı yanacaq filtri, əl pompası və alt su sensoru (sedimenter) |
+| [`mb_avensis_t25_fuel_filter_bay_location.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_fuel_filter_bay_location.jpg) | `mVaLlxMe2Dc` | Alt hissə: Yağ karteri, ön üzündə yağ səviyyəsi sensoru və kartric yağ filtri stəkanı |
 | [`mb_avensis_t25_ea60_gearbox_oil_plugs.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_ea60_gearbox_oil_plugs.jpg) | `mVaLlxMe2Dc` | Alt hissə: `EA60` 6-pilləli sürətlər qutusunun real `24 mm` yağ boşaltma/doldurma tıxacları |
 | [`marval_avensis_2007_1kg_intake_manifold_soot.jpg`](./avensis-t25-dcat-bay/marval_avensis_2007_1kg_intake_manifold_soot.jpg) | `F6k2IKJaKSA` | Ön tərəf: `250,000 km` 2007 Avensis `2.2 D-CAT` qəbul kollektorunun içində `~1 litr` his |
 | [`pl_avensis_dcat_oscilloscope_diag.jpg`](./avensis-t25-dcat-bay/pl_avensis_dcat_oscilloscope_diag.jpg) | `8UUo4o4hN8k` | Polşa *Auto Challenge*: yanacaq xəttində şəffaf boru ilə hava testi və osiloskop diaqnostikası |
+| [`yt_22_hp3_scv_location.jpg`](./avensis-t25-dcat-bay/yt_22_hp3_scv_location.jpg) | `qHYRCQufuM8` | **Sürücü tərəfi (`+X`):** Hava filtri və akkumulyatorun düz yanında `HP3` nasosu və `SCV` klapanı |
+| [`yt_avensis_t25_starter_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_t25_starter_location.jpg) | `EGtDR7JFO2Y` | **Ön-sol (`-X`):** Antifriz genişlənmə çəninin radiator çərçivəsində yeri və starterə çıxış |
+| [`yt_avensis_22_alternator_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_22_alternator_location.jpg) | `Tao6GmJLtO8` | **Alt/Ön-sol (`-X`):** Avensis `2.2` alternatorunun alt/yan sökülmə bucağı |
+| [`yt_avensis_dpf_diff_sensor_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_dpf_diff_sensor_location.jpg) | `2LqRFpemprQ` | **Arxa divar (`-Z`):** Avensis DPNR diferensial təzyiq sensorunun yerləşməsi |
+| [`yt_avensis_22_turbo_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_22_turbo_location.jpg) | `sgR_Cdg9BV0` | **Arxa (`-Z`):** Avensis `2.2` VNT turbonun alt/arxa sökülmə görünüşü |
+| [`yt_22_dcat_dpnr_5th_egr_overview.jpg`](./avensis-t25-dcat-bay/yt_22_dcat_dpnr_5th_egr_overview.jpg) | `K6MgGLlVvmQ` | **Alt şassi:** `2.2 D-CAT` alt egzoz xətti (`DPNR → DOC → Rezonator`) |
