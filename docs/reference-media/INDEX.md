@@ -1,11 +1,12 @@
 # Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları, Elektrik Sxemləri (EWD) və Osiloskop Dalğaları İndeksi
 
-Cəmi **103 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
+Cəmi **116 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
 - **12 ədəd** — Rəsmi **Toyota Avensis T25 (`ADT251`) `NCF288E`** zavod bülleteni səhifələri (`toyota-ncf288e-avensis/`)
 - **26 ədəd PNG + 3 ədəd rəngli vektor PDF (`26` səhifə)** — Rəsmi **`RM01N3E`** ECM Pinout, 12 Etalon Osiloskop Dalğası və Tam Rəngli Elektrik Sxemləri (`toyota-ewd-and-waveforms/`)
 - **7 ədəd** — Rəsmi **`RM01N3E`** `P2002 / P1425–P1428` DPNR diaqnostika sxemləri (`toyota-rm01n3e/`)
 - **33 ədəd** — `toyota-club.net` AD-seriyası kəsik və konstruksiya sxemləri (`toyota-club/`)
 - **22 ədəd** — YouTube real usta sökülmə və diaqnostika videolarından çıxarılmış real foto-kadrlar (`youtube-real-photos/`)
+- **13 ədəd** — `MB` kanalı (`UC3C_sD-itfXPxAAwauODGdQ`) + `MARVAL21` + `Auto Challenge` videolarından real **Avensis T25 `2.2 D-CAT` kapot-altı parça yerləri** foto-kadrları (`avensis-t25-dcat-bay/`)
 
 ---
 
@@ -167,3 +168,23 @@ Cəmi **103 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 | [`yt_2ad_timing_chain_sprocket_marks.jpg`](./youtube-real-photos/yt_2ad_timing_chain_sprocket_marks.jpg) | `IU1ZauurcbE` | `2AD` zəncir ulduzcuqlarının faza işarələri (alignment marks) |
 | [`yt_avensis_t25_aux_belt_tensioner_alt.jpg`](./youtube-real-photos/yt_avensis_t25_aux_belt_tensioner_alt.jpg) | `vIu8sivZaDc` | Avensis T25 `2.2` köməkçi kəmər, `22 mm` gərici və alternator sahəsi |
 | [`yt_avensis_t25_belt_routing_pulley.jpg`](./youtube-real-photos/yt_avensis_t25_belt_routing_pulley.jpg) | `vIu8sivZaDc` | Avensis T25 `2.2` kəmər marşrutu və su nasosu/dirsəkli val qasnaqları |
+
+---
+
+## 8. Avensis T25 `2.2 D-CAT` Real Kapot-Altı Parça Yerləri (`avensis-t25-dcat-bay/` — 13 ədəd)
+
+| Fayl | Mənbə Video | Kapot-Altı Zona və Təsvir |
+|---|---|---|
+| [`mb_avensis_t25_top_bay_piezo_rail.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_top_bay_piezo_rail.jpg) | `RAM48RXRmPA` | Mərkəz-üst: `4× Denso Piezo` injektor, Common Rail və qayıdış borusunun real yerləşməsi |
+| [`mb_avensis_t25_cyl1_piezo_removed.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_cyl1_piezo_removed.jpg) | `RAM48RXRmPA` | Silindr №1 (zəncir/sol tərəf) piezo injektorunun çıxarılması və yataq çıxışı |
+| [`mb_avensis_t25_5th_injector_port_right_curve.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_5th_injector_port_right_curve.jpg) | `oR77BnH7Ptg` | Arxa tərəf: `5-ci DPNR injektoru` sahəsi və **sağa əyilən** püskürtmə kanalı |
+| [`mb_avensis_t25_egr_bay_location.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_egr_bay_location.jpg) | `1cDbT0ZnWtA` | Ön-sağ: 5-pinli Denso `EGR` klapanının mühərrikdə dəqiq yeri |
+| [`mb_avensis_t25_egr_port_open.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_egr_port_open.jpg) | `1cDbT0ZnWtA` | Ön-sağ: `EGR` söküləndən sonra qəbul kollektoru girişinin və his yığıntısının görünüşü |
+| [`mb_avensis_t25_glow_plugs_busbar_location.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_glow_plugs_busbar_location.jpg) | `c3ky4c_q1HA` | Ön xətt: `4× Qızdırıcı şam` və vahid mis şinanın (busbar) yerləşməsi |
+| [`mb_avensis_t25_piezo_return_leakoff_test.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_piezo_return_leakoff_test.jpg) | `AkIdl6mwhno` | Mərkəz-üst: Piezo injektorların qayıdış (`обратка`) sızma testi qurğusu |
+| [`mb_avensis_t25_airbox_to_turbo_duct.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_airbox_to_turbo_duct.jpg) | `D0I-a1nDVKE` | Sağ tərəf: Hava filtrindən turboyadək qofra borusu və içindəki cırılan rezin araqat (`проставка`) |
+| [`mb_avensis_t25_pcv_crankcase_breather_burst.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_pcv_crankcase_breather_burst.jpg) | `vwCZ5cuhlKo` | Sağ-arxa: Klapan qapağından qofra borusuna gedən çatlamış `PCV` karter qazları şlanqı |
+| [`mb_avensis_t25_fuel_filter_bay_location.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_fuel_filter_bay_location.jpg) | `mVaLlxMe2Dc` | Sağ-arxa: 4 şlanqlı yanacaq filtri, əl pompası və alt su sensoru (sedimenter) |
+| [`mb_avensis_t25_ea60_gearbox_oil_plugs.jpg`](./avensis-t25-dcat-bay/mb_avensis_t25_ea60_gearbox_oil_plugs.jpg) | `mVaLlxMe2Dc` | Alt hissə: `EA60` 6-pilləli sürətlər qutusunun real `24 mm` yağ boşaltma/doldurma tıxacları |
+| [`marval_avensis_2007_1kg_intake_manifold_soot.jpg`](./avensis-t25-dcat-bay/marval_avensis_2007_1kg_intake_manifold_soot.jpg) | `F6k2IKJaKSA` | Ön tərəf: `250,000 km` 2007 Avensis `2.2 D-CAT` qəbul kollektorunun içində `~1 litr` his |
+| [`pl_avensis_dcat_oscilloscope_diag.jpg`](./avensis-t25-dcat-bay/pl_avensis_dcat_oscilloscope_diag.jpg) | `8UUo4o4hN8k` | Polşa *Auto Challenge*: yanacaq xəttində şəffaf boru ilə hava testi və osiloskop diaqnostikası |
