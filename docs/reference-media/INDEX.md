@@ -1,10 +1,11 @@
 # Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları, Elektrik Sxemləri (EWD) və Osiloskop Dalğaları İndeksi
 
-Cəmi **81 ədəd** rəsmi zavod texniki vizual faylı toplanıb və kateqoriyalaşdırılıb:
+Cəmi **103 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
 - **12 ədəd** — Rəsmi **Toyota Avensis T25 (`ADT251`) `NCF288E`** zavod bülleteni səhifələri (`toyota-ncf288e-avensis/`)
 - **26 ədəd PNG + 3 ədəd rəngli vektor PDF (`26` səhifə)** — Rəsmi **`RM01N3E`** ECM Pinout, 12 Etalon Osiloskop Dalğası və Tam Rəngli Elektrik Sxemləri (`toyota-ewd-and-waveforms/`)
 - **7 ədəd** — Rəsmi **`RM01N3E`** `P2002 / P1425–P1428` DPNR diaqnostika sxemləri (`toyota-rm01n3e/`)
 - **33 ədəd** — `toyota-club.net` AD-seriyası kəsik və konstruksiya sxemləri (`toyota-club/`)
+- **22 ədəd** — YouTube real usta sökülmə və diaqnostika videolarından çıxarılmış real foto-kadrlar (`youtube-real-photos/`)
 
 ---
 
@@ -137,3 +138,32 @@ Cəmi **81 ədəd** rəsmi zavod texniki vizual faylı toplanıb və kateqoriyal
 | [`ad_dcat.png`](./toyota-club/ad_dcat.png) | 800×548 | D-CAT tam egzoz sistemi (DPNR, 5-ci injektor, 2× EGT, çıxış A/F Lambda sensoru) |
 | [`ad_dpf.png`](./toyota-club/ad_dpf.png) | 600×356 | DPNR wall-flow filtr kanallarında his (PM) və NOx reduksiya prosesi |
 | [`ad_diff_pressure.png`](./toyota-club/ad_diff_pressure.png) | 600×441 | Diferensial təzyiq sensorunun iş prinsipi (`P_in - P_out`) |
+
+---
+
+## 7. Real-Həyat YouTube Usta və Sökülmə Foto-Kadrları (`youtube-real-photos/` — 22 ədəd)
+
+| Fayl | Mənbə Video | Təsvir |
+|---|---|---|
+| [`yt_avensis_t25_egr_location_bay.jpg`](./youtube-real-photos/yt_avensis_t25_egr_location_bay.jpg) | `RegtfuDByPg` | Avensis T25 `2.2` mühərrik bölməsində EGR klapanının real yerləşməsi |
+| [`yt_avensis_t25_egr_removed_soot.jpg`](./youtube-real-photos/yt_avensis_t25_egr_removed_soot.jpg) | `RegtfuDByPg` | Sökülmüş EGR klapanında ağır dizel hisi (soot) yığıntısı |
+| [`yt_avensis_t25_egr_intake_port_carbon.jpg`](./youtube-real-photos/yt_avensis_t25_egr_intake_port_carbon.jpg) | `RegtfuDByPg` | Sorma kollektorunun EGR girişindəki tutulmuş 3 kanal pəncərəsi |
+| [`yt_avensis_t25_egr_valve_soot_closeup.jpg`](./youtube-real-photos/yt_avensis_t25_egr_valve_soot_closeup.jpg) | `kq4508FBQAc` | EGR klapan mexanizminin yaxından qurumlu vəziyyəti |
+| [`yt_avensis_t25_egr_valve_cleaned.jpg`](./youtube-real-photos/yt_avensis_t25_egr_valve_cleaned.jpg) | `kq4508FBQAc` | Təmizlənmiş EGR klapanının işıq-kiplik yoxlaması vəziyyəti |
+| [`yt_2ad_fhv_5th_injector_location.jpg`](./youtube-real-photos/yt_2ad_fhv_5th_injector_location.jpg) | `CCJIX4sU1sw` | `2AD-FHV` 5-ci injektorunun `#4` egzoz portunda yerləşməsi |
+| [`yt_2ad_fhv_5th_injector_removed_tip.jpg`](./youtube-real-photos/yt_2ad_fhv_5th_injector_removed_tip.jpg) | `CCJIX4sU1sw` | Sökülmüş 5-ci injektorun ucluğu və qurum izləri |
+| [`yt_avensis_t25_5th_injector_removed_closeup.jpg`](./youtube-real-photos/yt_avensis_t25_5th_injector_removed_closeup.jpg) | `8vhA2UUHovY` | Avensis T25 `2.2 D-CAT` 5-ci injektor, mis şayba və salnik yaxın planı |
+| [`yt_avensis_t25_5th_injector_channel_cable_clean.jpg`](./youtube-real-photos/yt_avensis_t25_5th_injector_channel_cable_clean.jpg) | `8vhA2UUHovY` | `25–30 sm` əyri 5-ci injektor kanalının velosiped trosu ilə açılması |
+| [`yt_avensis_t25_dpnr_monolith_ash_vs_soot.jpg`](./youtube-real-photos/yt_avensis_t25_dpnr_monolith_ash_vs_soot.jpg) | `SrHTzGCNDAE` | `313,000 km` Avensis `2AD-FHV` DPNR kəsiyi: yanan his vs yanmayan yağ külü |
+| [`yt_avensis_t25_egr_cooler_turbo_coolant_loop.jpg`](./youtube-real-photos/yt_avensis_t25_egr_cooler_turbo_coolant_loop.jpg) | `SrHTzGCNDAE` | EGR soyuducusundan su-soyutmalı VNT turboya gedən antifriz dövrəsi |
+| [`yt_2ad_fhv_p2002_dpnr_diff_pipes.jpg`](./youtube-real-photos/yt_2ad_fhv_p2002_dpnr_diff_pipes.jpg) | `lBtKJdhFxSk` | `P2002` diaqnostikası: DPNR diferensial təzyiq boru və şlanqları |
+| [`yt_2ad_fhv_p2002_live_data_diag.jpg`](./youtube-real-photos/yt_2ad_fhv_p2002_live_data_diag.jpg) | `lBtKJdhFxSk` | `P2002` canlı diaqnostika ekranı və diferensial təzyiq yoxlaması |
+| [`yt_2ad_co2_head_gasket_test.jpg`](./youtube-real-photos/yt_2ad_co2_head_gasket_test.jpg) | `D9hyqUF1yJY` | `2AD` genişlənmə çənində başlıq araqatı `CO2` qaz testi (mavi → yaşıl) |
+| [`yt_2ad_coolant_cap_sealer_contamination.jpg`](./youtube-real-photos/yt_2ad_coolant_cap_sealer_contamination.jpg) | `D9hyqUF1yJY` | Germetik qatqının antifriz qapağında və soyutma sistemində yaratdığı çirklənmə |
+| [`yt_2ad_engine_block_overview.jpg`](./youtube-real-photos/yt_2ad_engine_block_overview.jpg) | `h48XCzfr-ls` | 2006 Avensis `2AD` mühərrikinin stenddə ümumi görünüşü (*АвтоСтронг-М*) |
+| [`yt_2ad_piezo_injectors_rail.jpg`](./youtube-real-photos/yt_2ad_piezo_injectors_rail.jpg) | `h48XCzfr-ls` | `2AD` üst hissə: Common Rail, injektorlar və yüksək təzyiq boruları |
+| [`yt_2ad_head_gasket_weak_point.jpg`](./youtube-real-photos/yt_2ad_head_gasket_weak_point.jpg) | `h48XCzfr-ls` | `2AD` açıq-göyərtəli alüminium blokun başlıq araqatı zəif nöqtəsi |
+| [`yt_2ad_timing_chain_exposed_front.jpg`](./youtube-real-photos/yt_2ad_timing_chain_exposed_front.jpg) | `IU1ZauurcbE` | Ön qapaq açıq halda `2AD` zəncir (GRM), gərici və başmaqlar |
+| [`yt_2ad_timing_chain_sprocket_marks.jpg`](./youtube-real-photos/yt_2ad_timing_chain_sprocket_marks.jpg) | `IU1ZauurcbE` | `2AD` zəncir ulduzcuqlarının faza işarələri (alignment marks) |
+| [`yt_avensis_t25_aux_belt_tensioner_alt.jpg`](./youtube-real-photos/yt_avensis_t25_aux_belt_tensioner_alt.jpg) | `vIu8sivZaDc` | Avensis T25 `2.2` köməkçi kəmər, `22 mm` gərici və alternator sahəsi |
+| [`yt_avensis_t25_belt_routing_pulley.jpg`](./youtube-real-photos/yt_avensis_t25_belt_routing_pulley.jpg) | `vIu8sivZaDc` | Avensis T25 `2.2` kəmər marşrutu və su nasosu/dirsəkli val qasnaqları |
