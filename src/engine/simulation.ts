@@ -4,6 +4,7 @@ import type {
   FaultState,
   TelemetryFrame,
 } from './types';
+import { computeDrivetrainKinematics } from './kinematics';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -16,6 +17,7 @@ function lerp(a: number, b: number, t: number): number {
 export interface SimulationRuntimeState {
   simTimeSec: number;
   crankAngleDeg: number;
+  wheelAngleRad: number;
   currentRpm: number;
   currentRailMpa: number;
   currentB1S1C: number;
@@ -30,11 +32,12 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
   return {
     simTimeSec: 0,
     crankAngleDeg: 0,
+    wheelAngleRad: 0,
     currentRpm: 820,
-    currentRailMpa: 33.5,
+    currentRailMpa: 38.5,
     currentB1S1C: 220,
     currentB1S2C: 205,
-    currentMapKpa: 101.2,
+    currentMapKpa: 91.5,
     currentVntPct: 78,
     regenThermalProgress: 0,
     stalled: false,
@@ -42,8 +45,13 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
 }
 
 /**
- * Pure 60Hz physics & ECU simulation step for Toyota 2AD-FHV (2.2 D-CAT).
- * Zero React or Three.js dependencies.
+ * Pure 60Hz physics & ECU simulation step for Toyota Avensis T25 (ADT251) 2AD-FHV (2.2 D-CAT).
+ * Incorporates official NCF288E & RM01N3E specifications:
+ * - RLO Smart Charging (Denso SE0 100A + B31 IB/THB Hall-IC sensor, 12.1–15.4 V spec & Techstream Active Test)
+ * - EA60 Twin-Output-Shaft 6-Speed Manual Transaxle & wheel kinematics
+ * - E-VRV Vacuum VNT Turbo (42.2 kPa idle vacuum), Dual-Valve Linear EGR (TIM_05 2.8–5.2 g/s healthy idle MAF)
+ * - NSR + DPNR + DOC 3-mode catalyst (cyclic NOx rich spikes, PM >600°C regen, SOx 650–700°C sulfur recovery)
+ * - Denso G2P Piezo Idle Quiet Mode (IDLO B32-62 -> EDU IJEN)
  */
 export function stepEngineSimulation(
   runtime: SimulationRuntimeState,
@@ -59,7 +67,7 @@ export function stepEngineSimulation(
 
   const isKoeo = controls.keyOnEngineOff || controls.targetRpm <= 0;
 
-  // --- 1. Determine stall / cranking / hunting RPM dynamics ---
+  // --- 1. Stall / Cranking / Hunting RPM Dynamics ---
   const coldFactor = controls.coldStartMode
     ? 1.0
     : clamp((65 - controls.engineTempC) / 55, 0, 1);
@@ -86,7 +94,6 @@ export function stepEngineSimulation(
       faults.compressionLoss[3]) /
     4;
 
-  // Severe rail leak, extreme air ingress, or extreme stuck-open EGR at idle can stall engine
   const stallRisk =
     faults.railLeakRatio * 1.15 +
     faults.airInFuelLine * 0.85 +
@@ -98,29 +105,24 @@ export function stepEngineSimulation(
   let desiredRpm = isKoeo || stalled ? 0 : controls.tsbMaf3000Test ? 3000 : controls.targetRpm;
   const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : controls.throttle;
   if (!isKoeo && !stalled) {
-    // Cold idle bump (2AD-FHV idles ~980-1050 RPM when cold; stationary forced Step 9B holds >=1150 RPM)
     const minIdle =
-      controls.tsbPluggedHoseRegenTest
+      controls.tsbPluggedHoseRegenTest || controls.soxSulfurRegenActive
         ? 1150
         : controls.dpnrRegenActive && effectiveThrottle > 0.22
         ? 1150
         : controls.coldStartMode || controls.engineTempC < 65
         ? 1000
-        : 800;
+        : 790;
     desiredRpm = Math.max(desiredRpm, minIdle);
 
-    // DPNR severe backpressure chokes top-end RPM
     desiredRpm *= 1 - faults.dpnrClogRatio * 0.28 * effectiveThrottle;
-    // Boost leak reduces load pull slightly
     desiredRpm *= 1 - faults.boostLeakRatio * 0.12 * effectiveThrottle;
-    // SCV hunting & air ingress RPM swings
     desiredRpm += scvOsc * 165 - airBubblePulse * 240;
-    // Single-cylinder compression/injector imbalance slight cyclic roughness
     const firingRipple =
       (avgCompLoss * 45 + avgInjFault * 35) *
       Math.sin((runtime.crankAngleDeg * Math.PI) / 180);
     desiredRpm -= firingRipple;
-    desiredRpm = clamp(desiredRpm, 420, 4400);
+    desiredRpm = clamp(desiredRpm, 420, 5200);
   }
 
   const rpmAlpha = clamp(dt * 6.5, 0, 1);
@@ -129,38 +131,97 @@ export function stepEngineSimulation(
     : lerp(runtime.currentRpm, desiredRpm, rpmAlpha);
   const engineRunning = currentRpm > 120;
 
-  // Advance crankshaft angle (RPM -> deg/sec = RPM * 6)
-  // Apply timeScale so user can slow-motion inspect 4-stroke cycle
   const degPerSec = currentRpm * 6 * timeScale;
   const nextCrankAngleDeg = paused
     ? runtime.crankAngleDeg
     : (runtime.crankAngleDeg + degPerSec * dt) % 720;
 
+  // --- 1B. EA60 6-Speed Transaxle & Wheel Rotation ---
+  const drivetrain = computeDrivetrainKinematics(
+    engineRunning ? currentRpm : 0,
+    controls.selectedGear ?? 0,
+    controls.clutchPedalPct ?? 0
+  );
+  // Scale visual wheel angular velocity cleanly with timeScale so spokes/chevrons are ultra-easy to read
+  const wheelRadPerSec = ((drivetrain.wheelRpm * 2 * Math.PI) / 60) * Math.max(0.22, timeScale * 3.5);
+  const nextWheelAngleRad = paused
+    ? runtime.wheelAngleRad
+    : (runtime.wheelAngleRad + wheelRadPerSec * dt) % (Math.PI * 200);
+
   const rpmNorm = clamp((currentRpm - 750) / 3000, 0, 1);
-  // Separate true torque load from free-revving no-load RPM (critical for TSB 3,000 RPM no-load MAF check!)
   const load = engineRunning
     ? clamp(effectiveThrottle * 0.92 + rpmNorm * (0.05 + effectiveThrottle * 0.16), 0.04, 1)
     : 0;
 
-  // --- 2. Electrical & Charging System (12.1V Critical Fault) ---
-  // Normal: 12.5V KOEO, 14.15V running. With alternatorFailure=1: 12.1-12.25V running!
-  const voltageRipple = Math.sin(t * 2.3) * 0.06 + Math.cos(t * 0.7) * 0.05;
-  let batteryVoltageV: number;
-  if (!engineRunning) {
-    batteryVoltageV = 12.52 - faults.alternatorFailure * 0.12 + voltageRipple * 0.3;
-  } else {
-    const healthyRunningV = 14.18 + Math.min(0.15, rpmNorm * 0.15);
-    // Real Avensis P2002 FFD: 12.2 -> 12.3 -> 12.2 -> 12.1 -> 12.1 V
-    const failedRunningV = 12.14 + Math.sin(t * 0.9) * 0.08 - load * 0.05;
-    batteryVoltageV = lerp(healthyRunningV, failedRunningV, faults.alternatorFailure) + voltageRipple * 0.4;
-  }
-  batteryVoltageV = Number(clamp(batteryVoltageV, 10.5, 14.8).toFixed(2));
-  const chargingFaultActive = engineRunning && batteryVoltageV < 13.5;
+  // --- 2. Electrical & RLO Smart Charging System (NCF288E p.1173 & RM01N3E CHG_ONVEH / TIM_05) ---
+  const voltageRipple = Math.sin(t * 2.3) * 0.04 + Math.cos(t * 0.7) * 0.03;
+  let rloTargetVoltageV = 14.1;
+  let smartChargingEcoMode = false;
 
-  // --- 3. High-Pressure Fuel System (Denso HP3 + SCV + Common Rail) ---
+  if (controls.activeTestAltVoltageV !== null && controls.activeTestAltVoltageV !== undefined) {
+    // Techstream Active Test: Control the Voltage of Alternator (12.5 to 14.8 V)
+    rloTargetVoltageV = clamp(controls.activeTestAltVoltageV, 12.5, 14.8);
+  } else if (controls.electricalLoadOn || controls.coldStartMode || controls.engineTempC < 65) {
+    // High electrical load (High beams + Blower HI + PTC >=30 A) or cold battery -> full charge
+    rloTargetVoltageV = 14.28;
+  } else if (engineRunning && effectiveThrottle < 0.05 && currentRpm > 1350) {
+    // Deceleration regeneration boost (NCF288E p.1173)
+    rloTargetVoltageV = 14.55;
+  } else if (engineRunning && effectiveThrottle > 0.42 && currentRpm > 1800) {
+    // Cruise / acceleration fuel-economy RLO voltage reduction (RM01N3E unloaded spec: 12.1–15.4 V!)
+    rloTargetVoltageV = 12.68;
+    smartChargingEcoMode = faults.alternatorFailure < 0.25;
+  } else {
+    rloTargetVoltageV = 14.15;
+  }
+
+  let batteryVoltageV: number;
+  let alternatorDutyPct = 0;
+  let batteryCurrentIbA = -4.5;
+
+  if (!engineRunning) {
+    batteryVoltageV = 12.52 - faults.alternatorFailure * 0.18 - (controls.electricalLoadOn ? 0.32 : 0) + voltageRipple * 0.25;
+    alternatorDutyPct = 0;
+    batteryCurrentIbA = controls.electricalLoadOn ? -28.5 : -4.2;
+  } else {
+    const healthyRunningV = rloTargetVoltageV + Math.min(0.08, rpmNorm * 0.08);
+    // Physical failure (worn brushes <4.5 mm / slip ring / rectifier): voltage sags to 12.1V even when RLO commands 14.8V!
+    const failedRunningV = 12.14 + Math.sin(t * 0.9) * 0.07 - (controls.electricalLoadOn ? 0.34 : load * 0.05);
+    batteryVoltageV = lerp(healthyRunningV, failedRunningV, faults.alternatorFailure) + voltageRipple * 0.35;
+
+    // ALT (B32-54) Duty Ratio: healthy 22-72%; when brushes fail, regulator maxes duty to 96-99% trying in vain!
+    const healthyDuty = clamp(
+      24 + (rloTargetVoltageV - 12.5) * 14 + (controls.electricalLoadOn ? 32 : 8),
+      14,
+      82
+    );
+    alternatorDutyPct = Math.round(lerp(healthyDuty, 98, faults.alternatorFailure));
+
+    // B31 Hall-IC Battery Current Sensor (IB B32-116): +charging / -discharging
+    const healthyCurrentA = controls.electricalLoadOn
+      ? 34.5 + rpmNorm * 6 // RM01N3E CHG_ONVEH with load: >= 30 A!
+      : smartChargingEcoMode
+      ? 1.8
+      : 7.4;
+    const failedCurrentA = controls.electricalLoadOn ? -36.2 : -14.8;
+    batteryCurrentIbA = Number(lerp(healthyCurrentA, failedCurrentA, faults.alternatorFailure).toFixed(1));
+  }
+  batteryVoltageV = Number(clamp(batteryVoltageV, 10.2, 15.2).toFixed(2));
+
+  // True charging fault: either physical alternator failure sags below 12.45V, OR fails to respond to Active Test / ELS load!
+  const chargingFaultActive =
+    engineRunning &&
+    !smartChargingEcoMode &&
+    (batteryVoltageV < 12.55 ||
+      (controls.activeTestAltVoltageV !== null &&
+        batteryVoltageV < controls.activeTestAltVoltageV - 0.85) ||
+      (controls.electricalLoadOn && batteryVoltageV < 13.3));
+
+  // --- 3. High-Pressure Fuel System (Denso HP3 + SCV + Common Rail + IDLO Quiet Idle) ---
+  // RM01N3E TIM_05: Idle rail pressure = 37 to 43 MPa (target 20–180 MPa)
   const targetRailPressureMpa = !engineRunning
     ? 0.2
-    : clamp(32 + load * 92 + rpmNorm * 38 + (controls.coldStartMode ? 6 : 0), 28, 175);
+    : clamp(38 + load * 92 + rpmNorm * 36 + (controls.coldStartMode ? 5 : 0), 35, 180);
 
   const railOscMpa = scvOsc * 22 - airBubblePulse * 28;
   const leakLossMpa = targetRailPressureMpa * faults.railLeakRatio * 0.72;
@@ -169,7 +230,10 @@ export function stepEngineSimulation(
     : clamp(targetRailPressureMpa + railOscMpa - leakLossMpa, 6, 185);
   const currentRailMpa = lerp(runtime.currentRailMpa, rawActualRail, clamp(dt * 10, 0, 1));
 
-  // Target Pump SCV Current: healthy load ~1355-1406 mA, idle ~1520 mA
+  // NCF288E p.1196: IDLO (B32-62) -> EDU IJEN (4.0-5.5V) active at warm idle to soften piezo actuation noise
+  const piezoQuietIdleIdloActive =
+    engineRunning && currentRpm < 980 && effectiveThrottle < 0.16 && controls.engineTempC >= 65;
+
   const targetScvCurrentMa = !engineRunning
     ? 0
     : clamp(
@@ -178,70 +242,59 @@ export function stepEngineSimulation(
         1850
       );
 
-  // Per-cylinder Denso Piezo Injector Feedback Corrections (mm3/st)
-  // Healthy baseline matches real Avensis load FFD: [-0.2, -0.2, +0.4, -0.4]
   const baseHealthyCorrections: [number, number, number, number] = [-0.2, -0.2, 0.4, -0.4];
   const injectorCorrections: [number, number, number, number] = [0, 1, 2, 3].map((i) => {
     if (!engineRunning) return 0;
     const fInj = faults.injectorFaults[i];
     const fComp = faults.compressionLoss[i];
-    // Clogged/leaking injector pushes correction strongly positive/negative (up to +4.2 mm3/st)
     const faultTrim = fInj * (i % 2 === 0 ? 4.1 : -3.8) + fComp * 3.1;
     const microJitter = Math.sin(t * (2.1 + i * 0.7)) * 0.06;
     return Number(clamp(baseHealthyCorrections[i] + faultTrim + microJitter, -5.0, 5.0).toFixed(2));
   }) as [number, number, number, number];
 
-  // --- 4. EGR, Diesel Throttle Shutter, VNT Turbo, MAF & MAP ---
-  // Idle/light load requests EGR; no-load 3,000 RPM TSB test also keeps EGR open; heavy load closes EGR.
+  // --- 4. EGR, Diesel Throttle Shutter, E-VRV Vacuum VNT Turbo, MAF & MAP ---
   const isIdleOrLight = engineRunning && currentRpm < 1650 && effectiveThrottle < 0.26;
   const isNoLoadFreeRev = engineRunning && effectiveThrottle < 0.14 && currentRpm >= 1650;
-  // Stationary forced regen (Step 9B) overrides idle EGR, whereas normal driving regen pauses at idle!
   const activeRegenOverridesEgr =
-    controls.tsbPluggedHoseRegenTest || (controls.dpnrRegenActive && !isIdleOrLight && !controls.tsbMaf3000Test);
+    controls.tsbPluggedHoseRegenTest ||
+    controls.soxSulfurRegenActive ||
+    (controls.dpnrRegenActive && !isIdleOrLight && !controls.tsbMaf3000Test);
 
-  // When EGR passage is clogged (P0400), ECU commands Target EGR up to 89.8% AND closes Diesel Throttle to 89%!
   let targetEgrPct = 0;
-  let actualThrottlePct = 0; // Toyota convention: higher % = more closed (68..89% choked in real log!)
+  let actualThrottlePct = 0;
   if (engineRunning) {
     if (isIdleOrLight && !activeRegenOverridesEgr) {
-      const baseEgr = 34 - effectiveThrottle * 55;
-      // ECU ramps EGR up to 70-89.8% trying to achieve target MAF delta when passage is clogged
-      targetEgrPct = clamp(baseEgr + faults.egrPassageClogRatio * 56, 0, 89.8);
-      // Throttle shutter closes 14% normally for gentle EGR draw, up to 89% when passage is clogged
+      const baseEgr = 42 - effectiveThrottle * 60;
+      targetEgrPct = clamp(baseEgr + faults.egrPassageClogRatio * 48, 0, 89.8);
       actualThrottlePct = clamp(
         14 + faults.egrPassageClogRatio * 75 + Math.sin(t * 1.4) * 1.5 * faults.egrPassageClogRatio,
         0,
         90
       );
-    } else if (isNoLoadFreeRev && !controls.tsbPluggedHoseRegenTest) {
-      // TSB 3,000 RPM no-load EGR-open operating point
+    } else if (isNoLoadFreeRev && !controls.tsbPluggedHoseRegenTest && !controls.soxSulfurRegenActive) {
       targetEgrPct = clamp(28 + faults.egrPassageClogRatio * 18, 0, 52);
       actualThrottlePct = clamp(6 + faults.egrPassageClogRatio * 10, 0, 22);
     } else if (activeRegenOverridesEgr) {
       targetEgrPct = 0;
-      actualThrottlePct = effectiveThrottle > 0.55 ? 6 : 36; // DPNR regen throttles light-load intake, opens under highway load
+      actualThrottlePct = effectiveThrottle > 0.55 ? 6 : 36;
     } else {
-      // Medium/high load: EGR closes toward 0-13.7% (matching real P2002 FFD)
       targetEgrPct = clamp(18 * (1 - effectiveThrottle), 0, 22);
       actualThrottlePct = clamp(4 + faults.egrPassageClogRatio * 6, 0, 18);
     }
   }
 
-  // Physical EGR valve opening (motor works even if passage is clogged!)
   const physicalEgrValvePct = Math.max(targetEgrPct, faults.egrStuckOpen * 95);
-  // Real P2002 FFD: EGR Lift Sensor Volt % tracks inverse/scaled ~71.8%..78.5% when closing
   const egrLiftSensorVoltPct = Number(
     clamp(78.5 - physicalEgrValvePct * 0.55, 18, 82).toFixed(1)
   );
   const egrCloseLrnValV = 3.94;
 
-  // Actual EGR mass flow: blocked by egrPassageClogRatio!
-  const egrPassageOpenness = Math.max(0.06, 1 - faults.egrPassageClogRatio * 0.91);
+  const egrPassageOpenness = Math.max(0.03, 1 - faults.egrPassageClogRatio * 0.95);
   const actualEgrFlowPct = engineRunning
     ? clamp(physicalEgrValvePct * egrPassageOpenness, 0, 95)
     : 0;
 
-  // VNT Turbocharger Command & Boost (MAP)
+  // VNT Turbocharger (E-VRV Vacuum Actuated per NCF288E p.1190 & RM01N3E: 42.2 kPa idle vacuum)
   let targetVntPct = !engineRunning
     ? 0
     : clamp(82 - load * 28 - rpmNorm * 14, 32, 88);
@@ -249,14 +302,16 @@ export function stepEngineSimulation(
     targetVntPct = faults.vntVaneStuckPosition * 100;
   }
   const currentVntPct = lerp(runtime.currentVntPct, targetVntPct, clamp(dt * 5, 0, 1));
+  const vntVacuumKpa = engineRunning
+    ? Number(clamp((currentVntPct / 78) * 42.2, 5, 65).toFixed(1))
+    : 0;
 
-  // Ideal boost from RPM, load, and VNT vanes (2AD-FHV reaches 188-207 kPa at 2650 RPM / 70% load)
   const vntBoostFactor =
     faults.vntVaneStuckPosition === null
       ? 1.0
       : faults.vntVaneStuckPosition < 0.35
-      ? 0.38 // Stuck open -> severe underboost
-      : 1.32; // Stuck closed -> overboost
+      ? 0.38
+      : 1.32;
 
   const dpnrSpoolPenalty = 1 - faults.dpnrClogRatio * 0.45;
   const boostLeakPenalty = 1 - faults.boostLeakRatio * 0.72;
@@ -264,7 +319,6 @@ export function stepEngineSimulation(
 
   let targetMapKpa = 101.3;
   if (engineRunning) {
-    // Free-revving no-load produces minimal turbine enthalpy (~109-113 kPa @ 3000 RPM); loaded driving builds full 200+ kPa boost
     const enthalpyFactor = isNoLoadFreeRev
       ? 0.085 + rpmNorm * 0.045
       : Math.pow(clamp(load * 1.02 + rpmNorm * 0.24 * effectiveThrottle, 0, 1.25), 1.28);
@@ -276,21 +330,22 @@ export function stepEngineSimulation(
       boostLeakPenalty *
       egrLeakBoostPenalty;
 
-    // Throttle shutter sits BETWEEN intercooler and intake manifold: when closed >35%, it blocks upstream boost and pulls manifold vacuum (94-95 kPa in real P0400 log!)
+    // Healthy idle with open EGR sits around 88-93 kPa (TIM_05 spec 85-93 kPa); clogged EGR shutter choke pulls 94-95 kPa
+    const idleGentleEgrDrop = isIdleOrLight && faults.egrPassageClogRatio < 0.3 ? 8.5 : 0;
     const shutterClosureNorm = actualThrottlePct > 35 ? clamp((actualThrottlePct - 35) / 54, 0, 1) : 0;
     const postShutterBoost = rawBoostAboveAtm * (1 - shutterClosureNorm * 0.92);
     const throttleVacuumKpa =
-      shutterClosureNorm > 0 && rawBoostAboveAtm < 18 ? shutterClosureNorm * 7.8 : 0;
+      shutterClosureNorm > 0 && rawBoostAboveAtm < 18 ? shutterClosureNorm * 7.2 : 0;
 
-    targetMapKpa = clamp(101.3 + postShutterBoost - throttleVacuumKpa, 86, 255);
+    targetMapKpa = clamp(101.3 + postShutterBoost - throttleVacuumKpa - idleGentleEgrDrop, 85, 255);
   }
   const currentMapKpa = lerp(runtime.currentMapKpa, targetMapKpa, clamp(dt * 6, 0, 1));
 
-  // MAF (g/s):
-  // - 0 RPM baseline: ~0.05 healthy, 0.62 when soot/dirty intake present
-  // - Boost leak INCREASES MAF (turbo draws air that escapes before manifold!)
-  // - Intake manifold soot (>3mm) restricts high-RPM breathing (TSB: 49-60 g/s @3000 RPM no-load; <49 g/s when >3mm soot!)
-  // - EGR flow displaces fresh air (high actual EGR flow lowers MAF)
+  // MAF (g/s) calibrated to BOTH RM01N3E TIM_05 & Owner's Real Freeze Frame:
+  // - Healthy warm idle (~800 RPM) with clean open EGR (40%): ~4.2–5.1 g/s (TIM_05 spec: 2.8–5.2 g/s!)
+  // - Clogged EGR (P0400) idle (814–1000 RPM, actualEgrFlow ~0%): ~12.8–13.4 g/s (matches owner's 13.16 g/s!)
+  // - 3,000 RPM no-load TSB Test 3: ~54–56 g/s clean (PASS 49–60), ~45–47 g/s with 4.5 mm soot (FAIL <49!)
+  // - 2,650 RPM 70.5% load: ~88–104 g/s
   const sootChokeDepth =
     faults.intakeManifoldSootMm > 1.2
       ? ((faults.intakeManifoldSootMm - 1.2) / 4.8) *
@@ -298,23 +353,18 @@ export function stepEngineSimulation(
       : 0;
   const manifoldSootPenalty = 1 - clamp(sootChokeDepth, 0, 0.42);
   const idleShutterAirChoke =
-    actualThrottlePct > 65 ? 1 - ((actualThrottlePct - 65) / 35) * 0.22 : 1;
+    actualThrottlePct > 65 ? 1 - ((actualThrottlePct - 65) / 35) * 0.14 : 1;
   let mafGs = faults.intakeManifoldSootMm > 3.0 ? 0.62 : 0.05;
   if (engineRunning) {
-    // 2.231L 4-stroke air mass formula scaled to real 2AD-FHV data:
-    // - 2650 RPM, 70.5% load, 200 kPa MAP -> ~88-104 g/s
-    // - 3000 RPM, no-load EGR open -> ~54-56 g/s clean (PASS 49-60), ~45-47 g/s with 4.5mm soot (FAIL <49!)
-    // - 1000 RPM, 94.5 kPa idle -> ~12.4-13.8 g/s
     const ve = 0.86 * manifoldSootPenalty * idleShutterAirChoke * (1 - faults.dpnrClogRatio * 0.22);
-    const egrDisplacement = 1 - (actualEgrFlowPct / 100) * 0.44;
+    const egrDisplacementScale = isIdleOrLight ? 1.38 : 0.44;
+    const egrDisplacement = clamp(1 - (actualEgrFlowPct / 100) * egrDisplacementScale, 0.36, 1);
     const cylinderAirGs =
       2.231 * (currentRpm / 120) * (currentMapKpa / 101.3) * 1.18 * ve * egrDisplacement;
-    // Boost leak adds unmetered-out escaping air seen by MAF upstream of compressor!
     const leakExtraMaf = faults.boostLeakRatio * load * 34;
-    mafGs = clamp(cylinderAirGs + leakExtraMaf + Math.sin(t * 5.5) * 0.35, 2.5, 165);
+    mafGs = clamp(cylinderAirGs + leakExtraMaf + Math.sin(t * 5.5) * 0.22, 2.6, 165);
   }
 
-  // TSB Test 3: 3,000 RPM No-Load MAF Carbon Evaluation (spec 49-60 g/s)
   let tsbMaf3000Status: TelemetryFrame['tsbMaf3000Status'] = 'off';
   if (controls.tsbMaf3000Test && engineRunning) {
     if (Math.abs(currentRpm - 3000) > 140) {
@@ -326,18 +376,15 @@ export function stepEngineSimulation(
     }
   }
 
-  // Ceramic Glow Plug Power (active during cold start / KOEO pre-heat / ECT < 60°C after-glow)
   const glowPlugPowerPct = controls.coldStartMode
     ? 100
     : controls.engineTempC < 60
     ? Math.round(clamp(((60 - controls.engineTempC) / 45) * 90, 15, 95))
     : 0;
 
-  // --- 5. DPNR Aftertreatment, Differential Pressure & TSB EG-0170T-0311-EN ---
-  // Exhaust mass flow proxy
+  // --- 5. D-CAT (NSR + DPNR + DOC) 3-Mode Chemistry, Diff Pressure & TSB EG-0170T-0311-EN ---
   const exhaustFlowNorm = engineRunning ? clamp(mafGs / 110, 0.04, 1.35) : 0;
 
-  // True physical pressures upstream & downstream of DPNR core
   const trueCoreDeltaKpa = engineRunning
     ? (1.2 + faults.dpnrClogRatio * 36.0) * Math.pow(exhaustFlowNorm, 1.45)
     : 0;
@@ -346,7 +393,6 @@ export function stepEngineSimulation(
     : 0;
   const trueUpstreamKpa = trueDownstreamKpa + trueCoreDeltaKpa;
 
-  // TSB Test 1: Hose pulsation strength at disconnected hoses
   const pipe1PulsationStrength = engineRunning
     ? clamp((1 - faults.diffPressurePipe1Clog * 0.96) * (0.45 + exhaustFlowNorm * 0.55), 0, 1)
     : 0;
@@ -354,24 +400,18 @@ export function stepEngineSimulation(
     ? clamp(0.45 + exhaustFlowNorm * 0.55, 0, 1)
     : 0;
 
-  // What the Differential Pressure Sensor actually reads:
   let dpfDiffPressureKpa: number;
   if (controls.tsbHosesDisconnected) {
-    // Both ports open to atmosphere -> healthy = 0.00 kPa, drifted sensor stays at offset (-0.83 kPa)
     dpfDiffPressureKpa = faults.diffPressureSensorOffsetKpa + Math.sin(t * 3) * 0.02;
   } else if (controls.tsbPluggedHoseRegenTest) {
-    // Step 9B: hoses plugged with M8 bolts -> static zero + offset isolated from exhaust pulses
     dpfDiffPressureKpa = 0.05;
   } else {
-    // Pipe No.1 blockage attenuates upstream pressure reaching sensor!
-    // Downstream Pipe No.2 still transmits trueDownstreamKpa -> P_up_sensed - P_down_sensed goes NEGATIVE!
     const sensedUp = trueUpstreamKpa * (1 - faults.diffPressurePipe1Clog * 0.96);
     const sensedDown = trueDownstreamKpa;
     const rawDelta = faults.diffPressureHosesSwapped
       ? sensedDown - sensedUp
       : sensedUp - sensedDown;
 
-    // Reproduce realistic negative dip under load (-2.71 kPa in owner's P2002 FFD)
     const pipe1Turbulence =
       faults.diffPressurePipe1Clog > 0.5 && engineRunning
         ? Math.sin(t * 1.9) * 0.45 - Math.max(0, Math.sin(t * 0.65)) * 0.55 * exhaustFlowNorm
@@ -380,17 +420,28 @@ export function stepEngineSimulation(
     dpfDiffPressureKpa = rawDelta + faults.diffPressureSensorOffsetKpa + pipe1Turbulence;
   }
   dpfDiffPressureKpa = Number(clamp(dpfDiffPressureKpa, -6.0, 55.0).toFixed(3));
+  // NCF288E p.1205 exact sensor voltage formula: Vp = 0.75 + 0.039 * dP
+  const dpfDiffSensorVoltV = Number(clamp(0.75 + 0.039 * dpfDiffPressureKpa, 0.35, 4.85).toFixed(2));
 
-  // 5th Exhaust Injector & Exhaust Fuel Addition FB (TSB OK < 1.4; owner Avensis = 1.26)
   const exhaustFuelAdditionFb = Number(
     clamp(1.04 + faults.fifthInjectorFault * 0.78 + (faults.diffPressurePipe1Clog > 0.5 ? 0.22 : 0), 0.85, 2.1).toFixed(2)
   );
 
-  // Determine whether DPNR Regeneration runs cleanly or ABORTS!
+  // Periodic NOx storage-reduction rich spike every ~18s sim time when warm (TI5 line 242: FIV pulses every 1-2 min even at warm idle!)
+  const noxCyclePhase = t % 18;
+  const noxRichSpikeActive =
+    engineRunning &&
+    controls.engineTempC >= 70 &&
+    faults.fifthInjectorFault < 0.45 &&
+    noxCyclePhase >= 15.8 &&
+    noxCyclePhase <= 17.4;
+
   const regenRequested =
     engineRunning &&
     !controls.tsbMaf3000Test &&
-    (controls.tsbPluggedHoseRegenTest || (controls.dpnrRegenActive && !isIdleOrLight));
+    (controls.tsbPluggedHoseRegenTest ||
+      controls.soxSulfurRegenActive ||
+      (controls.dpnrRegenActive && !isIdleOrLight));
   const diffSensorCorrupted =
     !controls.tsbPluggedHoseRegenTest &&
     (faults.diffPressurePipe1Clog > 0.45 ||
@@ -400,7 +451,6 @@ export function stepEngineSimulation(
 
   const egrInhibitsRegen =
     !controls.tsbPluggedHoseRegenTest && faults.egrPassageClogRatio > 0.65;
-
   const fifthInjBlocksRegen = faults.fifthInjectorFault > 0.45;
   const trueCoreOverloaded = faults.dpnrClogRatio > 0.72;
 
@@ -410,29 +460,29 @@ export function stepEngineSimulation(
 
   const regenActiveHealthy = regenRequested && !dpfRegenAborted;
   const fifthInjectorDosing =
-    regenRequested && !fifthInjBlocksRegen && (!dpfRegenAborted || Math.sin(t * 2.2) > 0.2);
+    noxRichSpikeActive ||
+    (regenRequested && !fifthInjBlocksRegen && (!dpfRegenAborted || Math.sin(t * 2.2) > 0.2));
 
-  // Thermal model for EGT B1S1 (inlet) & EGT B1S2 (outlet)
   let targetB1S1 = 35;
   let targetB1S2 = 32;
   if (engineRunning) {
     const baseExhTemp = 175 + load * 265 + rpmNorm * 85;
-    if (controls.tsbPluggedHoseRegenTest && !fifthInjBlocksRegen && !trueCoreOverloaded) {
-      // TSB Step 9B M8-bolt forced regen: healthy DPNR climbs > 600°C!
+    if (controls.soxSulfurRegenActive && !dpfRegenAborted) {
+      // NCF288E Sulfur Poisoning Recovery (BaSO4 desorption): 650–700°C!
+      targetB1S1 = 642;
+      targetB1S2 = 682;
+    } else if (controls.tsbPluggedHoseRegenTest && !fifthInjBlocksRegen && !trueCoreOverloaded) {
       targetB1S1 = 588;
       targetB1S2 = 638;
     } else if (regenActiveHealthy) {
-      // Healthy exothermic regen: B1S2 rises ABOVE B1S1 (>600°C)
       targetB1S1 = 582;
       targetB1S2 = 628 - (egrInhibitsRegen ? 22 : 0);
     } else if (dpfRegenAborted) {
-      // Real Avensis P2002 Freeze Frame thermal signature:
-      // B1S1 hits 576°C, B1S2 stalls ~55°C colder at 522°C!
       targetB1S1 = fifthInjBlocksRegen ? 435 : 576.4;
       targetB1S2 = fifthInjBlocksRegen ? 390 : 522.1;
     } else {
-      targetB1S1 = baseExhTemp;
-      targetB1S2 = baseExhTemp - 18 - faults.dpnrClogRatio * 12;
+      targetB1S1 = baseExhTemp + (noxRichSpikeActive ? 22 : 0);
+      targetB1S2 = baseExhTemp - 18 - faults.dpnrClogRatio * 12 + (noxRichSpikeActive ? 35 : 0);
     }
   } else {
     targetB1S1 = Math.max(25, controls.engineTempC * 0.7);
@@ -442,13 +492,16 @@ export function stepEngineSimulation(
   const tempAlpha = clamp(dt * 1.8, 0, 1);
   const currentB1S1C = lerp(runtime.currentB1S1C, targetB1S1, tempAlpha);
   const currentB1S2C = lerp(runtime.currentB1S2C, targetB1S2, tempAlpha);
-
-  const regenThermalProgress = clamp((currentB1S2C - 480) / 150, 0, 1);
+  const regenThermalProgress = clamp((currentB1S2C - 480) / 170, 0, 1);
 
   const afLambdaB1S1 = !engineRunning
     ? 1.998
     : dpfRegenAborted
     ? 1.998
+    : controls.soxSulfurRegenActive && regenActiveHealthy
+    ? Number((1.02 + 0.14 * Math.sin(t * 2.4)).toFixed(3)) // Rich/lean sweep for SOx desorption
+    : noxRichSpikeActive
+    ? 0.94 // Rich spike (~AFR 13.6) reducing Ba(NO3)2 -> N2
     : regenActiveHealthy
     ? 1.18
     : Number(clamp(2.4 - load * 1.05 - faults.boostLeakRatio * 0.45, 0.95, 2.8).toFixed(3));
@@ -458,6 +511,8 @@ export function stepEngineSimulation(
     dpfPmBlockStatus = 'TSB Step 9B OK';
   } else if (dpfRegenAborted || faults.dpnrClogRatio > 0.55 || diffSensorCorrupted) {
     dpfPmBlockStatus = 'Block';
+  } else if (controls.soxSulfurRegenActive && regenActiveHealthy) {
+    dpfPmBlockStatus = 'SOx Recovery';
   } else if (regenActiveHealthy) {
     dpfPmBlockStatus = 'Regenerating';
   }
@@ -485,10 +540,10 @@ export function stepEngineSimulation(
   if (chargingFaultActive) {
     activeDtcs.push({
       code: 'CHG-12.1V',
-      title: 'Alternator / Charging Voltage Low (No OBD DTC)',
+      title: 'Alternator Physical Failure (Fails RLO Active Test — No OBD DTC)',
       severity: 'critical',
-      system: 'Electrical & Charging',
-      note: `${batteryVoltageV.toFixed(1)}V running (spec 13.8–14.4V). High risk of roadside breakdown & ECU glitches.`,
+      system: 'RLO Smart Charging (SE0 100A)',
+      note: `${batteryVoltageV.toFixed(1)}V @ ${alternatorDutyPct}% ALT duty (IB ${batteryCurrentIbA}A). Brushes (<4.5mm) / slip ring / OAD worn.`,
     });
   }
 
@@ -499,15 +554,15 @@ export function stepEngineSimulation(
   ) {
     const p2002Note =
       faults.diffPressurePipe1Clog > 0.45
-        ? 'Negative ΔP signature (TSB EG-0170T-0311-EN Pipe No.1 plug + sensor drift). DPNR core likely salvageable.'
+        ? 'Negative ΔP signature (TSB EG-0170T-0311-EN Pipe No.1 plug + sensor drift). Install 25706-26010 wide pipe & 89480-20030 sensor.'
         : faults.fifthInjectorFault > 0.45
-        ? `5th Injector clogged (Exhaust Fuel Addition FB = ${exhaustFuelAdditionFb} > 1.4).`
-        : 'High positive ΔP across DPNR catalyst core.';
+        ? `5th Injector clogged (Exhaust Fuel Addition FB = ${exhaustFuelAdditionFb} > 1.4). Ream 25–30 cm port channel.`
+        : 'High positive ΔP across NSR+DPNR catalyst core (soot/ash).';
     activeDtcs.push({
       code: 'P2002',
       title: 'Particulate Trap Efficiency Below Threshold (Bank 1)',
       severity: 'critical',
-      system: 'D-CAT / DPNR',
+      system: 'D-CAT (NSR + DPNR)',
       note: p2002Note,
     });
   }
@@ -517,46 +572,46 @@ export function stepEngineSimulation(
       code: 'P0400',
       title: 'Exhaust Gas Recirculation Flow Malfunction',
       severity: 'warning',
-      system: 'EGR & Intake',
+      system: 'Dual-Valve EGR & Intake',
       note:
         faults.egrPassageClogRatio > 0.4
-          ? 'Motor/sensor healthy; soot-clogged EGR passage forcing 89% throttle choke & 95 kPa vacuum.'
-          : 'EGR valve pintle stuck open, flooding intake with exhaust gas.',
+          ? `Linear EGR healthy (3.94V); 3 hidden intake ports clogged -> idle MAF ${mafGs.toFixed(1)} g/s (spec 2.8–5.2 g/s) & 89% throttle choke.`
+          : 'EGR dual-poppet stuck open, flooding intake with exhaust gas.',
     });
   }
 
   if (faults.alternatorFailure > 0.55) {
     activeDtcs.push({
       code: 'B2799',
-      title: 'Engine Immobiliser System (Low-Voltage Comm Event)',
+      title: 'Engine Immobiliser System (IMO A12-15 / IMI A12-16 Low-V Event)',
       severity: 'warning',
-      system: 'Immobiliser / ECU',
-      note: 'Likely secondary to 12.1V alternator fault. Repair charging first, clear & monitor.',
+      system: 'Immobiliser / ECM',
+      note: 'Secondary to 12.1V undervoltage (<9.6V cranking). Fix alternator, clear DTC, or bridge DLC3 Pin 4–13 for 30–35 min.',
     });
   }
 
   if (faults.boostLeakRatio > 0.3 || (faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition < 0.35)) {
     activeDtcs.push({
       code: 'P0299',
-      title: 'Turbocharger / Supercharger Underboost',
+      title: 'Turbocharger / Supercharger Underboost (VNT / Charge Leak)',
       severity: 'warning',
-      system: 'Air & VNT Turbo',
+      system: 'IHI VNT & E-VRV',
     });
   }
 
   if (faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition > 0.7) {
     activeDtcs.push({
       code: 'P0234',
-      title: 'Turbocharger Overboost Condition',
+      title: 'Turbocharger Overboost Condition (VNT Vanes Seized Shut)',
       severity: 'critical',
-      system: 'Air & VNT Turbo',
+      system: 'IHI VNT & E-VRV',
     });
   }
 
   if (faults.railLeakRatio > 0.35) {
     activeDtcs.push({
       code: 'P0093',
-      title: 'Fuel System Leak Detected — Large Leak',
+      title: 'Fuel System Large Leak (Injector Return Leak-Off / PRD)',
       severity: 'critical',
       system: 'Denso Common Rail',
     });
@@ -574,7 +629,7 @@ export function stepEngineSimulation(
   if (faults.fifthInjectorFault > 0.55) {
     activeDtcs.push({
       code: 'P1386',
-      title: 'Exhaust Fuel Addition Injector Circuit / Flow',
+      title: 'TOYOTA D-CAT Fuel Addition System Malfunction (80 km/h Limp)',
       severity: 'warning',
       system: '5th Exhaust Injector',
     });
@@ -585,7 +640,7 @@ export function stepEngineSimulation(
     const cylNum = faults.injectorFaults.indexOf(maxInjFault) + 1;
     activeDtcs.push({
       code: `P020${cylNum}`,
-      title: `Piezo Injector Trim Out of Spec (Cylinder #${cylNum})`,
+      title: `Denso G2P Piezo Injector Trim Out of Spec (Cylinder #${cylNum})`,
       severity: 'warning',
       system: 'Denso Piezo Injectors',
     });
@@ -596,7 +651,7 @@ export function stepEngineSimulation(
     const cylNum = faults.compressionLoss.indexOf(maxCompLoss) + 1;
     activeDtcs.push({
       code: `P030${cylNum}`,
-      title: `Cylinder #${cylNum} Compression / Misfire Imbalance`,
+      title: `Cylinder #${cylNum} Compression Loss (<2,200 kPa / Head Gasket)`,
       severity: 'warning',
       system: 'Cylinder Assembly',
     });
@@ -604,7 +659,11 @@ export function stepEngineSimulation(
 
   // --- 8. Top-Level Status Badge ---
   let statusLevel: TelemetryFrame['statusLevel'] = 'healthy';
-  let statusLabel = isKoeo ? 'KOEO DIAGNOSTIC (0 RPM)' : 'NOMINAL — ALL SYSTEMS OK';
+  let statusLabel = isKoeo
+    ? 'KOEO DIAGNOSTIC (0 RPM)'
+    : smartChargingEcoMode && activeDtcs.length === 0
+    ? `RLO SMART ECO (${batteryVoltageV.toFixed(1)}V • OK)`
+    : 'NOMINAL — ALL SYSTEMS OK';
   if (stalled) {
     statusLevel = 'stalled';
     statusLabel = 'ENGINE STALLED';
@@ -619,6 +678,7 @@ export function stepEngineSimulation(
   const nextRuntime: SimulationRuntimeState = {
     simTimeSec,
     crankAngleDeg: nextCrankAngleDeg,
+    wheelAngleRad: nextWheelAngleRad,
     currentRpm,
     currentRailMpa,
     currentB1S1C,
@@ -635,7 +695,12 @@ export function stepEngineSimulation(
     rpm: Math.round(currentRpm),
     stalled,
     batteryVoltageV,
+    rloTargetVoltageV: Number(rloTargetVoltageV.toFixed(2)),
+    alternatorDutyPct,
+    batteryCurrentIbA,
+    smartChargingEcoMode,
     chargingFaultActive,
+    piezoQuietIdleIdloActive,
     coolantTempC: controls.engineTempC,
     mafGs: Number(mafGs.toFixed(2)),
     mapKpa: Number(currentMapKpa.toFixed(1)),
@@ -649,7 +714,9 @@ export function stepEngineSimulation(
     egrCloseLrnValV,
     actualThrottlePct: Number(actualThrottlePct.toFixed(1)),
     vntVanePct: Number(currentVntPct.toFixed(1)),
+    vntVacuumKpa,
     dpfDiffPressureKpa,
+    dpfDiffSensorVoltV,
     dpfUpstreamKpa: Number(trueUpstreamKpa.toFixed(2)),
     dpfDownstreamKpa: Number(trueDownstreamKpa.toFixed(2)),
     exhaustTempB1S1C: Number(currentB1S1C.toFixed(1)),
@@ -657,12 +724,19 @@ export function stepEngineSimulation(
     afLambdaB1S1,
     exhaustFuelAdditionFb,
     fifthInjectorDosing,
+    noxRichSpikeActive,
     dpfPmBlockStatus,
     dpfRegenAborted,
     pipe1PulsationStrength,
     pipe2PulsationStrength,
     glowPlugPowerPct,
     tsbMaf3000Status,
+    selectedGear: controls.selectedGear ?? 0,
+    gearLabel: drivetrain.gearLabel,
+    activeOutputShaft: drivetrain.activeOutputShaft,
+    gearOverallRatio: drivetrain.overallRatio,
+    wheelRpm: drivetrain.wheelRpm,
+    vehicleSpeedKmh: drivetrain.vehicleSpeedKmh,
     cylinderCombustionQuality,
     activeDtcs,
     statusLevel,

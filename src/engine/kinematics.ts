@@ -1,9 +1,13 @@
-import type { CylinderKinematics, StrokePhase } from './types';
+import type { CylinderKinematics, GearSelection, StrokePhase } from './types';
 
 /**
- * Toyota 2AD-FHV Mechanical Constants (SI meters)
+ * Toyota 2AD-FHV Mechanical Constants (NCF288E & RM01N3E SI meters)
  * Bore: 86.0 mm | Stroke: 96.0 mm (crank radius r = 48.0 mm) | Rod length l = 152.0 mm
+ * Compression ratio: 15.8 : 1 (stepless bowl-in-piston with Ni-Resist top groove & oil cooling gallery)
  * Firing order: 1 - 3 - 4 - 2
+ * Valve timing (NCF288E p.1181):
+ *   Intake:  opens 2° BTDC (358°), closes 31° ABDC (571°) -> duration 213°
+ *   Exhaust: opens 51° BBDC (129°), closes 2° ATDC (362°) -> duration 233° (4° overlap)
  */
 export const BORE_M = 0.086;
 export const STROKE_M = 0.096;
@@ -12,13 +16,68 @@ export const ROD_LENGTH_M = 0.152;          // 0.152 m (l/r = 3.167)
 export const MAX_VALVE_LIFT_MM = 9.2;
 
 /**
- * Firing order 1-3-4-2 across 720° 4-stroke cycle.
- * At master crankAngle = 0°:
- *   Cyl 1 is at 0°   (TDC Firing / Start of Power stroke)
- *   Cyl 3 is at 540° (180° before firing -> fires at master 180°)
- *   Cyl 4 is at 360° (360° before firing -> fires at master 360°)
- *   Cyl 2 is at 180° (540° before firing -> fires at master 540°)
+ * Toyota EA60 Twin-Output-Shaft 6-Speed Manual Transaxle Ratios (NCF288E p.1220–1221)
+ * - Output Shaft No.1 (Final Drive = 3.777): 1st 3.538, 2nd 1.913, 3rd 1.218, 4th 0.860
+ * - Output Shaft No.2 (Final Drive = 3.238): 5th 0.790, 6th 0.638, Reverse -3.831
+ * Standard Avensis T25 ADT251 tire: 205/55 R16 (dynamic rolling circumference = 1.985 m)
  */
+export const EA60_GEARS: Record<
+  GearSelection,
+  { label: string; gearRatio: number; finalDrive: number; shaft: 0 | 1 | 2 }
+> = {
+  [-1]: { label: 'R', gearRatio: -3.831, finalDrive: 3.238, shaft: 2 },
+  [0]: { label: 'N', gearRatio: 0, finalDrive: 0, shaft: 0 },
+  [1]: { label: '1', gearRatio: 3.538, finalDrive: 3.777, shaft: 1 },
+  [2]: { label: '2', gearRatio: 1.913, finalDrive: 3.777, shaft: 1 },
+  [3]: { label: '3', gearRatio: 1.218, finalDrive: 3.777, shaft: 1 },
+  [4]: { label: '4', gearRatio: 0.86, finalDrive: 3.777, shaft: 1 },
+  [5]: { label: '5', gearRatio: 0.79, finalDrive: 3.238, shaft: 2 },
+  [6]: { label: '6', gearRatio: 0.638, finalDrive: 3.238, shaft: 2 },
+};
+
+export const TIRE_CIRCUMFERENCE_M = 1.985; // 205/55 R16 (~215/50 R17 equivalent)
+
+export function computeDrivetrainKinematics(
+  engineRpm: number,
+  gear: GearSelection,
+  clutchPedalPct: number
+): {
+  gearLabel: string;
+  activeOutputShaft: 0 | 1 | 2;
+  overallRatio: number;
+  inputShaftRpm: number;
+  wheelRpm: number;
+  vehicleSpeedKmh: number;
+} {
+  const spec = EA60_GEARS[gear] ?? EA60_GEARS[0];
+  const clutchEngagement = Math.max(0, Math.min(1, 1 - clutchPedalPct));
+  const inputShaftRpm = engineRpm * clutchEngagement;
+
+  if (spec.shaft === 0 || spec.gearRatio === 0 || inputShaftRpm < 5) {
+    return {
+      gearLabel: spec.label,
+      activeOutputShaft: 0,
+      overallRatio: 0,
+      inputShaftRpm,
+      wheelRpm: 0,
+      vehicleSpeedKmh: 0,
+    };
+  }
+
+  const overallRatio = spec.gearRatio * spec.finalDrive;
+  const wheelRpm = inputShaftRpm / overallRatio;
+  const vehicleSpeedKmh = Math.abs(wheelRpm) * TIRE_CIRCUMFERENCE_M * 0.06;
+
+  return {
+    gearLabel: spec.label,
+    activeOutputShaft: spec.shaft,
+    overallRatio: Number(Math.abs(overallRatio).toFixed(3)),
+    inputShaftRpm,
+    wheelRpm: Number(wheelRpm.toFixed(1)),
+    vehicleSpeedKmh: Number(vehicleSpeedKmh.toFixed(1)),
+  };
+}
+
 export const CYLINDER_PHASE_OFFSETS_DEG: readonly [number, number, number, number] = [
   0,
   180,
@@ -31,10 +90,6 @@ export function normalizeAngle720(deg: number): number {
   return m < 0 ? m + 720 : m;
 }
 
-/**
- * Exact slider-crank vertical wrist-pin position from crankshaft centerline:
- * y(theta) = r * cos(theta) + sqrt(l^2 - r^2 * sin^2(theta))
- */
 export function computePistonDisplacement(
   thetaRad: number,
   r: number = CRANK_RADIUS_M,
@@ -50,17 +105,12 @@ export function computePistonDisplacement(
   const yMax = l + r; // TDC
   const normalized = (y - yMin) / (yMax - yMin);
 
-  // Connecting rod swing angle beta: sin(beta) = (r/l) * sin(theta)
   const rodAngleRad = Math.asin(Math.max(-0.99, Math.min(0.99, rSin / l)));
   return { y, normalized, rodAngleRad };
 }
 
-/**
- * Smooth raised-cosine cam lobe lift curve.
- * Valve opens at openDeg and closes at closeDeg (in 0..720 cycle degrees).
- */
 function computeCamLift(cycleDeg: number, openDeg: number, closeDeg: number): number {
-  let d = cycleDeg;
+  const d = cycleDeg;
   let duration = closeDeg - openDeg;
   if (duration < 0) duration += 720;
   let elapsed = d - openDeg;
@@ -69,7 +119,6 @@ function computeCamLift(cycleDeg: number, openDeg: number, closeDeg: number): nu
 
   if (elapsed < 0 || elapsed > duration) return 0;
   const phase = (elapsed / duration) * Math.PI;
-  // Slightly steeper diesel lobe profile (sin^1.6)
   return MAX_VALVE_LIFT_MM * Math.pow(Math.sin(phase), 1.6);
 }
 
@@ -80,10 +129,6 @@ export function getStrokePhase(cycleDeg: number): StrokePhase {
   return 'COMPRESSION';
 }
 
-/**
- * Computes full 4-cylinder kinematics for a given master crank angle (0..720 deg),
- * combustion quality per cylinder (0..1), and compression retention (0..1).
- */
 export function computeEngineKinematics(
   masterCrankDeg: number,
   combustionQuality: readonly [number, number, number, number] = [1, 1, 1, 1],
@@ -107,38 +152,32 @@ export function computeEngineKinematics(
     const crankPinAngleRad = ((cycleAngleDeg % 360) * Math.PI) / 180;
     const { y, normalized, rodAngleRad } = computePistonDisplacement(crankPinAngleRad);
 
-    // Exhaust valve opens ~148° ATDC power -> closes ~374° (peak lift at 261° cycle -> cam angle 130.5°)
-    const exhaustValveLiftMm = computeCamLift(cycleAngleDeg, 148, 374);
-    // Intake valve opens ~348° (overlap) -> closes ~576° (peak lift at 462° cycle -> cam angle 231°)
-    const intakeValveLiftMm = computeCamLift(cycleAngleDeg, 348, 576);
+    // Exact NCF288E p.1181 2AD-FHV valve timing:
+    // Exhaust: opens 51° BBDC (129°), closes 2° ATDC (362°), peak at 245.5°
+    const exhaustValveLiftMm = computeCamLift(cycleAngleDeg, 129, 362);
+    // Intake: opens 2° BTDC (358°), closes 31° ABDC (571°), peak at 464.5°
+    const intakeValveLiftMm = computeCamLift(cycleAngleDeg, 358, 571);
 
-    // Exact per-cylinder cam lobe orientation (when cycleAngleDeg == peakDeg, lobe nose points straight down at -Y = Math.PI)
-    const exhaustCamLobeRad = (((cycleAngleDeg - 261) * 0.5) * Math.PI) / 180 + Math.PI;
-    const intakeCamLobeRad = (((cycleAngleDeg - 462) * 0.5) * Math.PI) / 180 + Math.PI;
+    const exhaustCamLobeRad = (((cycleAngleDeg - 245.5) * 0.5) * Math.PI) / 180 + Math.PI;
+    const intakeCamLobeRad = (((cycleAngleDeg - 464.5) * 0.5) * Math.PI) / 180 + Math.PI;
 
     const stroke = getStrokePhase(cycleAngleDeg);
 
-    // Denso Piezo multi-stage injection:
-    // Pilot injection: ~701°..711° (19..9° BTDC)
-    // Main injection: ~715°..16° (5° BTDC to 16° ATDC)
-    // Post injection (active during DPNR regen thermal management): ~28°..42° ATDC
     const pilotInjectionActive =
       engineRunning && cycleAngleDeg >= 701 && cycleAngleDeg <= 711;
     const injectionActive =
-      engineRunning && (cycleAngleDeg >= 715 || cycleAngleDeg <= 16);
+      engineRunning && (cycleAngleDeg >= 714 || cycleAngleDeg <= 16);
     const postInjectionActive =
       engineRunning && postInjectionEnabled && cycleAngleDeg >= 28 && cycleAngleDeg <= 42;
 
     const compRetention = Math.max(0.15, 1 - (compressionLoss[idx] ?? 0));
     const combQ = Math.max(0, Math.min(1, combustionQuality[idx] ?? 1));
 
-    // Compression glow builds from 610°..720°
     let compressionGlow = 0;
     if (engineRunning && cycleAngleDeg >= 600) {
       compressionGlow = Math.pow((cycleAngleDeg - 600) / 120, 2) * compRetention;
     }
 
-    // Combustion flash peaks ~6°..25° ATDC and fades through 95° ATDC
     let combustionIntensity = 0;
     if (engineRunning && (cycleAngleDeg >= 717 || cycleAngleDeg <= 98)) {
       const degAfterIgnition = cycleAngleDeg >= 717 ? cycleAngleDeg - 717 : cycleAngleDeg + 3;

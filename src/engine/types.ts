@@ -3,16 +3,16 @@ export interface FaultState {
   scvSticking: number;                 // 0..1
   airInFuelLine: number;               // 0..1
   egrStuckOpen: number;                // 0..1
-  egrPassageClogRatio: number;         // 0..1 (P0400 soot blockage while motor works)
-  intakeManifoldSootMm: number;        // 0..8 mm (>3 mm restricts MAF per TSB)
+  egrPassageClogRatio: number;         // 0..1 (P0400 soot blockage while linear solenoid works)
+  intakeManifoldSootMm: number;        // 0..8 mm (>3 mm restricts MAF per TSB EG-0041T / EG-0170T)
   vntVaneStuckPosition: number | null; // null or 0..1 (0=open underboost, 1=closed overboost)
-  dpnrClogRatio: number;               // 0..1 (true DPNR core blockage)
+  dpnrClogRatio: number;               // 0..1 (true DPNR soot + incombustible oil ash blockage)
   diffPressurePipe1Clog: number;       // 0..1 (TSB EG-0170T-0311-EN Pipe No.1 plug)
   diffPressureSensorOffsetKpa: number; // e.g. -0.83 kPa zero-point drift
   diffPressureHosesSwapped: boolean;   // inverted hose test
-  railLeakRatio: number;               // 0..1
-  fifthInjectorFault: number;          // 0..1 (pushes Exhaust Fuel Addition FB > 1.4)
-  alternatorFailure: number;           // 0..1 (drops running voltage toward 12.1V)
+  railLeakRatio: number;               // 0..1 (P0093 internal injector return leak-off or PRD leak)
+  fifthInjectorFault: number;          // 0..1 (pushes Exhaust Fuel Addition FB > 1.4 -> P1386)
+  alternatorFailure: number;           // 0..1 (worn brushes <4.5 mm / slip ring / OAD slip -> stuck 12.1V)
   injectorFaults: [number, number, number, number];
   compressionLoss: [number, number, number, number];
 }
@@ -36,12 +36,26 @@ export const DEFAULT_FAULT_STATE: FaultState = {
   compressionLoss: [0, 0, 0, 0],
 };
 
+/**
+ * EA60 Twin-Output-Shaft 6-Speed Manual Transaxle gear selection:
+ * -1 = Reverse (3.831 on Output Shaft #2, Final 3.238)
+ *  0 = Neutral
+ * 1..4 = Forward gears on Output Shaft #1 (Final 3.777)
+ * 5..6 = Forward gears on Output Shaft #2 (Final 3.238)
+ */
+export type GearSelection = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface EngineControls {
   targetRpm: number;                // 0 (KOEO) or 750..4200 RPM
   throttle: number;                 // 0..1 (load / accelerator)
   engineTempC: number;              // 10..95 °C
   coldStartMode: boolean;
   dpnrRegenActive: boolean;
+  soxSulfurRegenActive: boolean;    // Techstream Active Test: DPNR Rejuvenate (S) 650-700°C BaSO4 recovery
+  electricalLoadOn: boolean;        // RM01N3E CHG_ONVEH: High beams + Blower HI + PTC (>=30 A load test)
+  activeTestAltVoltageV: number | null; // Techstream Active Test: Control the Voltage of Alternator (12.5..14.8 V)
+  selectedGear: GearSelection;      // EA60 6-speed gearbox gear (-1=R, 0=N, 1..6)
+  clutchPedalPct: number;           // 0 = engaged (driving wheels), 1 = pedal pressed (disengaged)
   tsbHosesDisconnected: boolean;    // TSB Test 1: Idle hose pulsation & zero check
   tsbPluggedHoseRegenTest: boolean; // TSB Step 9B: M8 bolt plugged-hose forced regen
   tsbMaf3000Test: boolean;          // TSB Test 3: 3,000 RPM no-load MAF carbon check (49-60 g/s)
@@ -54,6 +68,11 @@ export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   engineTempC: 89,
   coldStartMode: false,
   dpnrRegenActive: false,
+  soxSulfurRegenActive: false,
+  electricalLoadOn: false,
+  activeTestAltVoltageV: null,
+  selectedGear: 2,
+  clutchPedalPct: 0,
   tsbHosesDisconnected: false,
   tsbPluggedHoseRegenTest: false,
   tsbMaf3000Test: false,
@@ -96,8 +115,15 @@ export interface TelemetryFrame {
   crankAngleDeg: number;
   rpm: number;
   stalled: boolean;
+  // Electrical & RLO Smart Charging (NCF288E p.1159/1173 & RM01N3E TI5/TIM_05)
   batteryVoltageV: number;
+  rloTargetVoltageV: number;        // ECM RLO requested voltage (12.1..15.4 V)
+  alternatorDutyPct: number;        // ALT B32-54 duty ratio (0..100%)
+  batteryCurrentIbA: number;        // B31 Hall-IC IB current (-100..+100 A)
+  smartChargingEcoMode: boolean;    // True when low voltage (12.2-12.8V) is intentional RLO eco mode, NOT fault!
   chargingFaultActive: boolean;
+  piezoQuietIdleIdloActive: boolean;// NCF288E p.1196 IDLO (B32-62) -> EDU IJEN quiet idle mode (4.8V)
+  // Thermal, Air, Fuel & Exhaust
   coolantTempC: number;
   mafGs: number;
   mapKpa: number;
@@ -111,7 +137,9 @@ export interface TelemetryFrame {
   egrCloseLrnValV: number;
   actualThrottlePct: number;        // 0% = wide open, 89% = heavily closed (Toyota Techstream convention)
   vntVanePct: number;
+  vntVacuumKpa: number;             // E-VRV vacuum actuator pressure (42.2 kPa idle per RM01N3E)
   dpfDiffPressureKpa: number;
+  dpfDiffSensorVoltV: number;       // NCF288E Vp = 0.75 + 0.039 * dP
   dpfUpstreamKpa: number;
   dpfDownstreamKpa: number;
   exhaustTempB1S1C: number;
@@ -119,12 +147,20 @@ export interface TelemetryFrame {
   afLambdaB1S1: number;
   exhaustFuelAdditionFb: number;    // < 1.4 = TSB OK
   fifthInjectorDosing: boolean;
-  dpfPmBlockStatus: 'Normal' | 'Block' | 'Regenerating' | 'TSB Step 9B OK';
+  noxRichSpikeActive: boolean;      // Periodic 1-2 min FIV rich spike for Ba(NO3)2 -> N2 reduction
+  dpfPmBlockStatus: 'Normal' | 'Block' | 'Regenerating' | 'SOx Recovery' | 'TSB Step 9B OK';
   dpfRegenAborted: boolean;
   pipe1PulsationStrength: number;   // 0..1 for TSB Test 1
   pipe2PulsationStrength: number;   // 0..1 for TSB Test 1
-  glowPlugPowerPct: number;         // 0..100% ceramic glow plug heating (cold start / warm-up)
+  glowPlugPowerPct: number;         // 0..100% ceramic glow plug heating (0.95 Ohm @ 20°C)
   tsbMaf3000Status: 'off' | 'stabilizing' | 'pass' | 'fail';
+  // EA60 Twin-Output-Shaft 6-Speed Transaxle & Front Wheels
+  selectedGear: GearSelection;
+  gearLabel: string;                // 'R' | 'N' | '1'..'6'
+  activeOutputShaft: 0 | 1 | 2;     // 1 = Shaft No.1 (1-4, final 3.777), 2 = Shaft No.2 (5-6-R, final 3.238)
+  gearOverallRatio: number;         // Total crank-to-wheel reduction ratio
+  wheelRpm: number;                 // Signed wheel RPM (+ forward, - reverse)
+  vehicleSpeedKmh: number;          // Absolute vehicle road speed (km/h, 205/55 R16)
   cylinderCombustionQuality: [number, number, number, number]; // 0..1
   activeDtcs: ActiveDtc[];
   statusLevel: 'healthy' | 'fault' | 'charging_alert' | 'stalled';

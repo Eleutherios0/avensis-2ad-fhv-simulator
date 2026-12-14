@@ -1,18 +1,17 @@
 /**
- * Shared 3D coordinate & dimension constants for the Toyota 2AD-FHV full powertrain layout.
+ * Shared 3D coordinate & dimension constants for the Toyota Avensis T25 (ADT251) 2AD-FHV powertrain layout.
  * Coordinate Convention: Right-handed Y-up, 1 scene unit = 100 mm (0.1 m).
  * Origin (0, 0, 0) = Crankshaft axis midpoint between Cylinder 2 and Cylinder 3.
  *
- * Clean Spatial Separation (Front of Car = +Z, Rear of Car = -Z):
+ * Transverse FWD Spatial Separation (Front of Car = +Z, Rear of Car = -Z, Left/Driver = +X, Right/Passenger = -X):
  * - Front Bumper Zone (+Z = +3.6 to +4.6): Radiator + Dual Cooling Fans, Front-Mount Intercooler
- * - Front-Left Zone (-X, +Z): Intake Snorkel + Airbox + MAF, Battery + ECU/EDU Box, Coolant Tank
- * - Engine Core (X = -2.0..+2.0, Z = -0.8..+0.8): Block, Oil Sump, Head, Pistons, Cams, Valves, Piezo Injectors, HP3 Pump
- * - Rear-Right of Block (+X = +2.4..+4.2): 6-Speed Transaxle Gearbox + Clutch/Flywheel
- * - Exhaust & Aftertreatment (-Z = -1.2 to -12.5):
- *     Exhaust Manifold -> VNT Turbo + EGR Cooler -> 5th Injector -> Flex Pipe ->
- *     DPNR Catalyst (B1S1/B1S2 + Pipe 1/2 -> Firewall Diff Sensor) ->
- *     Underbody Mid-Pipe -> Center Resonator -> Over-Axle Bend -> Rear Muffler -> Tailpipe Exit!
- * - Rear Underbody (+X/+Z offset at -Z = -9.5): Sculpted Fuel Tank + Supply/Return Lines!
+ * - Front-Right Zone (-X, +Z): Intake Snorkel + Airbox + MAF, Battery (w/ B31 IB/THB sensor) + ECM/EDU, Coolant Tank
+ * - Engine Core (X = -2.0..+2.0, Z = -0.8..+0.8): Open-Deck Aluminum Block, Sump, 16V Head, Pistons, Cams, G2P Piezo, HP3
+ * - Driver Side (+X = +2.25..+4.2): LuK DMF/SAC Clutch + Semi-Transparent EA60 Twin-Output-Shaft 6-Speed Transaxle
+ * - Front Axle & Semi-Transparent Ghost Wheels (Y = -0.55, Z = -0.55, X = -5.55 Right Wheel .. +5.55 Left Wheel)
+ * - Exhaust & D-CAT (-Z = -1.2 to -12.65):
+ *     Exhaust Manifold -> IHI VNT Turbo (E-VRV Vacuum) + EGR Bypass Cooler -> #4 Port 5th Injector ->
+ *     NSR + DPNR Dual Catalyst -> Underfloor DOC Catalyst -> Center Resonator -> Rear Muffler -> Tailpipe!
  */
 
 export const SCALE_M_TO_SCENE = 10;
@@ -46,8 +45,13 @@ export const POS = {
   timingChainX: -2.08,
   flywheelPos: [2.25, 0, 0] as [number, number, number],
 
-  // Drivetrain & Auxiliaries (Advanced Mode)
-  gearbox: [3.45, -0.15, 0.0] as [number, number, number],
+  // EA60 6-Speed Transaxle, CV Driveshafts & Semi-Transparent Ghost Front Wheels
+  gearbox: [3.35, -0.15, 0.0] as [number, number, number],
+  diffCenter: [3.0, -0.55, -0.55] as [number, number, number],
+  leftFrontWheel: [5.55, -0.55, -0.55] as [number, number, number],
+  rightFrontWheel: [-5.55, -0.55, -0.55] as [number, number, number],
+
+  // Auxiliaries & Electronics
   starterMotor: [1.65, -0.35, 1.28] as [number, number, number],
   acCompressor: [-2.35, -0.45, 1.42] as [number, number, number],
   vacuumPump: [2.05, 3.35, -0.35] as [number, number, number],
@@ -71,13 +75,13 @@ export const POS = {
   dieselThrottle: [-1.45, 2.75, 1.82] as [number, number, number],
   intakeManifold: [0.0, 2.75, 1.18] as [number, number, number],
 
-  // Fuel System (Rear Tank -> Filter -> HP3 -> Rail -> Piezo)
+  // Fuel System (60L Saddle Tank -> Filter -> HP3 -> Rail -> Piezo; no underbody cooler on 2AD-FHV per NCF288E!)
   fuelTank: [-1.25, -0.25, -9.2] as [number, number, number],
   fuelFilter: [-3.15, 2.75, -0.55] as [number, number, number],
   hpPumpScv: [-1.85, 2.08, 1.25] as [number, number, number],
   commonRail: [0.0, RAIL_Y, RAIL_Z] as [number, number, number],
 
-  // Exhaust, EGR & Complete Underbody Exhaust Line to Tailpipe Exit
+  // Exhaust, Dual-Valve EGR & D-CAT (NSR+DPNR + Underfloor DOC + Resonator + Muffler + Tailpipe)
   exhaustManifold: [0.0, 2.68, -1.15] as [number, number, number],
   egrCooler: [1.65, 2.92, -1.35] as [number, number, number],
   egrValve: [1.52, 3.05, 0.52] as [number, number, number],
@@ -88,7 +92,8 @@ export const POS = {
   diffPressureSensor: [1.65, 3.55, -3.25] as [number, number, number],
   pipe1Tap: [0.65, 0.92, -3.12] as [number, number, number],
   pipe2Tap: [0.65, 0.92, -4.58] as [number, number, number],
-  resonator: [0.65, -0.22, -7.45] as [number, number, number],
+  docCatalyst: [0.65, -0.16, -5.85] as [number, number, number],
+  resonator: [0.65, -0.22, -7.65] as [number, number, number],
   rearMuffler: [1.35, -0.08, -10.85] as [number, number, number],
   tailpipeExit: [1.55, -0.18, -12.65] as [number, number, number],
 };
@@ -104,53 +109,58 @@ export interface CameraPreset {
 export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'overview',
-    label: 'Engine + Exhaust',
-    position: [13.2, 6.8, 5.2],
-    target: [0.2, 1.0, -3.6],
+    label: 'Ümumi Görünüş',
+    position: [13.6, 7.2, 6.4],
+    target: [0.2, 0.8, -2.6],
   },
   {
-    id: 'full_vehicle',
-    label: 'Full System View',
-    position: [16.8, 8.6, 4.8],
-    target: [0.0, 0.8, -3.8],
-    advancedOnly: true,
+    id: 'gearbox_wheels',
+    label: 'EA60 Qutu & Təkərlər',
+    position: [9.4, 4.4, 7.8],
+    target: [1.5, -0.2, -0.4],
   },
   {
     id: 'cylinders',
-    label: 'Cylinders Cutaway',
+    label: 'Porşenlэр (Kəsik)',
     position: [0.0, 2.0, 4.9],
     target: [0.0, 1.75, 0.0],
   },
   {
     id: 'dpnr_diff',
-    label: 'DPNR & Pipe 1',
+    label: 'DPNR & Pipe No.1',
     position: [4.8, 3.0, -6.2],
     target: [0.95, 1.55, -3.75],
   },
   {
     id: 'intake_egr',
-    label: 'Intake / EGR',
+    label: 'EGR & Kollektor',
     position: [-3.4, 4.4, 5.8],
     target: [-0.2, 2.6, 1.1],
   },
   {
     id: 'charging',
-    label: 'Charging (12.1V)',
+    label: 'Smart Şarj (RLO)',
     position: [-6.0, 2.7, 5.2],
     target: [-2.8, 1.35, 1.7],
   },
   {
-    id: 'cooling',
-    label: 'Cooling & Rad',
-    position: [4.6, 3.2, 9.2],
-    target: [-0.4, 1.5, 3.2],
+    id: 'fuel_piezo',
+    label: 'HP3 & Piezo',
+    position: [-2.6, 5.2, 3.8],
+    target: [-0.3, 3.2, 0.55],
+  },
+  {
+    id: 'full_vehicle',
+    label: 'Tam Şassi',
+    position: [17.4, 8.8, 5.4],
+    target: [0.0, 0.6, -3.6],
     advancedOnly: true,
   },
   {
-    id: 'fuel_piezo',
-    label: 'Fuel / Piezo',
-    position: [-2.6, 5.2, 3.8],
-    target: [-0.3, 3.2, 0.55],
+    id: 'cooling',
+    label: 'Soyutma & Rad',
+    position: [4.6, 3.2, 9.2],
+    target: [-0.4, 1.5, 3.2],
     advancedOnly: true,
   },
 ];

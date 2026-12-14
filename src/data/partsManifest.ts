@@ -65,40 +65,41 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 2: Electrical & Charging Circuit
   {
     id: 'battery_bus',
-    name: '12V Battery & ECU Power Bus',
+    name: '12V Battery, B31 Hall-IC Sensor (IB/THB) & 140A ALT Bus',
     subsystem: 'mechanical',
     teardownOrder: 2,
-    explodeVector: [-2.8, 1.2, 2.4],
+    explodeVector: [-3.2, 1.3, 2.6],
     functionSummary:
-      'Supplies cranking current and stabilizes 12V reference bus for ECU, EDU piezo driver, immobilizer transponder, and differential pressure sensors.',
+      'Supplies cranking current (>9.6V min) and houses the + terminal B31 Hall-IC Battery Current (IB B32-116: -100..+100A) & Temp (THB B32-115: 1.5–2.5 kΩ @20–30°C) sensor used by ECM RLO Smart Charging.',
     faultSymptoms: [
-      'Running voltage below 13.5V drains battery reserve during driving',
-      'Low cranking/key-on voltage triggers B2799 Immobiliser communication errors',
+      'Weak battery (<9.6V cranking) corrupts IMO/IMI (A12-15/16) handshake → B2799 Immobiliser fault',
+      'Drifted B31 current sensor skews RLO fuel-economy voltage target (P1550–P1552 / P1602)',
     ],
-    relatedSensors: ['Battery Voltage (V)', 'Immobiliser Status (B2799)'],
-    repairGuidance: 'Load-test battery and inspect B+ terminal & engine-to-chassis ground straps after alternator repair.',
+    relatedSensors: ['Battery Voltage (V)', 'Battery Current IB (A)', 'Battery Temp THB (°C)', 'B2799'],
+    repairGuidance:
+      'Verify cranking voltage >9.6V and B31 resistances (VC5–E2: 3–10 kΩ, THB–E2: 1.5–2.5 kΩ). For B2799 resync: attach charger & bridge DLC3 Pin 4 (CG) to Pin 13 (TC) with IG-ON for 30–35 min.',
     realCaseStatus: 'fault',
     realCaseNote: 'B2799 recorded at 0 RPM (12.5V); running bus sagged to 12.1V after 35 min drive.',
     microCutaway: 'alternator_charging',
   },
   {
     id: 'alternator',
-    name: 'Belt-Driven Alternator (Denso 12V)',
+    name: 'Denso SE0 100A Smart Alternator (RLO + OAD Clutch Pulley)',
     subsystem: 'mechanical',
     teardownOrder: 2,
-    explodeVector: [-2.2, 0.4, 2.2],
+    explodeVector: [-2.6, 0.5, 2.4],
     functionSummary:
-      'Driven by the front serpentine belt to maintain 13.8–14.4V across the vehicle electrical bus while the 2AD-FHV is running.',
+      'OEM 27060-26030 Joined-Segment-Conductor 100A generator with INA One-Way Clutch Pulley (110.5 N·m) and ECM-controlled RLO Smart Charging (RM01N3E unloaded spec @2000 RPM: 12.1–15.4V; with load >=30A: 13.6–14.4V).',
     faultSymptoms: [
-      'NO OBD DTC triggered despite complete charging loss!',
-      'Running voltage drops 12.2 → 12.1V at 2,600 RPM',
-      'Secondary B2799 immobilizer & sensor voltage drift',
+      'NO OBD DTC set at 12.1–12.3V because 12.1–15.4V is inside RLO unloaded fuel-economy window!',
+      'True brush wear (<4.5 mm min vs 10.5 mm std) fails Techstream Active Test (stays 12.1V @ 98% ALT duty)',
+      'Seized OAD freewheel pulley causes 22mm tensioner belt chirp and rattle',
     ],
-    relatedSensors: ['Battery Voltage (V)'],
+    relatedSensors: ['Battery Voltage (V)', 'Alternator Output Duty (ALT B32-54 %)', 'Alt Vol Active Test'],
     repairGuidance:
-      'PRIORITY #1 REPAIR: Measure voltage at alternator B+ stud vs. battery post at 2,000 RPM. Replace worn brushes, voltage regulator, rectifier diode pack, or alternator assembly to restore 13.8–14.4V.',
+      '30-SEC ZERO-WRENCH TEST: Run Techstream Active Test "Control the Voltage of Alternator" -> command 14.8V at idle! If it jumps to 14.5–14.8V, alternator is HEALTHY (RLO eco mode). If stuck at 12.1V, replace brushes (min 4.5mm) / slip ring (min 14.0mm, rotor 2.3–2.7 kΩ) / OAD pulley.',
     realCaseStatus: 'fault',
-    realCaseNote: 'CRITICAL HIDDEN FAULT: 12.1–12.3V at 2,426–2,693 RPM after 35 min (spec 13.8–14.4V).',
+    realCaseNote: '12.1–12.3V @ 2,426–2,693 RPM: verify immediately with Techstream RLO 14.8V Active Test!',
     microCutaway: 'alternator_charging',
   },
 
@@ -232,74 +233,78 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 5: DPNR Catalyst & 5th Exhaust Injector
   {
     id: 'fifth_injector',
-    name: '5th Exhaust Fuel Addition Injector',
+    name: '5th Exhaust Fuel Addition Injector (#4 Exhaust Port)',
     subsystem: 'exhaust_dcat',
     teardownOrder: 5,
-    explodeVector: [1.8, 0.8, -1.8],
+    explodeVector: [2.1, 0.9, -1.8],
     functionSummary:
-      'Low-pressure fuel dosing injector mounted in the #4 exhaust port / collector that sprays raw diesel directly into the exhaust stream for DPNR PM/NOx regeneration.',
+      'OEM 23710-26010/26011 (7.1–7.9 Ω @20°C, 29 N·m, ECM pin FIV B32-105) fed by HP3 <=1.0 MPa port (~25 cm³/10s @0.29 MPa). Fires rich spikes every 1–2 min even at warm idle for NOx reduction, plus >600°C PM & 650–700°C SOx regen.',
     faultSymptoms: [
-      'Carbon-coked nozzle pushes Exhaust Fuel Addition FB > 1.4 (TSB fail)',
-      'Prevents B1S1/B1S2 from reaching regeneration temperature (P2002 / P1386)',
+      'Clogged nozzle or coked 25–30 cm exhaust port channel pushes FB > 1.4 (P1386 @ >=1.99, 80 km/h limp)',
+      'Stuck open causes thick white smoke, AFR < 12.0:1, and DPNR > 800°C runaway',
     ],
-    relatedSensors: ['Exhaust Fuel Addition FB', 'Exhaust Temp B1S1/B1S2 (°C)'],
+    relatedSensors: ['Exhaust Fuel Addition FB', 'EGT B1S1/B1S2 (214.8 kΩ @20°C)', 'Planar A/F'],
     repairGuidance:
-      'Check Exhaust Fuel Addition FB in Techstream: < 1.4 passes TSB EG-0170T-0311-EN. If > 1.4, clean exhaust port tip and flow-test injector.',
+      'Verify resistance 7.1–7.9 Ω and FB < 1.4. Pro mechanic trick: ream the curved 25–30 cm exhaust port passage using a bicycle brake cable chucked in a drill, and install with a new copper washer.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Exhaust Fuel Addition FB = 1.26 (< 1.4 Toyota TSB OK threshold).',
   },
   {
     id: 'dpnr_catalyst',
-    name: 'D-CAT / DPNR Catalyst Assembly',
+    name: 'D-CAT Manifold Converter (NSR + DPNR) & Underfloor DOC',
     subsystem: 'exhaust_dcat',
     teardownOrder: 5,
-    explodeVector: [1.6, -1.2, -2.5],
+    explodeVector: [1.9, -1.2, -2.6],
     functionSummary:
-      '4-way Diesel Particulate-NOx Reduction ceramic monolith that simultaneously traps soot (PM) and stores/reduces NOx using periodic 5th-injector dosing.',
+      'NCF288E dual-monolith manifold converter (upstream NSR + downstream Pt/Rh + BaCO3 wall-flow DPNR) followed by an underfloor Oxidation Catalyst (DOC). Continuously oxidizes PM via active oxygen, reduces Ba(NO3)2 -> N2 every 1–2 min, and desorbs BaSO4 sulfur at 650–700°C.',
     faultSymptoms: [
-      'True core blockage causes VERY HIGH POSITIVE ΔP (+25 to +45 kPa) and sluggish boost',
-      'False P2002 from blocked Pipe No.1 shows NEGATIVE ΔP (-2.7 kPa) instead',
+      'True core blockage (soot + incombustible non-ACEA-C2 oil ash) drives HIGH POSITIVE ΔP (+25..+45 kPa)',
+      'False P2002 from blocked pre-0706 Pipe No.1 shows NEGATIVE ΔP (-2.71 kPa) instead',
     ],
-    relatedSensors: ['DPF Differential Pressure (kPa)', 'EGT B1S1 & B1S2 (°C)', 'AF Lambda B1S1'],
+    relatedSensors: ['DPF Diff Pressure (Vp = 0.75 + 0.039×ΔP)', 'EGT B1S1/B1S2', 'Planar A/F (1.8–3.4 Ω)'],
     repairGuidance:
-      'DO NOT replace DPNR blindly on P2002! Run TSB Step 9B (M8 bolts plugged-hose forced regen) first — if B1S2 climbs >600 °C cleanly, the catalyst core is salvageable.',
+      'DO NOT cut or replace DPNR on negative-ΔP P2002! Install wide Pipe No.1 kit (25706-26010) + sensor (89480-20030) and run TSB Step 9B (>600°C). Always use Low-SAPS ACEA C2 5W-30 oil to prevent permanent ash plugging.',
     realCaseStatus: 'warning',
-    realCaseNote: 'Regen aborted by false negative ΔP; run TSB Step 9B to verify core health before replacement.',
+    realCaseNote: 'Regen aborted at 522°C by false negative ΔP; Step 9B proves core heats >600°C cleanly.',
   },
 
   // Order 6: EGR System & Intake Manifold
   {
     id: 'egr_valve',
-    name: 'Electric EGR Valve & Lift Position Sensor',
+    name: 'Dual-Valve Linear-Solenoid EGR (B54) & Lift Sensor',
     subsystem: 'exhaust_dcat',
     teardownOrder: 6,
-    explodeVector: [1.6, 2.0, 0.8],
+    explodeVector: [1.9, 2.2, 0.8],
     functionSummary:
-      'DC motor-driven poppet valve with integrated lift feedback sensor metering cooled exhaust gas into the intake manifold to reduce combustion temperature and NOx.',
+      'OEM 25620-26090/0R012 twin-poppet pressure-balanced linear solenoid (coil 6.5–7.5 Ω, sensor 3.5–6.5 kΩ, Close Learn 3.5–4.5V, 24 N·m). Healthy warm idle open EGR drops fresh MAF to 2.8–5.2 g/s (RM01N3E TIM_05)!',
     faultSymptoms: [
-      'Stuck open pintle floods intake with exhaust → low MAF, smoke, stall',
-      'Clogged passage (motor healthy) → ECU commands 89.8% open yet P0400 persists',
+      '3 hidden breather ports under valve clog shut -> idle MAF stays high (13.16 g/s!) despite 89.8% EGR command (P0400)',
+      'Stuck open poppet (fails light-tightness check) causes black smoke and idle stall',
     ],
-    relatedSensors: ['Target EGR Position (%)', 'EGR Lift Sensor Volt %', 'EGR Close Lrn. Val. (V)'],
+    relatedSensors: ['Target EGR (%)', 'MAF (spec 2.8–5.2 g/s warm idle)', 'EGR Close Learn (3.5–4.5V)'],
     repairGuidance:
-      'Remove valve, verify smooth pintle travel, and scrape carbon from seat and mating intake port. Check Close Lrn. Val. (~3.92–3.95V).',
+      'Remove 6× 12mm bolts (put tissue in socket for hidden rear bolt!) + split head via 3× 5mm Allen screws. Scrape all 3 hidden intake distribution holes with wooden handle; verify zero light leak past closed poppets; confirm warm idle MAF drops to 2.8–5.2 g/s.',
     realCaseStatus: 'fault',
-    realCaseNote: 'Motor & lift sensor healthy (3.94V Close Lrn), but soot-clogged port chokes flow → P0400.',
+    realCaseNote: 'Coil & sensor healthy (3.94V), but idle MAF = 13.16 g/s proves 3 intake ports are physically plugged!',
     microCutaway: 'egr_throttle_choke',
   },
   {
     id: 'egr_cooler',
-    name: 'Water-Cooled EGR Cooler',
+    name: '5-Layer Water-Cooled EGR Cooler & Vacuum Bypass VSV',
     subsystem: 'exhaust_dcat',
     teardownOrder: 6,
-    explodeVector: [2.2, 1.5, -1.4],
+    explodeVector: [2.4, 1.6, -1.5],
     functionSummary:
-      'Heat exchanger using engine coolant to drop recirculated exhaust gas temperature before it enters the EGR valve and intake plenum.',
-    faultSymptoms: ['Internal fins pack solid with damp soot, causing chronic P0400 despite working EGR valve'],
-    relatedSensors: ['Target EGR Position (%)', 'MAF (g/s)'],
-    repairGuidance: 'Flush or ultrasonically clean EGR cooler passages whenever decarbonizing a P0400 2AD-FHV.',
+      'NCF288E 5-layer stainless heat exchanger with vacuum-actuated bypass valve (ECBV VSV 28.3–31.1 Ω) for cold/light-load warm gas bypass. Its coolant outlet directly feeds the water-cooled VNT turbocharger!',
+    faultSymptoms: [
+      'Soot-packed fins cause chronic P0400 (TSB EG-0041T-0412 / cleaning TSB EG-0130T-1014)',
+      'Internal coolant crack causes white smoke & coolant loss mimicking a blown 2AD head gasket!',
+    ],
+    relatedSensors: ['Target EGR (%)', 'Coolant Temp (°C)', 'MAF (g/s)'],
+    repairGuidance:
+      'Clean per TSB EG-0130T-1014 and pressure-test before condemning head gasket. CRITICAL: Never cap off EGR cooler coolant hoses — its outlet feeds the VNT turbo cooling jacket!',
     realCaseStatus: 'fault',
-    realCaseNote: 'Prime carbon bottleneck contributing to P0400 insufficient EGR flow.',
+    realCaseNote: 'Soot restriction in EGR cooler/ports contributing to P0400.',
     microCutaway: 'egr_throttle_choke',
   },
   {
@@ -325,18 +330,18 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 7: VNT Turbocharger & Exhaust Manifold
   {
     id: 'vnt_turbo',
-    name: 'VNT Variable-Nozzle Turbocharger',
+    name: 'IHI VB13/VB15 Water+Oil-Cooled VNT Turbo (E-VRV Vacuum)',
     subsystem: 'intake_turbo',
     teardownOrder: 7,
-    explodeVector: [-0.8, 0.2, -2.5],
+    explodeVector: [-1.1, 0.3, -2.7],
     functionSummary:
-      'Exhaust-driven turbine with ECU-actuated variable nozzle vanes coupled to an intake compressor wheel, producing up to ~2.1–2.3 bar absolute boost.',
+      'OEM 17201-26010/0R020 water-and-oil-cooled variable-nozzle turbocharger driven on Avensis T25 ADT251 by a vacuum diaphragm & E-VRV duty solenoid (VN B32-84, 11.1–12.5 Ω; idle vacuum 42.2 kPa, rod travel 5.5 -> 2.0 mm).',
     faultSymptoms: [
-      'Carbon-seized VNT vanes cause P0299 underboost (stuck open) or P0234 overboost (stuck closed)',
-      'Worn shaft seals cause excessive oil mist in intercooler',
+      'Carbon-seized unison ring causes P0299 underboost / P0234 overboost (or clogged E-VRV filter)',
+      'Turbine shaft play exceeding axial 0.08 mm or radial 0.110 mm passes oil into intercooler',
     ],
-    relatedSensors: ['VN Turbo Command (%)', 'MAP (kPa)', 'MAF (g/s)'],
-    repairGuidance: 'Verify actuator rod sweeps smoothly at key-on and boost tracks 188–215 kPa under 70% load.',
+    relatedSensors: ['VN Turbo Command (%)', 'E-VRV Vacuum (42.2 kPa idle)', 'MAP (kPa)'],
+    repairGuidance: 'Check E-VRV coil (11.1–12.5 Ω), verify 42.2 kPa idle vacuum pulling rod smoothly, torque manifold nuts to 60 N·m.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: MAP 188–207 kPa, MAF 80.9–104.3 g/s, VNT Cmd 74% → 55%.',
     microCutaway: 'vnt_turbo',
@@ -405,19 +410,19 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   },
   {
     id: 'piezo_injectors',
-    name: '4× Denso Piezoelectric Injectors',
+    name: '4× Denso G2P Piezo Injectors (IDLO Quiet Idle Mode)',
     subsystem: 'fuel',
     teardownOrder: 8,
-    explodeVector: [0.0, 3.0, 0.2],
+    explodeVector: [0.0, 3.2, 0.2],
     functionSummary:
-      'Microsecond-response piezo crystal stack drives a hydraulic 3-way valve and control chamber for up to 5 injections per cycle (pilot, main, post) at up to 2,000 bar.',
+      'OEM 23670-26011/29105/0R040 (Denso 295900-0010/0110). Internal Piezo Stack -> Piston #1/#2 -> 3-Way Valve -> Needle (0.9–1.1 MΩ bleed resistor). At warm idle, ECM activates IDLO (B32-62 -> EDU IJEN, 4.8V) to soften piezo voltage and clatter!',
     faultSymptoms: [
-      'Feedback correction exceeding ±3.0 mm³/st indicates clogged nozzle or excessive internal leak-off',
-      'Causes diesel knock, white/black smoke, and uneven idle',
+      'Insulation breakdown (<300 MΩ @ 250V megohmmeter to body) shuts down EDU with P0200 / P1238',
+      'Internal back-leakage causes hard hot/cold starts & P0093 without external drips; trim > ±3.0 mm³/st',
     ],
-    relatedSensors: ['Injection Feedback Val #1–#4 (mm³/st)', 'Injector Memory Error'],
+    relatedSensors: ['Injection Feedback #1–#4 (±3.0 mm³/st)', 'EDU INJF (B32-51)', 'IDLO (B32-62)'],
     repairGuidance:
-      'Always enter 30-digit Denso QR compensation codes in Techstream after replacement and renew copper crush washers.',
+      'Test body insulation at 100–250V (>300 MΩ). Renew copper washers every 60,000 km (clamp 25 N·m, pipes 27 N·m) and register 30-char QR codes (P1601). NEVER unplug while running & NEVER use a slide hammer on Piezo bodies!',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Load trims -0.2, -0.2, +0.4, -0.4 mm³/st (spec ±3.0); No Memory Error.',
     microCutaway: 'piezo_injector',
@@ -575,15 +580,33 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // --- DRIVETRAIN & AUXILIARIES (ADVANCED MODE) ---
   {
     id: 'gearbox_transaxle',
-    name: '6-Speed Manual Transaxle Gearbox (EA60) & Clutch',
+    name: 'EA60 Twin-Output-Shaft 6-Speed Gearbox & LuK DMF/SAC Clutch',
     subsystem: 'drivetrain_aux',
     teardownOrder: 5,
-    explodeVector: [2.6, -0.4, 0.0],
+    explodeVector: [3.2, -0.3, 0.0],
     functionSummary:
-      'Bolts directly to the 2AD-FHV rear bellhousing via dual-mass flywheel & hydraulic clutch, delivering 400 Nm torque through 6 forward ratios to the front differential.',
-    faultSymptoms: ['Worn dual-mass flywheel vibrates at idle', 'Slipping clutch under 2,000 RPM peak torque'],
-    relatedSensors: ['Vehicle Speed Sensor (km/h)', 'Clutch Switch'],
-    repairGuidance: 'Inspect DMF play whenever replacing clutch assembly.',
+      'NCF288E compact 3-shaft transaxle paired with LuK 415 0284 10 Dual-Mass Flywheel (70.5 N·m) & 240 mm Self-Adjusting SAC Clutch (10,800 N clamp load!). Output Shaft #1 (final 3.777) drives 1st–4th; Output Shaft #2 (final 3.238) drives 5th, 6th (0.638) & Reverse.',
+    faultSymptoms: [
+      'Worn LuK DMF rattles at idle and clunks on engine shutdown',
+      'Thick 75W-90 oil causes stiff cold 1st/2nd shifts (requires strictly 2.3 L monograde SAE 75W API GL-4!)',
+    ],
+    relatedSensors: ['Vehicle Speed SPD (A12-14)', 'Neutral Position Switch'],
+    repairGuidance: 'Fill exclusively with 2.3 L Toyota Gear Oil LV SAE 75W GL-4 and use a star pre-tensioner tool when fitting the 10,800 N SAC clutch cover (19 N·m).',
+  },
+  {
+    id: 'front_wheels_axles',
+    name: 'CV Half-Shafts, Intermediate Bearing & Ghost Front Wheels (205/55 R16)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 4,
+    explodeVector: [0.0, -1.4, -1.6],
+    functionSummary:
+      'Transfers EA60 front differential torque via the left short CV axle and right long intermediate shaft (block support bracket 64 N·m) to the ventilated front brake discs and semi-transparent 205/55 R16 front wheels.',
+    faultSymptoms: [
+      'Torn CV boot causes clicking under full steering lock',
+      'Worn right intermediate carrier bearing produces speed-dependent front hum',
+    ],
+    relatedSensors: ['Wheel Speed / ABS Sensors', 'Vehicle Speed (km/h)'],
+    repairGuidance: 'Shift gears (R, N, 1–6) in the simulator to observe real-time shaft ratio changes and wheel rotation speed/direction.',
   },
   {
     id: 'ecu_edu_auxiliaries',
@@ -612,22 +635,28 @@ export const PARTS_BY_ID: Record<string, PartManifestEntry> = Object.fromEntries
  */
 export function computePartExplodeOffset(
   partId: string,
-  teardownProgress: number
+  teardownProgress: number,
+  partSpreadFactor: number = 0
 ): [number, number, number] {
   const part = PARTS_BY_ID[partId];
-  if (!part || teardownProgress <= 0.001) return [0, 0, 0];
+  if (!part || (teardownProgress <= 0.001 && partSpreadFactor <= 0.001)) return [0, 0, 0];
 
-  // Stagger start across teardownOrder 1..10
-  const orderStart = ((part.teardownOrder - 1) / 10) * 0.65;
-  const orderSpan = 0.35;
-  const localT = Math.max(0, Math.min(1, (teardownProgress - orderStart) / orderSpan));
-  // Smoothstep easing
-  const eased = localT * localT * (3 - 2 * localT);
+  // 1. Staggered step-by-step teardown (outer order 1 -> inner order 10)
+  let easedTeardown = 0;
+  if (teardownProgress > 0.001) {
+    const orderStart = ((part.teardownOrder - 1) / 10) * 0.65;
+    const orderSpan = 0.35;
+    const localT = Math.max(0, Math.min(1, (teardownProgress - orderStart) / orderSpan));
+    easedTeardown = localT * localT * (3 - 2 * localT) * 0.68;
+  }
 
-  const scale = 0.68;
+  // 2. Simultaneous uniform part separation ("Parçaları Ayır" slider) so every component separates cleanly at once!
+  const spreadMult = partSpreadFactor * 0.92;
+  const totalMult = easedTeardown + spreadMult;
+
   return [
-    part.explodeVector[0] * eased * scale,
-    part.explodeVector[1] * eased * scale,
-    part.explodeVector[2] * eased * scale,
+    part.explodeVector[0] * totalMult,
+    part.explodeVector[1] * totalMult,
+    part.explodeVector[2] * totalMult,
   ];
 }

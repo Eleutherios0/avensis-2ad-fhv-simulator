@@ -109,6 +109,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const altPulley = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 14);
     const batteryBox = new THREE.BoxGeometry(0.95, 0.72, 0.64);
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
+    const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
     const busCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.15, POS.alternator[2]),
       new THREE.Vector3(-3.05, 1.55, 1.92),
@@ -160,6 +161,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       altPulley,
       batteryBox,
       battPost,
+      b31CurrentSensor,
       busCable,
       driveBelt,
     };
@@ -685,6 +687,15 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               clippingPlanes={clippingPlanes}
             />
             <WireMesh geometry={geos.battPost} position={[POS.battery[0] + 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#ef4444" fillColor="#ef4444" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
+            {/* B31 Hall-IC Battery Current (IB) & Temperature (THB) Sensor + 140A ALT Fuse Block */}
+            <WireMesh
+              geometry={geos.b31CurrentSensor}
+              position={[POS.battery[0] + 0.28, POS.battery[1] + 0.52, POS.battery[2] + 0.1]}
+              edgeColor="#fde047"
+              fillColor="#713f12"
+              fillOpacity={0.62}
+              clippingPlanes={clippingPlanes}
+            />
             <WireMesh geometry={geos.battPost} position={[POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
             <mesh ref={busPulseRef} geometry={geos.busCable}>
               <meshBasicMaterial color="#22d3ee" transparent opacity={0.82} clippingPlanes={clippingPlanes} />

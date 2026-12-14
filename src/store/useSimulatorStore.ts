@@ -24,6 +24,7 @@ export type CutawayAxis = 'none' | 'x' | 'y' | 'z';
 export type RightPanelTab = 'oscilloscope' | 'presets' | 'narrator' | 'json' | 'csv';
 export type UiMode = 'basic' | 'advanced';
 export type RealCaseSnapshotId = 'load_ffd' | 'idle_p0400' | 'koeo_b2799';
+export type MobileSheetTab = 'none' | 'controls' | 'parts' | 'telemetry' | 'faults';
 
 function lerpOpt(a: number | undefined, b: number | undefined, t: number): number | undefined {
   if (a === undefined && b === undefined) return undefined;
@@ -64,11 +65,19 @@ interface SimulatorStore {
   show3DBadges: boolean;
   visibleSubsystems: Record<SubsystemId, boolean>;
 
-  // Teardown & Inspector
+  // Teardown, Easy Part Separation & Ghost Isolation
   teardownProgress: number;
+  partSpreadFactor: number;
   autoTeardownDir: -1 | 0 | 1;
   selectedPartId: string | null;
+  isolatedSubsystem: SubsystemId | null;
+  isolateSelectedPart: boolean;
+  showGhostWheels: boolean;
   activeMicroCutaway: MicroCutawayType | null;
+
+  // Mobile Responsive Drawer & Phone Access Modal
+  mobileSheetTab: MobileSheetTab;
+  showPhoneModal: boolean;
 
   // UI Navigation
   rightTab: RightPanelTab;
@@ -112,9 +121,15 @@ interface SimulatorStore {
   setAllSubsystemsVisible: () => void;
 
   setTeardownProgress: (progress: number) => void;
+  setPartSpreadFactor: (spread: number) => void;
   setAutoTeardownDir: (dir: -1 | 0 | 1) => void;
   setSelectedPartId: (partId: string | null) => void;
+  setIsolatedSubsystem: (sub: SubsystemId | null) => void;
+  setIsolateSelectedPart: (isolate: boolean) => void;
+  setShowGhostWheels: (show: boolean) => void;
   setActiveMicroCutaway: (type: MicroCutawayType | null) => void;
+  setMobileSheetTab: (tab: MobileSheetTab) => void;
+  setShowPhoneModal: (show: boolean) => void;
 
   setRightTab: (tab: RightPanelTab) => void;
   goToNarratorStep: (index: number) => void;
@@ -135,7 +150,7 @@ const BASIC_VISIBILITY: Record<SubsystemId, boolean> = {
   exhaust_dcat: true,
   cooling: false,
   lubrication: false,
-  drivetrain_aux: false,
+  drivetrain_aux: true, // EA60 6-speed gearbox & transparent wheels visible right away!
 };
 
 const ADVANCED_VISIBILITY: Record<SubsystemId, boolean> = {
@@ -176,9 +191,15 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   visibleSubsystems: { ...BASIC_VISIBILITY },
 
   teardownProgress: 0,
+  partSpreadFactor: 0,
   autoTeardownDir: 0,
   selectedPartId: null,
+  isolatedSubsystem: null,
+  isolateSelectedPart: false,
+  showGhostWheels: true,
   activeMicroCutaway: null,
+  mobileSheetTab: 'none',
+  showPhoneModal: false,
 
   rightTab: 'oscilloscope',
   narratorStepIndex: 0,
@@ -549,13 +570,32 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setAllSubsystemsVisible: () =>
     set({
       visibleSubsystems: { ...ADVANCED_VISIBILITY },
+      isolatedSubsystem: null,
+      isolateSelectedPart: false,
     }),
 
   setTeardownProgress: (teardownProgress) =>
     set({ teardownProgress: Math.max(0, Math.min(1, teardownProgress)), autoTeardownDir: 0 }),
+  setPartSpreadFactor: (partSpreadFactor) =>
+    set({ partSpreadFactor: Math.max(0, Math.min(1, partSpreadFactor)) }),
   setAutoTeardownDir: (autoTeardownDir) => set({ autoTeardownDir }),
-  setSelectedPartId: (selectedPartId) => set({ selectedPartId }),
+  setSelectedPartId: (selectedPartId) =>
+    set((s) => ({
+      selectedPartId,
+      isolateSelectedPart: selectedPartId === null ? false : s.isolateSelectedPart,
+    })),
+  setIsolatedSubsystem: (isolatedSubsystem) =>
+    set((s) => ({
+      isolatedSubsystem,
+      visibleSubsystems: isolatedSubsystem
+        ? { ...s.visibleSubsystems, [isolatedSubsystem]: true }
+        : s.visibleSubsystems,
+    })),
+  setIsolateSelectedPart: (isolateSelectedPart) => set({ isolateSelectedPart }),
+  setShowGhostWheels: (showGhostWheels) => set({ showGhostWheels }),
   setActiveMicroCutaway: (activeMicroCutaway) => set({ activeMicroCutaway }),
+  setMobileSheetTab: (mobileSheetTab) => set({ mobileSheetTab }),
+  setShowPhoneModal: (showPhoneModal) => set({ showPhoneModal }),
 
   setRightTab: (rightTab) => set({ rightTab }),
   goToNarratorStep: (index) => {

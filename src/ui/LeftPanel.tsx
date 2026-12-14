@@ -1,9 +1,11 @@
 import React from 'react';
 import {
   Activity,
+  Disc,
   Eye,
   Flame,
   FlaskConical,
+  Focus,
   Layers,
   Microscope,
   Play,
@@ -12,20 +14,33 @@ import {
   Sliders,
   Snowflake,
   Wrench,
+  Zap,
 } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { CutawayAxis } from '../store/useSimulatorStore';
+import type { GearSelection } from '../engine/types';
 import { PARTS_MANIFEST } from '../data/partsManifest';
 import type { SubsystemId } from '../data/partsManifest';
 
 const SUBSYSTEM_ITEMS: Array<{ id: SubsystemId; label: string; color: string }> = [
-  { id: 'mechanical', label: 'Engine Core & Charging', color: '#38bdf8' },
-  { id: 'intake_turbo', label: 'Airbox, VNT Turbo & Intercooler', color: '#f59e0b' },
-  { id: 'fuel', label: 'Fuel Tank, HP3 Pump & Piezo', color: '#4ade80' },
-  { id: 'exhaust_dcat', label: 'EGR, DPNR, Resonator & Muffler', color: '#f87171' },
-  { id: 'cooling', label: 'Radiator, Fans, Pump & Coolant', color: '#2dd4bf' },
-  { id: 'lubrication', label: 'Oil Sump, Filter & Oil Cooler', color: '#facc15' },
-  { id: 'drivetrain_aux', label: '6-Spd Gearbox, ECU, A/C & Vac', color: '#94a3b8' },
+  { id: 'mechanical', label: 'Mühərrik Nüvəsi & Şarj', color: '#38bdf8' },
+  { id: 'intake_turbo', label: 'Hava, VNT Turbo & İnterkuler', color: '#f59e0b' },
+  { id: 'fuel', label: 'HP3 Nasos, Rail & Piezo', color: '#4ade80' },
+  { id: 'exhaust_dcat', label: 'EGR, NSR+DPNR, DOC & Egzoz', color: '#f87171' },
+  { id: 'drivetrain_aux', label: 'EA60 Qutu & Şəffaf Təkərlər', color: '#7dd3fc' },
+  { id: 'cooling', label: 'Radiator, Fan & Antifriz', color: '#2dd4bf' },
+  { id: 'lubrication', label: 'Karter, Filtr & Yağ Soyuducu', color: '#facc15' },
+];
+
+const GEARS: Array<{ g: GearSelection; lbl: string }> = [
+  { g: -1, lbl: 'R' },
+  { g: 0, lbl: 'N' },
+  { g: 1, lbl: '1' },
+  { g: 2, lbl: '2' },
+  { g: 3, lbl: '3' },
+  { g: 4, lbl: '4' },
+  { g: 5, lbl: '5' },
+  { g: 6, lbl: '6' },
 ];
 
 export const LeftPanel: React.FC = () => {
@@ -39,24 +54,30 @@ export const LeftPanel: React.FC = () => {
   const realCaseSnapshot = useSimulatorStore((s) => s.realCaseSnapshot);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const teardownProgress = useSimulatorStore((s) => s.teardownProgress);
+  const partSpreadFactor = useSimulatorStore((s) => s.partSpreadFactor);
   const autoTeardownDir = useSimulatorStore((s) => s.autoTeardownDir);
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
   const cutawayOffset = useSimulatorStore((s) => s.cutawayOffset);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
+  const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const visibleSubsystems = useSimulatorStore((s) => s.visibleSubsystems);
+  const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
 
   const setControl = useSimulatorStore((s) => s.setControl);
   const applyPreset = useSimulatorStore((s) => s.applyPreset);
   const applyRealCaseSnapshot = useSimulatorStore((s) => s.applyRealCaseSnapshot);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
   const setTeardownProgress = useSimulatorStore((s) => s.setTeardownProgress);
+  const setPartSpreadFactor = useSimulatorStore((s) => s.setPartSpreadFactor);
   const setAutoTeardownDir = useSimulatorStore((s) => s.setAutoTeardownDir);
   const setCutawayAxis = useSimulatorStore((s) => s.setCutawayAxis);
   const setCutawayOffset = useSimulatorStore((s) => s.setCutawayOffset);
   const setXrayMode = useSimulatorStore((s) => s.setXrayMode);
   const setShow3DBadges = useSimulatorStore((s) => s.setShow3DBadges);
+  const setShowGhostWheels = useSimulatorStore((s) => s.setShowGhostWheels);
   const toggleSubsystem = useSimulatorStore((s) => s.toggleSubsystem);
+  const setIsolatedSubsystem = useSimulatorStore((s) => s.setIsolatedSubsystem);
   const setAllSubsystemsVisible = useSimulatorStore((s) => s.setAllSubsystemsVisible);
   const setActiveMicroCutaway = useSimulatorStore((s) => s.setActiveMicroCutaway);
   const requestCameraPreset = useSimulatorStore((s) => s.requestCameraPreset);
@@ -72,6 +93,10 @@ export const LeftPanel: React.FC = () => {
     !step9bPass &&
     faults.dpnrClogRatio < 0.72 &&
     faults.fifthInjectorFault < 0.45;
+
+  const altTestActive = controls.activeTestAltVoltageV !== null;
+  const altTestPass =
+    altTestActive && telemetry.batteryVoltageV >= (controls.activeTestAltVoltageV ?? 14.8) - 0.6;
 
   return (
     <aside className="side-panel left-panel">
@@ -95,20 +120,20 @@ export const LeftPanel: React.FC = () => {
               goToNarratorStep(0);
             }}
           >
-            5-Step Guide
+            5-Addım Bələdçi
           </button>
           <button className="btn-mini" onClick={() => applyPreset('healthy-baseline')}>
-            Healthy Mode
+            Sağlam Rejim
           </button>
         </div>
 
         {realCaseMode && (
-          <div className="snapshot-strip" title="Switch between the 3 recorded real-world states from this Avensis">
+          <div className="snapshot-strip" title="Avtomobilin 3 real Techstream rejimi">
             <button
               className={`snap-btn ${realCaseSnapshot === 'load_ffd' ? 'active' : ''}`}
               onClick={() => applyRealCaseSnapshot('load_ffd')}
             >
-              P2002 Load (2693)
+              P2002 Yük (2693)
             </button>
             <button
               className={`snap-btn ${realCaseSnapshot === 'idle_p0400' ? 'active' : ''}`}
@@ -126,23 +151,23 @@ export const LeftPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Essential Engine Controls (Shown in Both Basic & Advanced) */}
+      {/* Engine & EA60 Gearbox / Wheel Controls */}
       <div className="panel-section">
         <div className="section-header">
           <Wrench size={13} />
-          <span>Engine Controls</span>
+          <span>Mühərrik &amp; EA60 Sürətlər Qutusu</span>
           <span className="mono-val">{telemetry.rpm} RPM</span>
         </div>
 
         <label className="slider-row">
           <div className="slider-label">
-            <span>Target RPM</span>
+            <span>Dövriyyə (Target RPM)</span>
             <span className="mono-val">{controls.keyOnEngineOff ? '0 (KOEO)' : `${controls.targetRpm} RPM`}</span>
           </div>
           <input
             type="range"
             min={750}
-            max={4000}
+            max={4400}
             step={25}
             disabled={controls.keyOnEngineOff}
             value={controls.targetRpm}
@@ -152,7 +177,7 @@ export const LeftPanel: React.FC = () => {
 
         <label className="slider-row">
           <div className="slider-label">
-            <span>Throttle / Load</span>
+            <span>Qaz Pedalı / Yük (Load)</span>
             <span className="mono-val">{Math.round(controls.throttle * 100)}%</span>
           </div>
           <input
@@ -165,10 +190,45 @@ export const LeftPanel: React.FC = () => {
           />
         </label>
 
+        {/* EA60 Twin-Output-Shaft 6-Speed Gear Selector */}
+        <div className="slider-label" style={{ marginTop: 2 }}>
+          <span>EA60 6-Pilləli Qutu (Val #{telemetry.activeOutputShaft || '-'})</span>
+          <span className="mono-val" style={{ color: '#38bdf8' }}>
+            {telemetry.vehicleSpeedKmh.toFixed(0)} km/h
+          </span>
+        </div>
+        <div className="gear-strip" style={{ width: '100%' }}>
+          {GEARS.map(({ g, lbl }) => (
+            <button
+              key={lbl}
+              style={{ flex: 1 }}
+              className={`gear-btn ${controls.selectedGear === g ? (g === -1 ? 'active-rev' : 'active') : ''}`}
+              onClick={() => setControl('selectedGear', g)}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
+        <label className="slider-row">
+          <div className="slider-label">
+            <span>LuK SAC İlişmə Pedalı (Clutch)</span>
+            <span className="mono-val">{Math.round(controls.clutchPedalPct * 100)}% basılı</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.02}
+            value={controls.clutchPedalPct}
+            onChange={(e) => setControl('clutchPedalPct', Number(e.target.value))}
+          />
+        </label>
+
         {uiMode === 'advanced' && (
           <label className="slider-row">
             <div className="slider-label">
-              <span>Coolant Temp (ECT)</span>
+              <span>Antifriz Temp (ECT)</span>
               <span className="mono-val">{controls.engineTempC}°C</span>
             </div>
             <input
@@ -183,82 +243,247 @@ export const LeftPanel: React.FC = () => {
         )}
 
         <div className="toggle-grid">
-          {uiMode === 'advanced' && (
-            <>
-              <button
-                className={`toggle-btn ${controls.keyOnEngineOff ? 'active-amber' : ''}`}
-                onClick={() => setControl('keyOnEngineOff', !controls.keyOnEngineOff)}
-              >
-                0 RPM (KOEO)
-              </button>
-              <button
-                className={`toggle-btn ${controls.coldStartMode ? 'active-cyan' : ''}`}
-                onClick={() => {
-                  const next = !controls.coldStartMode;
-                  setControl('coldStartMode', next);
-                  if (next) setControl('engineTempC', 22);
-                }}
-              >
-                <Snowflake size={12} /> Cold Start
-              </button>
-            </>
-          )}
           <button
-            className={`toggle-btn full-span ${controls.dpnrRegenActive ? 'active-orange' : ''}`}
+            className={`toggle-btn ${showGhostWheels ? 'active-cyan' : ''}`}
+            onClick={() => setShowGhostWheels(!showGhostWheels)}
+          >
+            <Disc size={12} /> Şəffaf Təkər
+          </button>
+          <button
+            className={`toggle-btn ${controls.coldStartMode ? 'active-cyan' : ''}`}
+            onClick={() => {
+              const next = !controls.coldStartMode;
+              setControl('coldStartMode', next);
+              if (next) setControl('engineTempC', 22);
+            }}
+          >
+            <Snowflake size={12} /> Soyuq Start
+          </button>
+          <button
+            className={`toggle-btn ${controls.dpnrRegenActive ? 'active-orange' : ''}`}
             onClick={() => setControl('dpnrRegenActive', !controls.dpnrRegenActive)}
           >
-            <Flame size={12} /> DPNR Regeneration (5th Injector)
+            <Flame size={12} /> PM Regen (&gt;600°)
+          </button>
+          <button
+            className={`toggle-btn ${controls.soxSulfurRegenActive ? 'active-amber' : ''}`}
+            onClick={() => setControl('soxSulfurRegenActive', !controls.soxSulfurRegenActive)}
+            title="NCF288E Sulfur Poison Recovery (650–700°C BaSO4 desorbsiya)"
+          >
+            <Flame size={12} /> SOx Regen (680°)
           </button>
         </div>
       </div>
 
-      {/* Step-by-Step Teardown (Both Basic & Advanced) */}
+      {/* Easy Part Separation & Subsystem Isolation ("Parçaları Rahat Ayır") */}
       <div className="panel-section">
         <div className="section-header">
           <Layers size={13} />
-          <span>Exploded Teardown</span>
-          <span className="mono-val">{Math.round(teardownProgress * 100)}%</span>
+          <span>Parçaları Ayır &amp; Tək Göstər</span>
+          <span className="mono-val">{Math.round(partSpreadFactor * 100)}%</span>
         </div>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={teardownProgress}
-          onChange={(e) => setTeardownProgress(parseFloat(e.target.value))}
-          className="full-range"
-        />
+
+        <label className="slider-row">
+          <div className="slider-label">
+            <span>Bütün Parçaları Arala (Spread)</span>
+            <span className="mono-val">{Math.round(partSpreadFactor * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={partSpreadFactor}
+            onChange={(e) => setPartSpreadFactor(parseFloat(e.target.value))}
+          />
+        </label>
+
+        <label className="slider-row">
+          <div className="slider-label">
+            <span>Addım-Addım Sökülmə (1→10)</span>
+            <span className="mono-val">{Math.round(teardownProgress * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={teardownProgress}
+            onChange={(e) => setTeardownProgress(parseFloat(e.target.value))}
+          />
+        </label>
+
         <div className="flagship-subrow">
           <button
             className={`btn-mini ${autoTeardownDir === 1 ? 'active-cyan' : ''}`}
             onClick={() => setAutoTeardownDir(autoTeardownDir === 1 ? 0 : 1)}
           >
-            <Play size={11} /> Disassemble
+            <Play size={11} /> Avto-Sök
           </button>
           <button
-            className={`btn-mini ${autoTeardownDir === -1 ? 'active-cyan' : ''}`}
-            onClick={() => setAutoTeardownDir(autoTeardownDir === -1 ? 0 : -1)}
+            className="btn-mini"
+            onClick={() => {
+              setPartSpreadFactor(0);
+              setTeardownProgress(0);
+              setAutoTeardownDir(0);
+              setIsolatedSubsystem(null);
+            }}
           >
-            Reassemble
+            Tam Yığ (0%)
           </button>
+        </div>
+
+        {/* 7 Subsystems with Show/Hide Checkbox + One-Click "Tək" (Isolate) Button */}
+        <div className="subsys-list" style={{ marginTop: 4 }}>
+          {SUBSYSTEM_ITEMS.map((item) => {
+            const isSolo = isolatedSubsystem === item.id;
+            return (
+              <div key={item.id} className={`subsys-row-card ${isSolo ? 'is-solo' : ''}`}>
+                <label className="check-row" style={{ flex: 1, minWidth: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={visibleSubsystems[item.id]}
+                    onChange={() => toggleSubsystem(item.id)}
+                  />
+                  <span className="color-dot" style={{ background: item.color }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {item.label}
+                  </span>
+                </label>
+                <button
+                  className={`solo-pill ${isSolo ? 'active' : ''}`}
+                  onClick={() => setIsolatedSubsystem(isSolo ? null : item.id)}
+                  title="Yalnız bu sistemi parlaq göstər, qalanlarını şəffaf et"
+                >
+                  <Focus size={10} /> {isSolo ? 'Hamısı' : 'Tək'}
+                </button>
+              </div>
+            );
+          })}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 3 }}>
+            <button className="btn-link" onClick={setAllSubsystemsVisible}>
+              Hamısını Aç
+            </button>
+            <button
+              className={`btn-mini ${xrayMode ? 'active-cyan' : ''}`}
+              style={{ padding: '2px 6px', fontSize: 10 }}
+              onClick={() => setXrayMode(!xrayMode)}
+            >
+              <Eye size={11} /> X-Ray
+            </button>
+            <label className="check-row" style={{ marginLeft: 'auto', fontSize: 10.5 }}>
+              <input
+                type="checkbox"
+                checked={show3DBadges}
+                onChange={(e) => setShow3DBadges(e.target.checked)}
+              />
+              <span>3D Adlar</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Quick Jump to Any of the 27 Components */}
+        <div style={{ marginTop: 4 }}>
+          <div className="section-mini-label">
+            <Search size={11} /> İstənilən Parçanı Seç ({PARTS_MANIFEST.length})
+          </div>
+          <select
+            className="part-jump-select"
+            value={selectedPartId ?? ''}
+            onChange={(e) => setSelectedPartId(e.target.value || null)}
+          >
+            <option value="">3D parça seç...</option>
+            {PARTS_MANIFEST.map((p) => (
+              <option key={p.id} value={p.id}>
+                #{p.teardownOrder} — {p.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* BASIC MODE CLEAN CALLOUT TO SWITCH TO ADVANCED */}
+      {/* NEW: Techstream RLO Smart Charging Active Test (30-Sec Zero-Wrench Test!) */}
+      <div className="panel-section tsb-box">
+        <div className="section-header">
+          <Zap size={13} />
+          <span>Techstream RLO Şarj Testi</span>
+          <span className="mono-val">{telemetry.batteryVoltageV.toFixed(2)}V</span>
+        </div>
+        <div className="snapshot-strip" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+          <button
+            className={`snap-btn ${controls.activeTestAltVoltageV === null ? 'active' : ''}`}
+            onClick={() => setControl('activeTestAltVoltageV', null)}
+          >
+            Auto RLO
+          </button>
+          <button
+            className={`snap-btn ${controls.activeTestAltVoltageV === 12.5 ? 'active' : ''}`}
+            onClick={() => {
+              setControl('activeTestAltVoltageV', 12.5);
+              requestCameraPreset('charging');
+            }}
+          >
+            12.5V
+          </button>
+          <button
+            className={`snap-btn ${controls.activeTestAltVoltageV === 13.8 ? 'active' : ''}`}
+            onClick={() => {
+              setControl('activeTestAltVoltageV', 13.8);
+              requestCameraPreset('charging');
+            }}
+          >
+            13.8V
+          </button>
+          <button
+            className={`snap-btn ${controls.activeTestAltVoltageV === 14.8 ? 'active' : ''}`}
+            onClick={() => {
+              setControl('activeTestAltVoltageV', 14.8);
+              requestCameraPreset('charging');
+            }}
+          >
+            14.8V Test
+          </button>
+        </div>
+        <button
+          className={`tsb-btn ${controls.electricalLoadOn ? 'tsb-active' : ''}`}
+          onClick={() => setControl('electricalLoadOn', !controls.electricalLoadOn)}
+        >
+          <span>ELS Elektrik Yükü (Uzaq İşıq + Peç HI ≥30A)</span>
+          <span className="tsb-pill">{controls.electricalLoadOn ? 'ON' : 'OFF'}</span>
+        </button>
+        <div className="tsb-readout">
+          <div>
+            ALT Duty: <strong>{telemetry.alternatorDutyPct}%</strong> • B31 IB Cərəyan:{' '}
+            <strong className={telemetry.batteryCurrentIbA < 0 ? 'text-red' : 'text-green'}>
+              {telemetry.batteryCurrentIbA >= 0 ? '+' : ''}{telemetry.batteryCurrentIbA} A
+            </strong>
+          </div>
+          {altTestActive ? (
+            <div className={altTestPass ? 'text-green' : 'text-red'}>
+              {altTestPass
+                ? `✓ SAĞLAM: Generator RLO ${controls.activeTestAltVoltageV}V əmrinə dərhal cavab verir!`
+                : `✗ FİZİKİ NASAZLIQ: ${controls.activeTestAltVoltageV}V əmr olunsa da ${telemetry.batteryVoltageV}V-da qalıb (kömür <4.5mm)!`}
+            </div>
+          ) : telemetry.smartChargingEcoMode ? (
+            <div className="text-amber">
+              ℹ RLO Smart Eco Rejimi ({telemetry.batteryVoltageV}V — zavod norması 12.1–15.4V, DTC yazmır).
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* BASIC MODE CALLOUT */}
       {uiMode === 'basic' && (
         <div className="panel-section">
           <div className="mode-promo-card">
             <div className="section-mini-label">
-              <Sliders size={11} /> Basic Mode Active
+              <Sliders size={11} /> Tam Mühəndislik Rejimi
             </div>
-            <p className="helper-copy">
-              Showing clean core <strong>2AD-FHV Engine</strong> from Air Snorkel &amp; Turbo to <strong>DPNR, Resonator &amp; Rear Exhaust Tailpipe</strong>.
-            </p>
             <button className="btn-primary full-width" onClick={() => setUiMode('advanced')}>
-              Unlock Advanced Mode (All Systems)
+              Advanced Rejimi Aç (Bütün Alətlər)
             </button>
             <div className="promo-bullets">
-              Adds: Radiator &amp; Cooling Fans, Oil Sump &amp; Cooler, 60L Fuel Tank, 6-Speed Gearbox, ECU/EDU, Starter, A/C, Vacuum Pump, TSB Lab, Cutaways &amp; CSV Player.
+              Əlavə edir: Radiator/Soyutma, Karter/Yağ, 60L Yanacaq Çəni, ECU/EDU, TSB EG-0170T Lab, 3D Kəsik (X/Y/Z), 12 Zavod Osiloskop Dalğası &amp; CSV/JSON.
             </div>
           </div>
         </div>
@@ -267,7 +492,6 @@ export const LeftPanel: React.FC = () => {
       {/* ADVANCED MODE FULL TOOLKIT */}
       {uiMode === 'advanced' && (
         <>
-          {/* TSB EG-0170T-0311-EN Test Bench */}
           <div className="panel-section tsb-box">
             <div className="section-header">
               <FlaskConical size={13} />
@@ -286,7 +510,7 @@ export const LeftPanel: React.FC = () => {
                 }
               }}
             >
-              <span>Test 1: Hose Pulsation &amp; Zero</span>
+              <span>Test 1: Şlanq Pulsasiya &amp; Sıfır</span>
               <span className="tsb-pill">{controls.tsbHosesDisconnected ? 'ON' : 'RUN'}</span>
             </button>
 
@@ -295,13 +519,13 @@ export const LeftPanel: React.FC = () => {
                 <div>
                   Pipe No.1:{' '}
                   <strong className={pipe1PulseOk ? 'text-green' : 'text-red'}>
-                    {pipe1PulseOk ? 'PASS (Pulsing)' : 'FAIL (Soot Plugged)'}
+                    {pipe1PulseOk ? 'PASS (Pulsasiya var)' : 'FAIL (Hislə bağlı)'}
                   </strong>
                 </div>
                 <div>
-                  Sensor Zero:{' '}
+                  Sensor Sıfırı:{' '}
                   <strong className={sensorZeroOk ? 'text-green' : 'text-red'}>
-                    {telemetry.dpfDiffPressureKpa.toFixed(2)} kPa ({sensorZeroOk ? 'OK' : 'DRIFT'})
+                    {telemetry.dpfDiffPressureKpa.toFixed(2)} kPa ({sensorZeroOk ? 'OK' : 'SÜRÜŞÜB'})
                   </strong>
                 </div>
               </div>
@@ -329,10 +553,10 @@ export const LeftPanel: React.FC = () => {
                 </div>
                 <div className={step9bPass ? 'text-green' : step9bClimbing ? 'text-amber' : 'text-red'}>
                   {step9bPass
-                    ? '✓ PASS (>600°C): DPNR Core Healthy!'
+                    ? '✓ PASS (>600°C): DPNR Monoliti Sağlamdır!'
                     : step9bClimbing
-                    ? 'Heating DPNR monolith >600°C...'
-                    : '✗ FAIL: Core / 5th injector blocked.'}
+                    ? 'DPNR >600°C qızdırılır...'
+                    : '✗ FAIL: Monolit / 5-ci injektor bağlıdır.'}
                 </div>
               </div>
             )}
@@ -345,14 +569,14 @@ export const LeftPanel: React.FC = () => {
                 if (next) requestCameraPreset('intake_egr');
               }}
             >
-              <span>Test 3: 3,000 RPM No-Load MAF</span>
+              <span>Test 3: 3,000 RPM Yüksüz MAF</span>
               <span className="tsb-pill">{controls.tsbMaf3000Test ? 'ON' : 'RUN'}</span>
             </button>
 
             {controls.tsbMaf3000Test && (
               <div className="tsb-readout">
                 <div>
-                  Live MAF @ {telemetry.rpm} RPM:{' '}
+                  MAF @ {telemetry.rpm} RPM:{' '}
                   <strong
                     className={
                       telemetry.tsbMaf3000Status === 'pass'
@@ -364,34 +588,18 @@ export const LeftPanel: React.FC = () => {
                   >
                     {telemetry.mafGs.toFixed(1)} g/s
                   </strong>{' '}
-                  (Spec 49–60)
-                </div>
-                <div
-                  className={
-                    telemetry.tsbMaf3000Status === 'pass'
-                      ? 'text-green'
-                      : telemetry.tsbMaf3000Status === 'stabilizing'
-                      ? 'text-amber'
-                      : 'text-red'
-                  }
-                >
-                  {telemetry.tsbMaf3000Status === 'stabilizing'
-                    ? 'Stabilizing at 3,000 RPM no-load...'
-                    : telemetry.tsbMaf3000Status === 'pass'
-                    ? '✓ PASS: Intake ports breathing within TSB spec.'
-                    : `✗ FAIL (<49 g/s): Intake manifold carbon >3 mm (${faults.intakeManifoldSootMm.toFixed(1)} mm)!`}
+                  (Norma 49–60)
                 </div>
               </div>
             )}
           </div>
 
-          {/* 3D Cutaway & All 7 Subsystem Layers */}
+          {/* 3D Cutaway Plane */}
           <div className="panel-section">
             <div className="section-header">
               <Scissors size={13} />
-              <span>Cutaway &amp; Vehicle Systems</span>
+              <span>3D Kəsik Müstəvisi (X / Y / Z)</span>
             </div>
-
             <div className="axis-row">
               {(['none', 'x', 'y', 'z'] as CutawayAxis[]).map((ax) => (
                 <button
@@ -403,17 +611,16 @@ export const LeftPanel: React.FC = () => {
                 </button>
               ))}
               <button
-                className={`axis-btn ${xrayMode ? 'active' : ''}`}
-                onClick={() => setXrayMode(!xrayMode)}
+                className={`axis-btn ${controls.keyOnEngineOff ? 'active' : ''}`}
+                onClick={() => setControl('keyOnEngineOff', !controls.keyOnEngineOff)}
               >
-                <Eye size={11} /> X-Ray
+                0 RPM
               </button>
             </div>
-
             {cutawayAxis !== 'none' && (
               <label className="slider-row">
                 <div className="slider-label">
-                  <span>Slice Plane ({cutawayAxis.toUpperCase()})</span>
+                  <span>Kəsik Yeri ({cutawayAxis.toUpperCase()})</span>
                   <span className="mono-val">{cutawayOffset.toFixed(2)}</span>
                 </div>
                 <input
@@ -426,76 +633,29 @@ export const LeftPanel: React.FC = () => {
                 />
               </label>
             )}
-
-            <div className="subsys-list">
-              {SUBSYSTEM_ITEMS.map((item) => (
-                <label key={item.id} className="check-row">
-                  <input
-                    type="checkbox"
-                    checked={visibleSubsystems[item.id]}
-                    onChange={() => toggleSubsystem(item.id)}
-                  />
-                  <span className="color-dot" style={{ background: item.color }} />
-                  <span>{item.label}</span>
-                </label>
-              ))}
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 2 }}>
-                <button className="btn-link" onClick={setAllSubsystemsVisible}>
-                  Show All
-                </button>
-                <label className="check-row" style={{ marginLeft: 'auto', fontSize: 10.5 }}>
-                  <input
-                    type="checkbox"
-                    checked={show3DBadges}
-                    onChange={(e) => setShow3DBadges(e.target.checked)}
-                  />
-                  <span>3D Badges</span>
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Part Inspector Selector */}
-          <div className="panel-section">
-            <div className="section-header">
-              <Search size={13} />
-              <span>Jump to 3D Component</span>
-            </div>
-            <select
-              className="part-jump-select"
-              value={selectedPartId ?? ''}
-              onChange={(e) => setSelectedPartId(e.target.value || null)}
-            >
-              <option value="">Select any 2AD-FHV part ({PARTS_MANIFEST.length})...</option>
-              {PARTS_MANIFEST.map((p) => (
-                <option key={p.id} value={p.id}>
-                  #{p.teardownOrder} — {p.name}
-                </option>
-              ))}
-            </select>
           </div>
 
           {/* Micro-Detail Cutaways */}
           <div className="panel-section">
             <div className="section-header">
               <Microscope size={13} />
-              <span>Micro-Detail Cutaways (5)</span>
+              <span>Mikro-Kəsik Sxemləri (5)</span>
             </div>
             <div className="micro-btn-col">
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('dpf_diff_sensor')}>
                 DPF Diff Sensor &amp; Pipe No.1 (P2002)
               </button>
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('egr_throttle_choke')}>
-                EGR Clog &amp; 89% Throttle (P0400)
+                EGR 3-Kanal Tutulması &amp; 89% Drossel
               </button>
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('alternator_charging')}>
-                12.1V Alternator &amp; B2799 Bus
+                Denso SE0 RLO Smart Şarj &amp; B2799
               </button>
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('piezo_injector')}>
-                Denso Piezo Injector (3-Way)
+                Denso G2P Piezo İnjektor (IDLO)
               </button>
               <button className="btn-mini" onClick={() => setActiveMicroCutaway('vnt_turbo')}>
-                VNT Variable-Nozzle Turbo
+                IHI VNT Turbo (E-VRV Vakuum)
               </button>
             </div>
           </div>

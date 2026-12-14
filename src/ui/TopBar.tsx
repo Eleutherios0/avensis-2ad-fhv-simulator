@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Scissors,
   Sliders,
+  Smartphone,
   StepBack,
   StepForward,
   Volume2,
@@ -48,6 +49,7 @@ export const TopBar: React.FC = () => {
   const setCutawayAxis = useSimulatorStore((s) => s.setCutawayAxis);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
   const resetHealthy = useSimulatorStore((s) => s.resetHealthy);
+  const setShowPhoneModal = useSimulatorStore((s) => s.setShowPhoneModal);
 
   const kin = computeEngineKinematics(
     telemetry.crankAngleDeg,
@@ -71,34 +73,31 @@ export const TopBar: React.FC = () => {
   return (
     <header className="topbar">
       <div className="topbar-row">
-        {/* Brand + BASIC / ADVANCED Mode Switcher + Status */}
         <div className="brand-group">
           <button
-            className="icon-btn"
+            className="icon-btn desktop-only"
             onClick={() => setLeftPanelCollapsed(!leftPanelCollapsed)}
-            title={leftPanelCollapsed ? 'Show Controls Panel' : 'Hide Controls Panel'}
+            title={leftPanelCollapsed ? 'Sol paneli göstər' : 'Sol paneli gizlət'}
           >
             {leftPanelCollapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
           </button>
           <div className="brand-title">
             <span className="brand-code">2AD-FHV</span>
-            <span className="brand-sub">2.2 D-CAT</span>
+            <span className="brand-sub">T25 D-CAT</span>
           </div>
 
           <div className="mode-switcher" role="tablist" aria-label="Interface Complexity Mode">
             <button
               className={`mode-btn ${uiMode === 'basic' ? 'active' : ''}`}
               onClick={() => setUiMode('basic')}
-              title="Clean Basic Mode: Core Engine & Full Exhaust Line"
             >
-              Basic
+              Sadə
             </button>
             <button
               className={`mode-btn ${uiMode === 'advanced' ? 'active-pro' : ''}`}
               onClick={() => setUiMode('advanced')}
-              title="Advanced Mode: Complete Vehicle Powertrain (Cooling, Oil, Fuel Tank, Gearbox, ECU) & Full Diagnostic Lab"
             >
-              <Sliders size={11} /> Advanced
+              <Sliders size={11} /> Tam (Pro)
             </button>
           </div>
 
@@ -123,11 +122,10 @@ export const TopBar: React.FC = () => {
           )}
         </div>
 
-        {/* Playback Controls (Simplified in Basic, Full Crank/Stroke in Advanced) */}
         <div className="playback-group">
           <button className="ctrl-btn" onClick={() => setPaused(!paused)}>
             {paused ? <Play size={13} /> : <Pause size={13} />}
-            <span>{paused ? 'Play' : 'Pause'}</span>
+            <span>{paused ? 'Başlat' : 'Saxla'}</span>
           </button>
 
           <div className="sound-group">
@@ -138,10 +136,10 @@ export const TopBar: React.FC = () => {
                 engineAudio.setEnabled(next);
                 setSoundEnabled(next);
               }}
-              title="Toggle 2AD-FHV Diesel Engine Sound (RPM, Piezo Clatter, VNT Turbo & Fault Audio)"
+              title="Canlı Dizel Mühərrik və VNT Turbo Səsi"
             >
               {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-              <span>{soundEnabled ? 'Sound ON' : 'Sound'}</span>
+              <span className="hide-xs">{soundEnabled ? 'Səs ON' : 'Səs'}</span>
             </button>
             {soundEnabled && (
               <input
@@ -151,18 +149,17 @@ export const TopBar: React.FC = () => {
                 step={0.05}
                 value={soundVolume}
                 onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
-                className="vol-slider"
-                title={`Engine Volume: ${Math.round(soundVolume * 100)}%`}
+                className="vol-slider desktop-only"
               />
             )}
           </div>
 
           {uiMode === 'advanced' && (
-            <>
-              <button className="icon-btn" onClick={() => stepSingleDegree(-5)} title="Step -5° Crank">
+            <div className="desktop-only" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <button className="icon-btn" onClick={() => stepSingleDegree(-5)} title="-5° Dirsəkli Val">
                 <StepBack size={13} />
               </button>
-              <button className="icon-btn" onClick={() => stepSingleDegree(5)} title="Step +5° Crank">
+              <button className="icon-btn" onClick={() => stepSingleDegree(5)} title="+5° Dirsəkli Val">
                 <StepForward size={13} />
               </button>
               <div className="crank-readout">
@@ -175,7 +172,7 @@ export const TopBar: React.FC = () => {
                   ))}
                 </div>
               </div>
-              <label className="timescale-wrap" title="Visual Time Scale">
+              <label className="timescale-wrap" title="Zaman Sürəti (Slow-Mo)">
                 <span>{timeScale.toFixed(2)}x</span>
                 <input
                   type="range"
@@ -186,17 +183,25 @@ export const TopBar: React.FC = () => {
                   onChange={(e) => setTimeScale(parseFloat(e.target.value))}
                 />
               </label>
-            </>
+            </div>
           )}
 
-          <span className="fps-pill" title="Live 3D Render Frame Rate">
+          <button
+            className="ctrl-btn phone-cta-btn"
+            onClick={() => setShowPhoneModal(true)}
+            title="Simulyatoru Telefonda Aç (Ev Wi-Fi & Tailscale 24/7)"
+          >
+            <Smartphone size={13} />
+            <span className="hide-xs">Telefonda Aç</span>
+          </button>
+
+          <span className="fps-pill desktop-only" title="Canlı 3D FPS">
             <Gauge size={11} /> {fpsEstimate} FPS
           </span>
         </div>
 
-        {/* Camera Presets */}
         <div className="camera-group">
-          <Camera size={12} className="muted-icon" />
+          <Camera size={12} className="muted-icon desktop-only" />
           {visibleCameras.map((preset) => (
             <button
               key={preset.id}
@@ -211,16 +216,16 @@ export const TopBar: React.FC = () => {
               className={`cam-btn ${cutawayAxis !== 'none' ? 'active-cyan' : ''}`}
               onClick={() => setCutawayAxis(cutawayAxis === 'none' ? 'z' : 'none')}
             >
-              <Scissors size={12} /> Cutaway
+              <Scissors size={12} /> Kəsik
             </button>
           )}
-          <button className="icon-btn" onClick={resetHealthy} title="Reset Healthy Baseline (H)">
+          <button className="icon-btn" onClick={resetHealthy} title="Sağlam Zavod Rejiminə Qaytar (H)">
             <RotateCcw size={13} />
           </button>
           <button
-            className="icon-btn"
+            className="icon-btn desktop-only"
             onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
-            title={rightPanelCollapsed ? 'Show Telemetry Panel' : 'Hide Telemetry Panel'}
+            title={rightPanelCollapsed ? 'Sağ paneli göstər' : 'Sağ paneli gizlət'}
           >
             {rightPanelCollapsed ? <PanelRightOpen size={13} /> : <PanelRightClose size={13} />}
           </button>
@@ -231,8 +236,8 @@ export const TopBar: React.FC = () => {
         <div className="charging-alert-banner">
           <AlertTriangle size={14} />
           <span>
-            <strong>CRITICAL HIDDEN FAULT — CHARGING FAULT: {telemetry.batteryVoltageV.toFixed(1)}V</strong>{' '}
-            (Running spec: 13.8–14.4V • No OBD DTC set! High risk of battery depletion &amp; B2799 Immobiliser dropout)
+            <strong>ŞARJ NASAZLIĞI: {telemetry.batteryVoltageV.toFixed(1)}V (ALT Duty {telemetry.alternatorDutyPct}%, IB {telemetry.batteryCurrentIbA}A)</strong>{' '}
+            • Denso SE0 kömür (&lt;4.5mm) / OAD yoxlanmalıdır (B2799 riski!)
           </span>
         </div>
       )}

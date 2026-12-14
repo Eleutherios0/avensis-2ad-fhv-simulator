@@ -1,31 +1,37 @@
 import React, { useEffect } from 'react';
+import { Activity, AlertTriangle, Box, Sliders, X } from 'lucide-react';
 import { TopBar } from './ui/TopBar';
 import { LeftPanel } from './ui/LeftPanel';
 import { RightPanel } from './ui/RightPanel';
 import { PartInspectorCard } from './ui/PartInspectorCard';
+import { ViewportQuickDock } from './ui/ViewportQuickDock';
+import { PhoneConnectModal } from './ui/PhoneConnectModal';
 import { EngineScene } from './scene/EngineScene';
 import { MicroCutawayModal } from './scene/MicroCutawayModal';
 import { useSimulatorStore } from './store/useSimulatorStore';
 
 const BASIC_LEGEND = [
-  { label: 'Intake Air', color: '#7dd3fc' },
-  { label: 'Boost Air', color: '#f97316' },
-  { label: 'HP Diesel', color: '#4ade80' },
-  { label: 'Combustion', color: '#fde047' },
-  { label: 'EGR Gas', color: '#c084fc' },
-  { label: 'Exhaust → Tailpipe', color: '#ef4444' },
+  { label: 'Təmiz Hava', color: '#7dd3fc' },
+  { label: 'Turbo Boost', color: '#f97316' },
+  { label: 'HP3 Dizel', color: '#4ade80' },
+  { label: 'Yanma', color: '#fde047' },
+  { label: 'EGR Qazı', color: '#c084fc' },
+  { label: 'Egzoz (NSR→DPNR→DOC)', color: '#ef4444' },
 ];
 
 const ADVANCED_EXTRA_LEGEND = [
-  { label: 'Coolant', color: '#2dd4bf' },
-  { label: 'Engine Oil', color: '#facc15' },
-  { label: '12V Bus', color: '#22d3ee' },
+  { label: 'Antifriz (EGR→Turbo)', color: '#2dd4bf' },
+  { label: 'ACEA C2 Yağ', color: '#facc15' },
+  { label: 'RLO 12V Şin', color: '#22d3ee' },
 ];
 
 export const App: React.FC = () => {
   const uiMode = useSimulatorStore((s) => s.uiMode);
   const leftPanelCollapsed = useSimulatorStore((s) => s.leftPanelCollapsed);
   const rightPanelCollapsed = useSimulatorStore((s) => s.rightPanelCollapsed);
+  const mobileSheetTab = useSimulatorStore((s) => s.mobileSheetTab);
+  const setMobileSheetTab = useSimulatorStore((s) => s.setMobileSheetTab);
+  const setRightTab = useSimulatorStore((s) => s.setRightTab);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -55,8 +61,10 @@ export const App: React.FC = () => {
       } else if (e.key === 'x' || e.key === 'X') {
         s.setXrayMode(!s.xrayMode);
       } else if (e.key === 'Escape') {
-        if (s.activeMicroCutaway) s.setActiveMicroCutaway(null);
+        if (s.showPhoneModal) s.setShowPhoneModal(false);
+        else if (s.activeMicroCutaway) s.setActiveMicroCutaway(null);
         else if (s.selectedPartId) s.setSelectedPartId(null);
+        else if (s.isolatedSubsystem) s.setIsolatedSubsystem(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -79,11 +87,16 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <TopBar />
       <main className={layoutClasses}>
-        {!leftPanelCollapsed && <LeftPanel />}
+        {!leftPanelCollapsed && (
+          <div className="desktop-panel-slot">
+            <LeftPanel />
+          </div>
+        )}
         <section className="viewport-stage">
           <EngineScene />
           <PartInspectorCard />
-          <div className="flow-legend-bar">
+          <ViewportQuickDock />
+          <div className="flow-legend-bar desktop-only">
             {legendItems.map((item) => (
               <span key={item.label} className="flow-legend-item">
                 <i style={{ background: item.color }} />
@@ -91,13 +104,78 @@ export const App: React.FC = () => {
               </span>
             ))}
             <span className="flow-legend-hint">
-              Click 3D part to inspect • Space: Play/Pause • [ / ]: ±5° • M: Real Case
+              Parçaya kliklə: İnspektor &amp; &ldquo;Tək Göstər&rdquo; • Space: Saxla • X: Şəffaf
             </span>
           </div>
         </section>
-        {!rightPanelCollapsed && <RightPanel />}
+        {!rightPanelCollapsed && (
+          <div className="desktop-panel-slot">
+            <RightPanel />
+          </div>
+        )}
       </main>
+
+      {/* Mobile Touch Half-Height Drawer (keeps 3D Engine spinning live in top half of phone screen!) */}
+      {mobileSheetTab !== 'none' && (
+        <div className="mobile-sheet-drawer mobile-only">
+          <div className="mobile-sheet-handle">
+            <span>
+              {mobileSheetTab === 'controls'
+                ? 'İdarəetmə, EA60 Qutu & Parça Ayırma'
+                : mobileSheetTab === 'telemetry'
+                ? 'Canlı Data & 12 Zavod Osiloskopu'
+                : 'Nasazlıqlar (Real Case) & Bələdçi'}
+            </span>
+            <button className="icon-btn" onClick={() => setMobileSheetTab('none')}>
+              <X size={14} />
+            </button>
+          </div>
+          <div className="mobile-sheet-body">
+            {mobileSheetTab === 'controls' ? <LeftPanel /> : <RightPanel />}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Thumb Navigation Bar */}
+      <nav className="mobile-bottom-nav mobile-only">
+        <button
+          className={`mob-nav-btn ${mobileSheetTab === 'none' ? 'active' : ''}`}
+          onClick={() => setMobileSheetTab('none')}
+        >
+          <Box size={16} />
+          <span>3D Səhnə</span>
+        </button>
+        <button
+          className={`mob-nav-btn ${mobileSheetTab === 'controls' ? 'active' : ''}`}
+          onClick={() => setMobileSheetTab(mobileSheetTab === 'controls' ? 'none' : 'controls')}
+        >
+          <Sliders size={16} />
+          <span>İdarə &amp; Ayır</span>
+        </button>
+        <button
+          className={`mob-nav-btn ${mobileSheetTab === 'telemetry' ? 'active' : ''}`}
+          onClick={() => {
+            setRightTab('oscilloscope');
+            setMobileSheetTab(mobileSheetTab === 'telemetry' ? 'none' : 'telemetry');
+          }}
+        >
+          <Activity size={16} />
+          <span>Canlı Data</span>
+        </button>
+        <button
+          className={`mob-nav-btn ${mobileSheetTab === 'faults' ? 'active' : ''}`}
+          onClick={() => {
+            setRightTab('presets');
+            setMobileSheetTab(mobileSheetTab === 'faults' ? 'none' : 'faults');
+          }}
+        >
+          <AlertTriangle size={16} />
+          <span>Nasazlıqlar</span>
+        </button>
+      </nav>
+
       <MicroCutawayModal />
+      <PhoneConnectModal />
     </div>
   );
 };

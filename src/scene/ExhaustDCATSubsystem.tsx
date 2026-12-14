@@ -68,11 +68,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     const downpipe = new THREE.TubeGeometry(downpipeCurve, 22, 0.16, 10, false);
     const flexBellows = new THREE.CylinderGeometry(0.21, 0.21, 0.56, 12, 4, true);
 
-    // Tapered Cone-Ended DPNR Catalyst Canister + Honeycomb Core (oriented along -Z!)
+    // Tapered Cone-Ended NSR+DPNR Dual-Monolith Catalyst Canister + Underfloor DOC (NCF288E p.1183)
     const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 18, 0.85);
     dpnrCan.rotateX(Math.PI / 2);
     const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 14, 3, true);
     dpnrHoneycomb.rotateX(Math.PI / 2);
+    const nsrSplitRing = new THREE.TorusGeometry(0.48, 0.03, 8, 20);
+    const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 16, 0.82);
+    docCan.rotateX(Math.PI / 2);
 
     // Complete Underbody Exhaust System: DPNR -> Mid-Pipe -> Center Resonator -> Over-Axle -> Rear Muffler -> Tailpipe!
     const midPipeCurve = new THREE.CatmullRomCurve3([
@@ -181,6 +184,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       flexBellows,
       dpnrCan,
       dpnrHoneycomb,
+      nsrSplitRing,
+      docCan,
       midPipe,
       resonatorCan,
       overAxlePipe,
@@ -404,10 +409,22 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           <WireMesh geometry={geos.dpnrHoneycomb} edgeColor={b1s2HealthyRegen ? '#fde047' : '#fb923c'} fillOpacity={0.08} clippingPlanes={clippingPlanes} thresholdAngle={10} />
+          <WireMesh geometry={geos.nsrSplitRing} position={[0, 0, 0.24]} edgeColor="#38bdf8" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
           <mesh ref={dpnrCoreGlowRef} geometry={geos.dpnrHoneycomb}>
             <meshBasicMaterial color="#f97316" transparent opacity={0.18} depthWrite={false} clippingPlanes={clippingPlanes} />
           </mesh>
         </group>
+        {/* Underfloor Oxidation Catalytic Converter (DOC — NCF288E p.1183) */}
+        <WireMesh
+          geometry={geos.docCan}
+          position={POS.docCatalyst}
+          edgeColor="#fb923c"
+          fillColor="#431407"
+          fillOpacity={0.26}
+          selected={selectedPartId === 'dpnr_catalyst'}
+          xrayMode={xrayMode}
+          clippingPlanes={clippingPlanes}
+        />
       </PartGroup>
 
       {/* 7. COMPLETE UNDERBODY EXHAUST LINE: MID-PIPE -> RESONATOR -> OVER-AXLE -> REAR MUFFLER -> TAILPIPE! */}
