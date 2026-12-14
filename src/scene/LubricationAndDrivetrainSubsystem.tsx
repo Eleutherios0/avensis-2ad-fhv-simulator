@@ -14,16 +14,14 @@ interface LubricationAndDrivetrainSubsystemProps {
 }
 
 /**
- * Powertrain, Semi-Transparent EA60 Twin-Output-Shaft 6-Speed Transaxle & Ghost Front Wheels:
- * 1. Lubrication System: Oil Sump Pan, Oil Filter & Water-to-Oil Cooler, Turbo Oil Feed (Advanced Mode)
- * 2. Semi-Transparent EA60 6-Speed Gearbox (NCF288E p.1221):
- *    - Translucent bellhousing & case revealing LuK DMF + 240mm 10,800N SAC Clutch
- *    - Input Shaft (cyan), Output Shaft No.1 (amber, gears 1–4, final 3.777), Output Shaft No.2 (purple, gears 5–6–R, final 3.238)
- *    - Front Differential Ring Gear & Carrier spinning at exact engaged gear ratio
- * 3. CV Half-Shafts (Left short + Right long w/ 64 N·m intermediate block bearing) & Semi-Transparent Ghost Front Wheels (205/55 R16):
- *    - Translucent tire tread + 12 directional tread chevrons + 5-twin-spoke alloy wheel + ventilated brake disc + stationary red brake caliper
- *      so wheel rotation speed (km/h) and forward/reverse direction are crystal-clear!
- * 4. Auxiliaries (Advanced Mode): ECM + Piezo EDU, Starter, A/C Compressor, Cam-Driven Vacuum Pump
+ * Verified LHD Avensis T25 2.2 D-CAT Powertrain, Lubrication, EA60 6-Speed Transaxle & Open-Hood Landmarks:
+ * 1. Lubrication System: Oil Sump Pan + Square Front Oil Level Sensor + Cartridge Filter + Water-to-Oil Cooler
+ * 2. Front-Passenger (-X) Open-Hood Landmarks: Power Steering (PAS) Fluid Reservoir & Yellow-Ring Engine Oil Dipstick
+ * 3. Semi-Transparent EA60 6-Speed Gearbox (+X Driver Side) + Verified 24 mm Right Drain & Front Fill Plugs (mVaLlxMe2Dc)
+ * 4. CV Half-Shafts & Semi-Transparent Ghost Front Wheels (205/55 R16)
+ * 5. Split Real Electronics & Auxiliaries:
+ *    - Driver Side (+X): Engine-Room Fuse/Relay Box, Cam-Driven Vacuum Pump, Brake Booster & White Brake Fluid Reservoir, Front Bellhousing Starter
+ *    - Passenger Side (-X): Finned Aluminum Piezo EDU Driver (inner fender), Cabin ECM (glovebox), Belt-Driven A/C Compressor
  */
 export const LubricationAndDrivetrainSubsystem: React.FC<
   LubricationAndDrivetrainSubsystemProps
@@ -48,22 +46,42 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
   const rightWheelSpinRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
-    // 1. Lubrication
+    // 1. Lubrication + Front Sump Oil Level Sensor (mb_avensis_t25_fuel_filter_bay_location.jpg!)
     const oilSump = createOilSumpGeometry();
+    const oilLevelSensorBox = new THREE.BoxGeometry(0.24, 0.24, 0.14);
     const oilFilter = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 14);
     const oilCooler = new THREE.BoxGeometry(0.45, 0.24, 0.45);
     const turboOilFeedCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.oilFilterCooler[0], POS.oilFilterCooler[1] + 0.2, POS.oilFilterCooler[2]),
-      new THREE.Vector3(-1.35, 1.35, 0.65),
-      new THREE.Vector3(-0.65, 2.05, -1.2),
-      new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.25, POS.turboCenter[2]),
+      new THREE.Vector3(-1.15, 1.35, 0.55),
+      new THREE.Vector3(-0.25, 2.05, -1.15),
+      new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.24, POS.turboCenter[2]),
     ]);
     const turboOilFeed = new THREE.TubeGeometry(turboOilFeedCurve, 22, 0.032, 6, false);
 
-    // 2. EA60 Semi-Transparent Gearbox & Internal Twin Output Shafts
+    // 1B. Front-Passenger (-X) Power Steering (PAS) Reservoir & Yellow-Ring Engine Oil Dipstick
+    const pasBottle = new THREE.CylinderGeometry(0.26, 0.25, 0.46, 14);
+    const pasCap = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12);
+    const pasHoseCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pasReservoir[0], POS.pasReservoir[1] - 0.22, POS.pasReservoir[2]),
+      new THREE.Vector3(-2.65, 1.25, 1.85),
+      new THREE.Vector3(-2.35, 0.35, 1.35),
+    ]);
+    const pasHose = new THREE.TubeGeometry(pasHoseCurve, 16, 0.038, 6, false);
+
+    const dipstickCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.42, -0.55, 0.76),
+      new THREE.Vector3(-1.62, 1.15, 1.12),
+      new THREE.Vector3(POS.oilDipstickTop[0], POS.oilDipstickTop[1] - 0.12, POS.oilDipstickTop[2]),
+    ]);
+    const dipstickTube = new THREE.TubeGeometry(dipstickCurve, 18, 0.028, 6, false);
+    const dipstickRing = new THREE.TorusGeometry(0.085, 0.024, 8, 16);
+
+    // 2. EA60 Semi-Transparent Gearbox + 24mm Right Drain & Front Fill Hex Plugs (mVaLlxMe2Dc)
     const gearboxShell = createGearboxGeometry();
     const diffHousing = new THREE.CylinderGeometry(0.5, 0.5, 0.82, 16);
     const shiftTower = new THREE.CylinderGeometry(0.14, 0.18, 0.38, 10);
+    const hexPlug24mm = new THREE.CylinderGeometry(0.075, 0.075, 0.09, 6);
     const sacClutchCover = new THREE.CylinderGeometry(0.84, 0.78, 0.16, 20);
     const shaftCore = new THREE.CylinderGeometry(0.065, 0.065, 1.38, 10);
     const gearWheels = [0.16, 0.21, 0.26, 0.31, 0.28, 0.34].map(
@@ -72,7 +90,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const diffRingGear = new THREE.TorusGeometry(0.38, 0.055, 8, 22);
     const diffCarrier = new THREE.CylinderGeometry(0.24, 0.24, 0.48, 12);
 
-    // 3. CV Driveshafts & Semi-Transparent Ghost Front Wheels (205/55 R16 -> Outer R = 1.56, Width = 0.78)
+    // 3. CV Driveshafts & Semi-Transparent Ghost Front Wheels (205/55 R16)
     const leftShortShaft = new THREE.CylinderGeometry(0.07, 0.07, 1.95, 8);
     const rightLongShaft = new THREE.CylinderGeometry(0.07, 0.07, 7.95, 8);
     const cvBoot = new THREE.CylinderGeometry(0.16, 0.09, 0.28, 10);
@@ -87,7 +105,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const brakeDisc = new THREE.CylinderGeometry(0.82, 0.82, 0.09, 22);
     const brakeCaliper = new THREE.BoxGeometry(0.26, 0.44, 0.32);
 
-    // 4. Auxiliaries
+    // 4. Auxiliaries & Split Electronics (+X Fuse Box & Brake Reservoir vs -X EDU & Cabin ECM)
     const starterBody = new THREE.CylinderGeometry(0.18, 0.18, 0.72, 12);
     const starterSolenoid = new THREE.CylinderGeometry(0.1, 0.1, 0.4, 10);
     const acBody = new THREE.CylinderGeometry(0.32, 0.32, 0.56, 14);
@@ -95,22 +113,32 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const vacuumPump = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 12);
     const brakeVacCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.vacuumPump[0], POS.vacuumPump[1], POS.vacuumPump[2]),
-      new THREE.Vector3(2.35, 3.35, -1.8),
-      new THREE.Vector3(2.45, 2.85, -3.45),
+      new THREE.Vector3(2.48, 3.28, -1.65),
+      new THREE.Vector3(POS.brakeBooster[0], POS.brakeBooster[1] + 0.12, POS.brakeBooster[2] + 0.14),
     ]);
     const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 14, 0.036, 6, false);
-    const brakeBoosterDrum = new THREE.CylinderGeometry(0.55, 0.55, 0.28, 18);
-    const ecuHousing = new THREE.BoxGeometry(0.26, 0.78, 0.68);
-    const eduHousing = new THREE.BoxGeometry(0.22, 0.55, 0.52);
+    const brakeBoosterDrum = new THREE.CylinderGeometry(0.54, 0.54, 0.28, 18);
+    const brakeFluidReservoir = new THREE.BoxGeometry(0.28, 0.26, 0.38);
+    const brakeFluidCap = new THREE.CylinderGeometry(0.09, 0.09, 0.06, 12);
+    const fuseRelayBox = new THREE.BoxGeometry(0.48, 0.42, 0.88);
+    const ecuHousing = new THREE.BoxGeometry(0.26, 0.74, 0.66);
+    const eduHousing = new THREE.BoxGeometry(0.24, 0.56, 0.54);
 
     return {
       oilSump,
+      oilLevelSensorBox,
       oilFilter,
       oilCooler,
       turboOilFeed,
+      pasBottle,
+      pasCap,
+      pasHose,
+      dipstickTube,
+      dipstickRing,
       gearboxShell,
       diffHousing,
       shiftTower,
+      hexPlug24mm,
       sacClutchCover,
       shaftCore,
       gearWheels,
@@ -135,12 +163,14 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       vacuumPump,
       brakeVacLine,
       brakeBoosterDrum,
+      brakeFluidReservoir,
+      brakeFluidCap,
+      fuseRelayBox,
       ecuHousing,
       eduHousing,
     };
   }, []);
 
-  // Animate internal EA60 shafts, differential, CV axles, and ghost front wheels at 60 FPS!
   useFrame(() => {
     const { runtime } = liveSim;
     const state = useSimulatorStore.getState();
@@ -151,9 +181,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const spec = EA60_GEARS[gear] ?? EA60_GEARS[0];
     const wheelAngle = runtime.wheelAngleRad;
 
-    if (inputShaftRef.current) {
-      inputShaftRef.current.rotation.x = inputAngle;
-    }
+    if (inputShaftRef.current) inputShaftRef.current.rotation.x = inputAngle;
     if (outShaft1Ref.current) {
       const ratio1 = spec.shaft === 1 && spec.gearRatio !== 0 ? spec.gearRatio : 1.913;
       outShaft1Ref.current.rotation.x = -inputAngle / ratio1;
@@ -162,22 +190,11 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       const ratio2 = spec.shaft === 2 && spec.gearRatio !== 0 ? spec.gearRatio : 0.79;
       outShaft2Ref.current.rotation.x = -inputAngle / ratio2;
     }
-    // Looking from +X toward -X: rotating around X by +wheelAngle rolls top of wheel (+Y) toward +Z (Forward)!
-    if (diffRingRef.current) {
-      diffRingRef.current.rotation.x = wheelAngle;
-    }
-    if (leftAxleRef.current) {
-      leftAxleRef.current.rotation.x = wheelAngle;
-    }
-    if (rightAxleRef.current) {
-      rightAxleRef.current.rotation.x = wheelAngle;
-    }
-    if (leftWheelSpinRef.current) {
-      leftWheelSpinRef.current.rotation.x = wheelAngle;
-    }
-    if (rightWheelSpinRef.current) {
-      rightWheelSpinRef.current.rotation.x = wheelAngle;
-    }
+    if (diffRingRef.current) diffRingRef.current.rotation.x = wheelAngle;
+    if (leftAxleRef.current) leftAxleRef.current.rotation.x = wheelAngle;
+    if (rightAxleRef.current) rightAxleRef.current.rotation.x = wheelAngle;
+    if (leftWheelSpinRef.current) leftWheelSpinRef.current.rotation.x = wheelAngle;
+    if (rightWheelSpinRef.current) rightWheelSpinRef.current.rotation.x = wheelAngle;
   });
 
   const activeGear = telemetry.selectedGear;
@@ -186,11 +203,10 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
 
   const renderGhostWheel = (side: 'left' | 'right', spinRef: React.RefObject<THREE.Group>) => {
     const pos = side === 'left' ? POS.leftFrontWheel : POS.rightFrontWheel;
-    const inwardSign = side === 'left' ? -1 : 1; // brake disc & caliper sit on inboard side of wheel
+    const inwardSign = side === 'left' ? -1 : 1;
 
     return (
       <group position={pos}>
-        {/* Stationary Red/Amber Brake Caliper (anchors visual reference so disc/wheel rotation pops!) */}
         <WireMesh
           geometry={geos.brakeCaliper}
           position={[inwardSign * 0.22, 0.34, 0.56]}
@@ -201,9 +217,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
           clippingPlanes={clippingPlanes}
         />
 
-        {/* Rotating Wheel, Translucent Tire, 12 Tread Bars, 5-Twin-Spoke Alloy Rim & Ventilated Brake Disc */}
         <group ref={spinRef}>
-          {/* Ghost Translucent Tire Outer Band */}
           <WireMesh
             geometry={geos.tireOuter}
             rotation={[0, 0, Math.PI / 2]}
@@ -215,7 +229,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
-          {/* Translucent Sidewalls */}
           {[-0.39, 0.39].map((dx, i) => (
             <mesh key={i} geometry={geos.tireSidewall} position={[dx, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
               <meshBasicMaterial
@@ -229,7 +242,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             </mesh>
           ))}
 
-          {/* 12 Directional Tread Bars around tire circumference so rotation speed & direction are unmistakable! */}
           {Array.from({ length: 12 }).map((_, idx) => {
             const ang = (idx / 12) * Math.PI * 2;
             return (
@@ -247,7 +259,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             );
           })}
 
-          {/* Alloy Rim Barrel & Hub */}
           <WireMesh
             geometry={geos.rimBarrel}
             rotation={[0, 0, Math.PI / 2]}
@@ -266,7 +277,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             clippingPlanes={clippingPlanes}
           />
 
-          {/* 5 Twin-Spokes (Avensis T25 D-CAT Alloy Style) */}
           {Array.from({ length: 5 }).map((_, idx) => {
             const ang = (idx / 5) * Math.PI * 2;
             return (
@@ -291,7 +301,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             );
           })}
 
-          {/* Ventilated Front Brake Rotor */}
           <WireMesh
             geometry={geos.brakeDisc}
             position={[inwardSign * 0.22, 0, 0]}
@@ -308,7 +317,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
 
   return (
     <group>
-      {/* 1. LUBRICATION SYSTEM (OIL SUMP, FILTER, COOLER, TURBO OIL LINE — ADVANCED MODE) */}
+      {/* 1. LUBRICATION SYSTEM (OIL SUMP, FRONT OIL LEVEL SENSOR, CARTRIDGE FILTER, COOLER, TURBO OIL LINE) */}
       {showLubrication && (
         <PartGroup partId="lubrication_system" badgeOffset={[0, -1.65, 0]}>
           <WireMesh
@@ -319,6 +328,16 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             fillOpacity={0.22}
             selected={selectedPartId === 'lubrication_system'}
             xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          {/* Square 2-bolt Oil Level Sensor on front face of Oil Sump (mb_avensis_t25_fuel_filter_bay_location.jpg) */}
+          <WireMesh
+            geometry={geos.oilLevelSensorBox}
+            position={POS.oilLevelSensor}
+            edgeColor="#fde047"
+            fillColor="#713f12"
+            fillOpacity={0.62}
+            selected={selectedPartId === 'lubrication_system'}
             clippingPlanes={clippingPlanes}
           />
           <group position={POS.oilFilterCooler}>
@@ -342,11 +361,58 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         </PartGroup>
       )}
 
-      {/* 2. SEMI-TRANSPARENT EA60 TWIN-OUTPUT-SHAFT 6-SPEED MANUAL TRANSAXLE & LuK DMF/SAC CLUTCH */}
+      {/* 1B. NEW REAL OPEN-HOOD LANDMARK: POWER STEERING (PAS) FLUID RESERVOIR & YELLOW OIL DIPSTICK (-X PASSENGER FRONT) */}
+      {showDrivetrain && (
+        <PartGroup
+          partId="pas_reservoir_dipstick"
+          badgeOffset={[POS.pasReservoir[0], POS.pasReservoir[1] + 0.56, POS.pasReservoir[2]]}
+        >
+          <group position={POS.pasReservoir}>
+            <WireMesh
+              geometry={geos.pasBottle}
+              edgeColor="#94a3b8"
+              fillColor="#0f172a"
+              fillOpacity={0.42}
+              selected={selectedPartId === 'pas_reservoir_dipstick'}
+              xrayMode={xrayMode}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.pasCap}
+              position={[0, 0.26, 0]}
+              edgeColor="#cbd5e1"
+              fillColor="#1e293b"
+              fillOpacity={0.65}
+              selected={selectedPartId === 'pas_reservoir_dipstick'}
+              clippingPlanes={clippingPlanes}
+            />
+          </group>
+          <WireMesh geometry={geos.pasHose} edgeColor="#64748b" fillOpacity={0.3} clippingPlanes={clippingPlanes} />
+          {/* Yellow-Ring Engine Oil Dipstick right beside PAS Reservoir */}
+          <WireMesh
+            geometry={geos.dipstickTube}
+            edgeColor="#94a3b8"
+            fillColor="#334155"
+            fillOpacity={0.4}
+            selected={selectedPartId === 'pas_reservoir_dipstick'}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.dipstickRing}
+            position={POS.oilDipstickTop}
+            edgeColor="#facc15"
+            fillColor="#eab308"
+            fillOpacity={0.85}
+            selected={selectedPartId === 'pas_reservoir_dipstick'}
+            clippingPlanes={clippingPlanes}
+          />
+        </PartGroup>
+      )}
+
+      {/* 2. SEMI-TRANSPARENT EA60 TWIN-OUTPUT-SHAFT 6-SPEED MANUAL TRANSAXLE + 24mm RIGHT DRAIN & FRONT FILL PLUGS */}
       {showDrivetrain && (
         <PartGroup partId="gearbox_transaxle" badgeOffset={[POS.gearbox[0], 1.25, 0]}>
           <group position={[2.25, 0, 0]}>
-            {/* Ultra-clear Glass-Wireframe Gearbox Housing so internal shafts & gears are clearly visible! */}
             <WireMesh
               geometry={geos.gearboxShell}
               edgeColor="#7dd3fc"
@@ -374,8 +440,26 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
               fillOpacity={0.28}
               clippingPlanes={clippingPlanes}
             />
+            {/* Verified EA60 6MT 24mm Hex Oil Plugs: Drain Plug on Right/Lower Wall + Fill Plug on Front (+Z) Face! */}
+            <WireMesh
+              geometry={geos.hexPlug24mm}
+              position={[1.55, -0.62, -0.25]}
+              rotation={[0, 0, Math.PI / 2]}
+              edgeColor="#facc15"
+              fillColor="#a16207"
+              fillOpacity={0.85}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.hexPlug24mm}
+              position={[1.18, -0.05, 0.72]}
+              rotation={[Math.PI / 2, 0, 0]}
+              edgeColor="#4ade80"
+              fillColor="#15803d"
+              fillOpacity={0.85}
+              clippingPlanes={clippingPlanes}
+            />
 
-            {/* LuK 240mm Self-Adjusting SAC Clutch Cover (10,800 N) */}
             <WireMesh
               geometry={geos.sacClutchCover}
               position={[0.14, 0, 0]}
@@ -386,7 +470,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
               clippingPlanes={clippingPlanes}
             />
 
-            {/* INTERNAL SHAFT 0: Input Shaft (coaxial with crankshaft Y=0, Z=0) */}
+            {/* INTERNAL SHAFT 0: Input Shaft */}
             <group ref={inputShaftRef} position={[0.98, 0, 0]}>
               <WireMesh
                 geometry={geos.shaftCore}
@@ -485,7 +569,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             </group>
           </group>
 
-          {/* Compact Live EA60 Gear & Speed Pill */}
           {!activeMicroCutaway && (
             <Html
               position={[3.25, 1.38, -0.15]}
@@ -516,7 +599,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       {/* 3. CV DRIVESHAFTS & SEMI-TRANSPARENT GHOST FRONT WHEELS (205/55 R16) */}
       {showDrivetrain && showGhostWheels && (
         <PartGroup partId="front_wheels_axles" badgeOffset={[POS.leftFrontWheel[0], 1.3, POS.leftFrontWheel[2]]}>
-          {/* Left (Driver) Short CV Half-Shaft */}
           <group ref={leftAxleRef} position={[4.28, -0.55, -0.55]}>
             <WireMesh
               geometry={geos.leftShortShaft}
@@ -531,7 +613,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             <WireMesh geometry={geos.cvBoot} position={[0.82, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
           </group>
 
-          {/* Right (Passenger) Long Intermediate Shaft + 64 N·m Block Support Bearing + CV Half-Shaft */}
           <WireMesh
             geometry={geos.carrierBearingBracket}
             position={[0.55, -0.55, -0.55]}
@@ -554,48 +635,81 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             <WireMesh geometry={geos.cvBoot} position={[-3.75, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
           </group>
 
-          {/* Left & Right Semi-Transparent Ghost Front Wheels */}
           {renderGhostWheel('left', leftWheelSpinRef)}
           {renderGhostWheel('right', rightWheelSpinRef)}
         </PartGroup>
       )}
 
-      {/* 4. ECU, PIEZO EDU, STARTER, A/C COMPRESSOR, VACUUM PUMP & BRAKE BOOSTER (ADVANCED MODE) */}
+      {/* 4. REAL SPLIT ELECTRONICS & AUXILIARIES (+X FUSE BOX & BRAKE RESERVOIR, -X PIEZO EDU & CABIN ECM, STARTER, A/C, VAC PUMP) */}
       {showDrivetrain && uiMode === 'advanced' && (
-        <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.ecuBox[0], POS.ecuBox[1] + 0.65, POS.ecuBox[2]]}>
-          <group position={POS.ecuBox}>
-            <WireMesh
-              geometry={geos.ecuHousing}
-              edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'}
-              fillColor="#0f172a"
-              fillOpacity={0.38}
-              faultLevel={chargingFaultActive ? 0.55 : 0}
-              selected={selectedPartId === 'ecu_edu_auxiliaries'}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh
-              geometry={geos.eduHousing}
-              position={[0.38, -0.1, 0]}
-              edgeColor="#4ade80"
-              fillColor="#064e3b"
-              fillOpacity={0.38}
-              clippingPlanes={clippingPlanes}
-            />
-          </group>
+        <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.eduModule[0], POS.eduModule[1] + 0.65, POS.eduModule[2]]}>
+          {/* Driver-Side (+X) Engine-Room Fuse & Relay Box right beside Airbox & Battery (mb_avensis_t25_top_bay_piezo_rail.jpg) */}
+          <WireMesh
+            geometry={geos.fuseRelayBox}
+            position={POS.fuseRelayBox}
+            edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'}
+            fillColor="#0f172a"
+            fillOpacity={0.42}
+            faultLevel={chargingFaultActive ? 0.5 : 0}
+            selected={selectedPartId === 'ecu_edu_auxiliaries'}
+            clippingPlanes={clippingPlanes}
+          />
 
+          {/* Passenger-Side (-X) Finned Aluminum Piezo EDU High-Voltage Driver on Inner Fender */}
+          <WireMesh
+            geometry={geos.eduHousing}
+            position={POS.eduModule}
+            edgeColor="#4ade80"
+            fillColor="#064e3b"
+            fillOpacity={0.42}
+            selected={selectedPartId === 'ecu_edu_auxiliaries'}
+            clippingPlanes={clippingPlanes}
+          />
+
+          {/* Passenger Cabin (-X, -Z) Engine ECM behind Glovebox */}
+          <WireMesh
+            geometry={geos.ecuHousing}
+            position={POS.ecuBox}
+            edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'}
+            fillColor="#0f172a"
+            fillOpacity={0.38}
+            faultLevel={chargingFaultActive ? 0.55 : 0}
+            selected={selectedPartId === 'ecu_edu_auxiliaries'}
+            clippingPlanes={clippingPlanes}
+          />
+
+          {/* Front Bellhousing Starter Motor (+X, +Z behind Coolant Tank per Bildeler.no EGtDR7JFO2Y) */}
           <group position={POS.starterMotor}>
             <WireMesh geometry={geos.starterBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.starterSolenoid} position={[0.05, 0.24, 0.08]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
           </group>
 
+          {/* Passenger-Side (-X) Belt-Driven A/C Compressor below Alternator */}
           <group position={POS.acCompressor}>
             <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.acPulley} position={[-0.34, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillOpacity={0.4} clippingPlanes={clippingPlanes} />
           </group>
 
-          <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.35} clippingPlanes={clippingPlanes} />
+          {/* Driver-Side (+X) Exhaust-Cam Vacuum Pump -> Brake Booster & White Translucent Brake Fluid Reservoir */}
+          <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.brakeVacLine} edgeColor="#c084fc" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeBoosterDrum} position={[2.45, 2.85, -3.55]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} rotation={[Math.PI / 2, 0, 0]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+          <WireMesh
+            geometry={geos.brakeFluidReservoir}
+            position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.36, POS.brakeBooster[2] + 0.32]}
+            edgeColor="#e2e8f0"
+            fillColor="#f8fafc"
+            fillOpacity={0.28}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.brakeFluidCap}
+            position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.52, POS.brakeBooster[2] + 0.32]}
+            edgeColor="#1e293b"
+            fillColor="#0f172a"
+            fillOpacity={0.8}
+            clippingPlanes={clippingPlanes}
+          />
         </PartGroup>
       )}
     </group>

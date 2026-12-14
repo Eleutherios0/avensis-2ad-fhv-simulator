@@ -33,10 +33,10 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 1: Outermost Air Induction
   {
     id: 'airbox_filter',
-    name: 'Air Cleaner Box & Filter Element',
+    name: 'Air Cleaner Box & Filter Element (Driver Side +X)',
     subsystem: 'intake_turbo',
     teardownOrder: 1,
-    explodeVector: [-2.4, 1.4, 1.8],
+    explodeVector: [2.4, 1.4, 1.8],
     functionSummary:
       'Draws ambient atmospheric air into the 2AD-FHV induction tract and traps dust before the hot-wire MAF sensor and VNT compressor.',
     faultSymptoms: ['Restricted filter lowers high-RPM MAF', 'Unsealed housing contaminates MAF filament'],
@@ -45,10 +45,10 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   },
   {
     id: 'maf_sensor',
-    name: 'Hot-Wire MAF Sensor',
+    name: 'Hot-Wire MAF Sensor (Driver Side +X Airbox Outlet)',
     subsystem: 'intake_turbo',
     teardownOrder: 1,
-    explodeVector: [-1.8, 1.8, 1.2],
+    explodeVector: [1.9, 1.8, 1.0],
     functionSummary:
       'Measures fresh intake air mass (g/s). The ECU uses MAF drop when opening the EGR valve to verify EGR flow (P0400 monitor).',
     faultSymptoms: [
@@ -61,14 +61,30 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     realCaseStatus: 'warning',
     realCaseNote: 'Recorded 0.60–0.65 g/s at 0 RPM (slight oil/soot film) and 47.75 g/s at 2,774 RPM.',
   },
+  {
+    id: 'pcv_turbo_duct',
+    name: 'Corrugated Airbox-to-Turbo Duct, Rubber Sleeve & PCV Breather Hose',
+    subsystem: 'intake_turbo',
+    teardownOrder: 2,
+    explodeVector: [2.0, 1.9, -1.1],
+    functionSummary:
+      'Routes metered post-MAF air from the driver-side (+X) airbox backward into the VNT compressor inlet via a soft rubber sleeve gasket, while drawing crankcase blow-by vapor from the rear-right valve cover PCV breather hose.',
+    faultSymptoms: [
+      'PCV rubber breather hose hardens like brittle plastic and cracks open (spraying oil mist & leaking post-MAF air)',
+      'Torn soft rubber coupler sleeve inside turbo compressor mouth leaks unmeasured air AFTER the MAF sensor',
+    ],
+    relatedSensors: ['MAF (g/s)', 'Fuel Trim / EGR Flow Monitor (P0400)'],
+    repairGuidance:
+      'Squeeze-check both the short rear-right PCV hose and the corrugated turbo duct: if rock-hard or oil-soaked at the turbo clamp, install a new OEM hose & inner rubber coupler (never install brittle used rubber).',
+  },
 
   // Order 2: Electrical & Charging Circuit
   {
     id: 'battery_bus',
-    name: '12V Battery, B31 Hall-IC Sensor (IB/THB) & 140A ALT Bus',
+    name: '12V Battery (Driver Corner +X), B31 Hall-IC Sensor (IB/THB) & 140A Bus',
     subsystem: 'mechanical',
     teardownOrder: 2,
-    explodeVector: [-3.2, 1.3, 2.6],
+    explodeVector: [3.2, 1.3, 2.6],
     functionSummary:
       'Supplies cranking current (>9.6V min) and houses the + terminal B31 Hall-IC Battery Current (IB B32-116: -100..+100A) & Temp (THB B32-115: 1.5–2.5 kΩ @20–30°C) sensor used by ECM RLO Smart Charging.',
     faultSymptoms: [
@@ -212,19 +228,19 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   },
   {
     id: 'diesel_throttle',
-    name: 'Diesel Throttle Shutter (Intake Shutter Valve)',
+    name: 'Diesel Throttle Shutter & Dual Plugs (Front-Left -X Inlet)',
     subsystem: 'intake_turbo',
     teardownOrder: 4,
-    explodeVector: [-1.4, 1.4, 2.2],
+    explodeVector: [-1.8, 1.4, 2.2],
     functionSummary:
-      'Motorized butterfly plate that closes softly at shutdown (anti-shudder), throttles intake air to create vacuum for EGR draw, and assists DPNR regen heating.',
+      'Motorized butterfly plate on the front-passenger (-X) intake manifold inlet with TWO electrical connectors (side actuator plug + hidden bottom position plug!). Softens shutdown, throttles air for EGR draw, and aids DPNR regen.',
     faultSymptoms: [
+      'Unplugged hidden BOTTOM connector throws P0488 (misleadingly labeled EGR!), kills turbo & caps engine at 2,000 RPM!',
       'Slams closed to 68–89% at idle during P0400 clogged EGR, pulling MAP down to 94–95 kPa vacuum',
-      'Heavy oily carbon ring around butterfly edge',
     ],
-    relatedSensors: ['Actual Throttle Position (%)', 'MAP (kPa)', 'Target EGR Position (%)'],
+    relatedSensors: ['Actual Throttle Position (%)', 'MAP (kPa)', 'P0488 / P0400'],
     repairGuidance:
-      'Clean carbon deposits from throttle body bore while removing intake manifold. Shutter closing to 89% is an ECU symptom of choked EGR flow, not a bad throttle motor.',
+      'Never force butterfly open by hand (loses calibration), and ALWAYS verify the hidden underneath electrical plug clicks in from below when reassembling!',
     realCaseStatus: 'warning',
     realCaseNote: 'Actuated to 68→89% closed at 1,000 RPM idle (pulling 94–95 kPa vacuum) trying to force EGR flow.',
     microCutaway: 'egr_throttle_choke',
@@ -245,7 +261,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Exhaust Fuel Addition FB', 'EGT B1S1/B1S2 (214.8 kΩ @20°C)', 'Planar A/F'],
     repairGuidance:
-      'Verify resistance 7.1–7.9 Ω and FB < 1.4. Pro mechanic trick: ream the curved 25–30 cm exhaust port passage using a bicycle brake cable chucked in a drill, and install with a new copper washer.',
+      'Verify resistance 7.1–7.9 Ω and FB < 1.4. Mounted blindly behind #4 exhaust port with a U-clip (not bolts!): CRITICAL — the spray passage curves TOWARD THE TURBO (rightward when facing hood), so bend cleaning wire/cable accordingly and dab grease to hold the seal washer.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Exhaust Fuel Addition FB = 1.26 (< 1.4 Toyota TSB OK threshold).',
   },
@@ -271,10 +287,10 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 6: EGR System & Intake Manifold
   {
     id: 'egr_valve',
-    name: 'Dual-Valve Linear-Solenoid EGR (B54) & Lift Sensor',
+    name: 'Dual-Valve Linear-Solenoid EGR (B54, Front-Left -X Manifold)',
     subsystem: 'exhaust_dcat',
     teardownOrder: 6,
-    explodeVector: [1.9, 2.2, 0.8],
+    explodeVector: [-1.9, 2.1, 1.8],
     functionSummary:
       'OEM 25620-26090/0R012 twin-poppet pressure-balanced linear solenoid (coil 6.5–7.5 Ω, sensor 3.5–6.5 kΩ, Close Learn 3.5–4.5V, 24 N·m). Healthy warm idle open EGR drops fresh MAF to 2.8–5.2 g/s (RM01N3E TIM_05)!',
     faultSymptoms: [
@@ -290,10 +306,10 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   },
   {
     id: 'egr_cooler',
-    name: '5-Layer Water-Cooled EGR Cooler & Vacuum Bypass VSV',
+    name: '5-Layer Water-Cooled EGR Cooler & Vacuum Bypass VSV (Rear-Left Block)',
     subsystem: 'exhaust_dcat',
     teardownOrder: 6,
-    explodeVector: [2.4, 1.6, -1.5],
+    explodeVector: [-2.1, 1.5, -1.7],
     functionSummary:
       'NCF288E 5-layer stainless heat exchanger with vacuum-actuated bypass valve (ECBV VSV 28.3–31.1 Ω) for cold/light-load warm gas bypass. Its coolant outlet directly feeds the water-cooled VNT turbocharger!',
     faultSymptoms: [
@@ -321,7 +337,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['MAF (g/s)', 'MAP (kPa)'],
     repairGuidance:
-      'Mechanically remove manifold and scrape/soak clean (never spray in-situ chemical foam on heavy buildup — loosened chunks can damage valves/DPNR).',
+      'Mechanically remove & scrape ~1L soot buildup. Tip: the front-left PAS reservoir blocks removal unless you move the PAS tank aside or unscrew the upper-left intake manifold stud completely; bleed fuel primer after reassembly.',
     realCaseStatus: 'fault',
     realCaseNote: 'Soot restriction (>3 mm estimated); 2,774 RPM MAF was 47.75 g/s vs 49–60 g/s spec.',
     microCutaway: 'egr_throttle_choke',
@@ -362,27 +378,28 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 8: Denso High-Pressure Fuel System
   {
     id: 'fuel_filter',
-    name: 'Fuel Filter & Primer Assembly (Vacuum Side)',
+    name: 'Fuel Filter, Hand Primer & Water Sedimenter (Driver-Rear +X)',
     subsystem: 'fuel',
     teardownOrder: 8,
-    explodeVector: [-2.4, 2.0, 2.2],
+    explodeVector: [2.5, 2.0, -1.8],
     functionSummary:
-      'Removes water and micron particulates on the suction side before the Denso HP3 high-pressure pump.',
+      'Tucked in the driver-rear (+X, -Z) firewall corner beside the turbo duct and brake reservoir; features 4 top hose ports, a hand primer diaphragm, and a bottom water-level sedimenter sensor plug.',
     faultSymptoms: [
-      'Cracked O-ring or primer diaphragm draws air bubbles into fuel line',
-      'Causes hard cold starts, erratic rail pressure drops, and stalling',
+      'Air leak between filter and HP3 pump causes morning no-start (return loop recirculates air bubbles back into filter!)',
+      'Over-torqued spin-on bowl or unseated bottom sedimenter O-ring leaks vacuum',
     ],
-    relatedSensors: ['Actual Rail Pressure (MPa)'],
-    repairGuidance: 'Install temporary clear fuel line before HP3 inlet to check for air bubbles; replace filter & seals.',
+    relatedSensors: ['Actual Rail Pressure (MPa)', 'Fuel Filter Water Sedimenter Switch'],
+    repairGuidance:
+      'Fit a clear test hose from filter outlet to HP3 to spot morning air bubbles (Auto Challenge test); tighten filter bowl strictly by hand with oiled O-ring and reconnect bottom sedimenter plug.',
   },
   {
     id: 'hp_pump_scv',
-    name: 'Denso HP3 Supply Pump & Suction Control Valve (SCV)',
+    name: 'Denso HP3 Supply Pump & SCV (Intake-Cam Driven, Cyl #4 +X End)',
     subsystem: 'fuel',
     teardownOrder: 8,
-    explodeVector: [-1.8, 0.9, 1.8],
+    explodeVector: [2.3, 1.5, 0.9],
     functionSummary:
-      'Cam/gear-driven radial-piston pump generating up to 180–200 MPa rail pressure. The electronic SCV meters inlet fuel volume to hold exact target rail pressure.',
+      'Driven directly off the driver-side (+X, Cylinder #4) end of the intake camshaft right beside the airbox & battery! Generates 28–180 MPa rail pressure plus <=1.0 MPa feed for the nearby #4-port 5th exhaust injector.',
     faultSymptoms: [
       'Sticking SCV produces cold-start idle RPM hunting and ±15–25 MPa rail oscillations',
       'SCV current fluctuates wildly outside 1300–1650 mA',
@@ -422,10 +439,26 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Injection Feedback #1–#4 (±3.0 mm³/st)', 'EDU INJF (B32-51)', 'IDLO (B32-62)'],
     repairGuidance:
-      'Test body insulation at 100–250V (>300 MΩ). Renew copper washers every 60,000 km (clamp 25 N·m, pipes 27 N·m) and register 30-char QR codes (P1601). NEVER unplug while running & NEVER use a slide hammer on Piezo bodies!',
+      'Factory Denso copper washers are strictly 3.0 mm (3.5 mm repair washers ONLY if seat was milled deep!); pull stuck washers easily by threading a long M8 bolt into the center hole, coat body to O-ring with ceramic paste (Liqui Moly 3418), and tighten lines with a flare-nut socket.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Load trims -0.2, -0.2, +0.4, -0.4 mm³/st (spec ±3.0); No Memory Error.',
     microCutaway: 'piezo_injector',
+  },
+  {
+    id: 'glow_plugs_busbar',
+    name: '4× Denso Ceramic Glow Plugs & Single Metal Power Busbar',
+    subsystem: 'mechanical',
+    teardownOrder: 5,
+    explodeVector: [0.0, 2.1, 1.5],
+    functionSummary:
+      'Angled into the front (+Z) face of the cylinder head above the intake manifold and tied together on ONE common metal power busbar (шина) fed by a single heavy wire (pre-heats cold cylinders and cycles periodically while driving below 0°C).',
+    faultSymptoms: [
+      'CRITICAL TRAP: Even with 3 out of 4 glow plugs burned open, the Avensis 2AD-FHV ECM sets ZERO OBD fault codes!',
+      'Starts fine all summer, then suddenly cranks 4 times to start at -10°C frost',
+    ],
+    relatedSensors: ['Glow Plug Relay Voltage (11–13V active)', 'Coolant Temp (°C)'],
+    repairGuidance:
+      'Unbolt the common busbar to test each plug individually with a 12V bulb from Battery (+). Always loosen AND tighten with a torque wrench (15–20 N·m) and apply light copper spray ONLY to lower body threads (never top terminal stub!).',
   },
 
   // Order 9: Valvetrain, Timing Chain & Cylinder Head
@@ -591,7 +624,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Thick 75W-90 oil causes stiff cold 1st/2nd shifts (requires strictly 2.3 L monograde SAE 75W API GL-4!)',
     ],
     relatedSensors: ['Vehicle Speed SPD (A12-14)', 'Neutral Position Switch'],
-    repairGuidance: 'Fill exclusively with 2.3 L Toyota Gear Oil LV SAE 75W GL-4 and use a star pre-tensioner tool when fitting the 10,800 N SAC clutch cover (19 N·m).',
+    repairGuidance: 'Fill exclusively with 2.2–2.3 L Toyota Gear Oil LV SAE 75W GL-4. TRAP: unlike 5-speed boxes, EA60 6-speed 24 mm drain plug is on the RIGHT side of the case and 24 mm fill plug is on the FRONT face!',
   },
   {
     id: 'front_wheels_axles',
@@ -622,6 +655,22 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Battery Voltage (V)', 'Immobiliser Bus (B2799)'],
     repairGuidance: 'Protect ECU & Piezo EDU from voltage sag by keeping charging voltage strictly 13.8–14.4 V.',
+  },
+  {
+    id: 'pas_reservoir_dipstick',
+    name: 'Power Steering (PAS) Fluid Reservoir & Yellow Engine Oil Dipstick (-X)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [-2.3, 1.5, 2.3],
+    functionSummary:
+      'Mounted at the front-passenger (-X, +Z) corner right behind the coolant expansion tank and beside Cylinder #1, paired with the yellow-ring engine oil dipstick tube rising from the front oil sump.',
+    faultSymptoms: [
+      'Physically blocks intake manifold removal unless PAS reservoir is unbolted or upper-left manifold stud is extracted',
+      'Rising oil level above FULL mark on dipstick warns of diesel dilution from aborted P2002 DPNR regenerations!',
+    ],
+    relatedSensors: ['Oil Sump Level Sensor (Front Sump Face)'],
+    repairGuidance:
+      'Check yellow dipstick regularly for rising oil level / diesel smell whenever P2002 occurs, and unclip PAS reservoir aside before pulling the intake manifold.',
   },
 ];
 

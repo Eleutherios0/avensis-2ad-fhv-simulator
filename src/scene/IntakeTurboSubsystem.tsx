@@ -28,37 +28,60 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
   const throttleButterflyRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
-    // Front cold-air intake snorkel scoop -> Airbox -> Pleated Filter Element
+    // 1. Driver-Side (+X) Front Cold-Air Intake Snorkel -> Airbox -> Pleated Filter Element
     const snorkelCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.intakeSnorkel[0] + 0.55, POS.intakeSnorkel[1], POS.intakeSnorkel[2] + 0.35),
-      new THREE.Vector3(POS.intakeSnorkel[0], POS.intakeSnorkel[1], POS.intakeSnorkel[2] - 0.15),
-      new THREE.Vector3(POS.airbox[0], POS.airbox[1] + 0.08, POS.airbox[2] + 0.45),
+      new THREE.Vector3(POS.intakeSnorkel[0] - 0.35, POS.intakeSnorkel[1], POS.intakeSnorkel[2] + 0.32),
+      new THREE.Vector3(POS.intakeSnorkel[0], POS.intakeSnorkel[1] - 0.04, POS.intakeSnorkel[2] - 0.35),
+      new THREE.Vector3(POS.airbox[0] + 0.12, POS.airbox[1] + 0.06, POS.airbox[2] + 0.48),
     ]);
-    const snorkelTube = new THREE.TubeGeometry(snorkelCurve, 16, 0.14, 8, false);
+    const snorkelTube = new THREE.TubeGeometry(snorkelCurve, 18, 0.14, 8, false);
     const airbox = createAirboxGeometry();
     const filterElement = new THREE.BoxGeometry(0.76, 0.16, 0.72);
     const mafBody = new THREE.CylinderGeometry(0.21, 0.21, 0.46, 14);
     const mafConnector = new THREE.BoxGeometry(0.18, 0.22, 0.18);
 
-    // Intake duct: Airbox -> MAF -> VNT Compressor inlet
-    const preTurboCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.airbox[0] + 0.48, POS.airbox[1] + 0.08, POS.airbox[2] - 0.25),
+    // Short Airbox outlet neck into MAF sensor (+X side)
+    const airboxToMafCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.airbox[0] - 0.36, POS.airbox[1] + 0.1, POS.airbox[2] - 0.35),
       new THREE.Vector3(POS.mafSensor[0], POS.mafSensor[1], POS.mafSensor[2]),
-      new THREE.Vector3(-1.55, 2.35, -1.45),
-      new THREE.Vector3(POS.turboCenter[0] - 0.55, POS.turboCenter[1], POS.turboCenter[2]),
     ]);
-    const preTurboPipe = new THREE.TubeGeometry(preTurboCurve, 28, 0.15, 10, false);
+    const airboxToMafPipe = new THREE.TubeGeometry(airboxToMafCurve, 10, 0.16, 10, false);
 
-    // Sculpted snail-shell VNT Compressor housing & impeller
+    // 2. Corrugated Airbox-to-Turbo Duct (D0I-a1nDVKE) + Soft Rubber Sleeve Seal + PCV Crankcase Breather Hose (vwCZ5cuhlKo)
+    const preTurboCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.mafSensor[0], POS.mafSensor[1], POS.mafSensor[2]),
+      new THREE.Vector3(2.22, 2.52, -0.88),
+      new THREE.Vector3(1.62, 2.34, -1.58),
+      new THREE.Vector3(POS.turboCenter[0] + 0.56, POS.turboCenter[1], POS.turboCenter[2]),
+    ]);
+    const preTurboPipe = new THREE.TubeGeometry(preTurboCurve, 28, 0.155, 10, false);
+    const corrugationRing = new THREE.TorusGeometry(0.17, 0.024, 6, 16);
+    const corrugationFrames = [0.18, 0.3, 0.42, 0.54, 0.66, 0.78].map((u) => {
+      const pt = preTurboCurve.getPointAt(u);
+      const tan = preTurboCurve.getTangentAt(u);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+      const e = new THREE.Euler().setFromQuaternion(q);
+      return { pos: [pt.x, pt.y, pt.z] as [number, number, number], rot: [e.x, e.y, e.z] as [number, number, number] };
+    });
+    const turboRubberSleeve = new THREE.CylinderGeometry(0.185, 0.185, 0.24, 14);
+    const pcvCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.pcvBreatherPort[0], POS.pcvBreatherPort[1], POS.pcvBreatherPort[2]),
+      new THREE.Vector3(2.02, 3.12, -0.74),
+      new THREE.Vector3(2.08, 2.55, -0.98),
+    ]);
+    const pcvBreatherHose = new THREE.TubeGeometry(pcvCurve, 14, 0.052, 8, false);
+    const hoseClamp = new THREE.TorusGeometry(0.062, 0.014, 6, 12);
+
+    // 3. Sculpted snail-shell VNT Compressor housing (+X side of turbo facing airbox!) & impeller
     const compVolute = createTurboVoluteGeometry(0.36, 0.15);
     const compWheel = new THREE.CylinderGeometry(0.08, 0.24, 0.22, 12);
 
-    // Hot charge pipe: Compressor -> Front-Mount Intercooler
+    // 4. Hot charge pipe: Compressor (+X) -> Down & Forward along Driver (+X) lower side -> Intercooler (+X end-tank)
     const hotChargeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.turboCenter[0] - 0.38, POS.turboCenter[1] - 0.34, POS.turboCenter[2] + 0.18),
-      new THREE.Vector3(-0.85, 0.42, -0.55),
-      new THREE.Vector3(-1.55, 0.25, 1.85),
-      new THREE.Vector3(POS.intercooler[0] - 1.38, POS.intercooler[1], POS.intercooler[2]),
+      new THREE.Vector3(POS.turboCenter[0] + 0.42, POS.turboCenter[1] - 0.34, POS.turboCenter[2] + 0.16),
+      new THREE.Vector3(1.52, 0.58, -0.65),
+      new THREE.Vector3(1.72, 0.28, 1.85),
+      new THREE.Vector3(POS.intercooler[0] + 1.38, POS.intercooler[1], POS.intercooler[2]),
     ]);
     const hotChargePipe = new THREE.TubeGeometry(hotChargeCurve, 30, 0.135, 10, false);
 
@@ -67,23 +90,23 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
     const icFinBar = new THREE.BoxGeometry(2.58, 0.03, 0.26);
     const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 12);
 
-    // Cold charge pipe: Intercooler -> Diesel Throttle Shutter -> Intake Manifold
+    // 5. Cold charge pipe: Intercooler (-X passenger end-tank) -> Up front-left (-X) -> Diesel Throttle -> Intake Manifold (-X inlet!)
     const coldChargeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.intercooler[0] + 1.38, POS.intercooler[1], POS.intercooler[2]),
-      new THREE.Vector3(1.55, 0.52, 3.1),
-      new THREE.Vector3(0.55, 1.62, 2.55),
-      new THREE.Vector3(POS.dieselThrottle[0] - 0.08, POS.dieselThrottle[1] - 0.32, POS.dieselThrottle[2] + 0.38),
+      new THREE.Vector3(POS.intercooler[0] - 1.38, POS.intercooler[1], POS.intercooler[2]),
+      new THREE.Vector3(-1.72, 0.62, 3.12),
+      new THREE.Vector3(-1.74, 1.72, 2.48),
       new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1], POS.dieselThrottle[2]),
-      new THREE.Vector3(-1.25, POS.intakeManifold[1], POS.intakeManifold[2] + 0.18),
+      new THREE.Vector3(-1.38, POS.intakeManifold[1], POS.intakeManifold[2] + 0.16),
     ]);
     const coldChargePipe = new THREE.TubeGeometry(coldChargeCurve, 32, 0.135, 10, false);
 
-    // Diesel Throttle Shutter housing + actuator motor + animated butterfly plate
+    // Diesel Throttle Shutter housing + actuator motor + TWO electrical plugs (side + hidden bottom P0488 plug!)
     const throttleHousing = new THREE.CylinderGeometry(0.24, 0.24, 0.44, 14);
     const throttleActuator = new THREE.CylinderGeometry(0.14, 0.14, 0.3, 12);
+    const throttlePlug = new THREE.BoxGeometry(0.13, 0.11, 0.16);
     const butterflyPlate = new THREE.CylinderGeometry(0.2, 0.2, 0.035, 14);
 
-    // Sculpted Tubular Intake Plenum + 4 curved intake runners + carbon soot crust
+    // 6. Sculpted Tubular Intake Plenum + 4 curved intake runners + carbon soot crust
     const plenum = new THREE.CylinderGeometry(0.25, 0.21, 3.55, 14);
     const runnerCurves = CYLINDER_X.map(
       (cx) =>
@@ -102,7 +125,13 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       filterElement,
       mafBody,
       mafConnector,
+      airboxToMafPipe,
       preTurboPipe,
+      corrugationRing,
+      corrugationFrames,
+      turboRubberSleeve,
+      pcvBreatherHose,
+      hoseClamp,
       compVolute,
       compWheel,
       hotChargePipe,
@@ -112,6 +141,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       coldChargePipe,
       throttleHousing,
       throttleActuator,
+      throttlePlug,
       butterflyPlate,
       plenum,
       runners,
@@ -145,7 +175,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
 
   return (
     <group>
-      {/* 1. COLD-AIR SNORKEL, SCULPTED AIRBOX & PLEATED FILTER */}
+      {/* 1. DRIVER-SIDE (+X) COLD-AIR SNORKEL, SCULPTED AIRBOX & PLEATED FILTER */}
       <PartGroup partId="airbox_filter" badgeOffset={[POS.airbox[0], POS.airbox[1] + 0.68, POS.airbox[2]]}>
         <WireMesh geometry={geos.snorkelTube} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.2} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh
@@ -159,12 +189,12 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           clippingPlanes={clippingPlanes}
         />
         <WireMesh geometry={geos.filterElement} position={[POS.airbox[0], POS.airbox[1] + 0.04, POS.airbox[2]]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.preTurboPipe} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.14} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
+        <WireMesh geometry={geos.airboxToMafPipe} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.16} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 2. HOT-WIRE MAF SENSOR */}
+      {/* 2. HOT-WIRE MAF SENSOR (+X AIRBOX OUTLET) */}
       <PartGroup partId="maf_sensor" badgeOffset={[POS.mafSensor[0], POS.mafSensor[1] + 0.55, POS.mafSensor[2]]}>
-        <group position={POS.mafSensor} rotation={[0, 0.7, Math.PI / 2]}>
+        <group position={POS.mafSensor} rotation={[0, -0.65, Math.PI / 2]}>
           <WireMesh
             geometry={geos.mafBody}
             edgeColor={sootHeavy ? '#fbbf24' : '#38bdf8'}
@@ -178,14 +208,64 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         </group>
       </PartGroup>
 
-      {/* 3. VNT TURBO COMPRESSOR VOLUTE */}
+      {/* 2B. NEW REAL BAY PART: CORRUGATED AIRBOX-TO-TURBO DUCT, RUBBER SLEEVE SEAL & PCV CRANKCASE BREATHER HOSE */}
+      <PartGroup partId="pcv_turbo_duct" badgeOffset={[2.08, 3.18, -0.85]}>
+        <WireMesh
+          geometry={geos.preTurboPipe}
+          edgeColor="#38bdf8"
+          fillColor="#0f172a"
+          fillOpacity={0.22}
+          selected={selectedPartId === 'pcv_turbo_duct'}
+          xrayMode={xrayMode}
+          clippingPlanes={clippingPlanes}
+          thresholdAngle={28}
+        />
+        {geos.corrugationFrames.map((f, idx) => (
+          <WireMesh
+            key={idx}
+            geometry={geos.corrugationRing}
+            position={f.pos}
+            rotation={f.rot}
+            edgeColor="#7dd3fc"
+            fillColor="#0c4a6e"
+            fillOpacity={0.32}
+            selected={selectedPartId === 'pcv_turbo_duct'}
+            clippingPlanes={clippingPlanes}
+          />
+        ))}
+        {/* Soft inner rubber coupler gasket ("проставка" from D0I-a1nDVKE) at turbo compressor mouth */}
+        <WireMesh
+          geometry={geos.turboRubberSleeve}
+          position={POS.turboDuctSeal}
+          rotation={[0, 0, Math.PI / 2]}
+          edgeColor="#fb923c"
+          fillColor="#7c2d12"
+          fillOpacity={0.48}
+          selected={selectedPartId === 'pcv_turbo_duct'}
+          clippingPlanes={clippingPlanes}
+        />
+        {/* Short rear-right PCV Crankcase Breather Hose ("сапун" from vwCZ5cuhlKo) */}
+        <WireMesh
+          geometry={geos.pcvBreatherHose}
+          edgeColor="#facc15"
+          fillColor="#422006"
+          fillOpacity={0.42}
+          selected={selectedPartId === 'pcv_turbo_duct'}
+          xrayMode={xrayMode}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh geometry={geos.hoseClamp} position={POS.pcvBreatherPort} rotation={[0, Math.PI / 4, 0]} edgeColor="#fde047" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.hoseClamp} position={[2.08, 2.55, -0.98]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 3. VNT TURBO COMPRESSOR VOLUTE (+X SIDE FACING AIRBOX DUCT!) */}
       <PartGroup
         partId="vnt_turbo"
-        badgeOffset={[POS.turboCenter[0] - 0.55, POS.turboCenter[1] + 0.68, POS.turboCenter[2]]}
+        badgeOffset={[POS.turboCenter[0] + 0.45, POS.turboCenter[1] + 0.72, POS.turboCenter[2]]}
         showBadgeWhenRealCase
         overrideFaultActive={vntFault > 0}
       >
-        <group position={[POS.turboCenter[0] - 0.42, POS.turboCenter[1], POS.turboCenter[2]]}>
+        <group position={[POS.turboCenter[0] + 0.42, POS.turboCenter[1], POS.turboCenter[2]]}>
           <WireMesh
             geometry={geos.compVolute}
             edgeColor="#f59e0b"
@@ -198,12 +278,12 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           <group ref={compressorWheelRef}>
-            <WireMesh geometry={geos.compWheel} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.compWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
           </group>
         </group>
       </PartGroup>
 
-      {/* 4. FINNED FRONT-MOUNT INTERCOOLER & CHARGE PIPES */}
+      {/* 4. FINNED FRONT-MOUNT INTERCOOLER & CHARGE PIPES (+X HOT INLET -> -X COLD OUTLET) */}
       <PartGroup
         partId="intercooler"
         badgeOffset={[POS.intercooler[0], POS.intercooler[1] + 0.62, POS.intercooler[2]]}
@@ -215,11 +295,11 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         {[-0.2, -0.06, 0.08, 0.22].map((dy) => (
           <WireMesh key={dy} geometry={geos.icFinBar} position={[POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]]} edgeColor="#fdba74" fillOpacity={0.16} clippingPlanes={clippingPlanes} />
         ))}
-        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.16} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
         {!activeMicroCutaway && faults.boostLeakRatio > 0.25 && (
-          <Html position={[0.65, 1.45, 2.55]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <Html position={[-1.55, 1.55, 2.55]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div style={{ background: 'rgba(154, 52, 18, 0.92)', border: '1px solid #fb923c', color: '#ffedd5', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
               💨 BOOST LEAK {Math.round(faults.boostLeakRatio * 100)}%
             </div>
@@ -227,11 +307,15 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         )}
       </PartGroup>
 
-      {/* 5. DIESEL THROTTLE SHUTTER */}
+      {/* 5. DIESEL THROTTLE SHUTTER (-X FRONT-LEFT INLET + SIDE PLUG + HIDDEN BOTTOM P0488 PLUG!) */}
       <PartGroup partId="diesel_throttle" badgeOffset={[POS.dieselThrottle[0], POS.dieselThrottle[1] + 0.56, POS.dieselThrottle[2]]}>
         <group position={POS.dieselThrottle}>
           <WireMesh geometry={geos.throttleHousing} rotation={[Math.PI / 2, 0, 0]} edgeColor={isThrottleChoking ? '#f59e0b' : '#38bdf8'} fillColor={isThrottleChoking ? '#78350f' : '#0f172a'} fillOpacity={0.28} faultLevel={isThrottleChoking ? 0.65 : 0} selected={selectedPartId === 'diesel_throttle'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.throttleActuator} position={[0.26, 0.14, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.throttleActuator} position={[-0.26, 0.12, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+          {/* Plug #1: Visible Side Actuator Plug */}
+          <WireMesh geometry={geos.throttlePlug} position={[-0.36, 0.16, 0.08]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+          {/* Plug #2: Hidden Underneath Position Sensor Plug (causes P0488 & 2000 RPM limp if forgotten!) */}
+          <WireMesh geometry={geos.throttlePlug} position={[0.04, -0.28, -0.04]} edgeColor="#facc15" fillColor="#713f12" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
           <group ref={throttleButterflyRef}>
             <WireMesh geometry={geos.butterflyPlate} edgeColor={isThrottleChoking ? '#ff2e4c' : '#fde047'} fillColor={isThrottleChoking ? '#ef4444' : '#fbbf24'} fillOpacity={0.72} clippingPlanes={clippingPlanes} />
           </group>

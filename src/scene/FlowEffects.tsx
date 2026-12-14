@@ -19,16 +19,15 @@ const DUMMY = new THREE.Object3D();
 const COLOR_TMP = new THREE.Color();
 
 /**
- * High-performance InstancedMesh particle streams reading mutable `liveSim`
- * directly at 60 FPS with ZERO React re-renders:
- * - Light Blue: Atmospheric intake air (Snorkel -> Airbox -> MAF -> Compressor)
- * - Orange/Amber: Pressurized boost air (Compressor -> Intercooler -> Throttle -> Manifold + Boost Leak Plume)
- * - Bright Green: High-pressure diesel fuel (Tank/Filter -> HP3 -> Rail + Air Bubbles)
- * - Purple: EGR gas (Exhaust -> EGR Cooler -> Valve -> Intake, choked when clogged)
- * - Dark Red -> Gray: Exhaust all the way from Manifold -> VNT -> DPNR -> Resonator -> Muffler -> Tailpipe Exit!
- * - Teal/Rose: Pressurized Coolant Flow (Radiator -> Water Pump -> Block -> Thermostat -> Radiator) in Advanced Mode
- * - Gold: Pressurized Engine Oil Flow (Sump -> Filter -> Turbo & Head) in Advanced Mode
- * - Cyan/Red: 12V Charging Bus (Alternator -> Battery -> ECU)
+ * High-performance InstancedMesh particle streams aligned 100% with verified LHD Avensis T25 2.2 D-CAT routing:
+ * - Light Blue: Driver-side (+X) Snorkel -> Airbox -> MAF -> Corrugated Duct -> +X Turbo Compressor
+ * - Orange/Amber: +X Compressor -> +X Intercooler -> -X Intercooler -> -X Diesel Throttle -> Intake Manifold
+ * - Bright Green: +X Fuel Filter -> Intake-Cam HP3+SCV -> +X end of Common Rail -> Cylinders 4..1
+ * - Purple: Rear-Left Exhaust -> Rear-Left EGR Cooler -> -X Stainless Pipe -> Front-Left EGR Valve -> Intake Manifold
+ * - Dark Red -> Gray: Exhaust Manifold -> -X VNT Turbine -> NSR+DPNR -> DOC -> Resonator -> Muffler -> Tailpipe!
+ * - Teal/Rose: Radiator Bottom -> -X Thermostat & Water Pump -> Block -> Front-Left Head Outlet -> Radiator Top
+ * - Gold: Oil Sump -> -X Oil Filter/Cooler -> VNT Turbo Bearing
+ * - Cyan/Red: -X Alternator -> Front Apron Harness -> +X Battery/B31 -> +X Fuse/Relay Box
  */
 export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
   const intakeRef = useRef<THREE.InstancedMesh>(null);
@@ -44,11 +43,12 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
   const streams = useMemo(() => {
     const intake: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(POS.intakeSnorkel[0] + 0.5, POS.intakeSnorkel[1], POS.intakeSnorkel[2] + 0.3),
+        new THREE.Vector3(POS.intakeSnorkel[0] - 0.35, POS.intakeSnorkel[1], POS.intakeSnorkel[2] + 0.3),
         new THREE.Vector3(POS.airbox[0], POS.airbox[1] + 0.08, POS.airbox[2]),
         new THREE.Vector3(POS.mafSensor[0], POS.mafSensor[1], POS.mafSensor[2]),
-        new THREE.Vector3(-1.55, 2.35, -1.45),
-        new THREE.Vector3(POS.turboCenter[0] - 0.52, POS.turboCenter[1], POS.turboCenter[2]),
+        new THREE.Vector3(2.22, 2.52, -0.88),
+        new THREE.Vector3(1.62, 2.34, -1.58),
+        new THREE.Vector3(POS.turboCenter[0] + 0.52, POS.turboCenter[1], POS.turboCenter[2]),
       ]),
       count: 28,
       baseSize: 0.052,
@@ -56,16 +56,16 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
 
     const boost: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(POS.turboCenter[0] - 0.38, POS.turboCenter[1] - 0.34, POS.turboCenter[2] + 0.18),
-        new THREE.Vector3(-0.85, 0.42, -0.55),
-        new THREE.Vector3(-1.55, 0.25, 1.85),
-        new THREE.Vector3(POS.intercooler[0] - 1.35, POS.intercooler[1], POS.intercooler[2]),
+        new THREE.Vector3(POS.turboCenter[0] + 0.42, POS.turboCenter[1] - 0.34, POS.turboCenter[2] + 0.16),
+        new THREE.Vector3(1.52, 0.58, -0.65),
+        new THREE.Vector3(1.72, 0.28, 1.85),
         new THREE.Vector3(POS.intercooler[0] + 1.35, POS.intercooler[1], POS.intercooler[2]),
-        new THREE.Vector3(1.55, 0.52, 3.1),
-        new THREE.Vector3(0.55, 1.62, 2.55),
+        new THREE.Vector3(POS.intercooler[0] - 1.35, POS.intercooler[1], POS.intercooler[2]),
+        new THREE.Vector3(-1.72, 0.62, 3.12),
+        new THREE.Vector3(-1.74, 1.72, 2.48),
         new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1], POS.dieselThrottle[2]),
-        new THREE.Vector3(POS.intakeManifold[0] - 0.8, POS.intakeManifold[1], POS.intakeManifold[2]),
-        new THREE.Vector3(POS.intakeManifold[0] + 0.9, POS.intakeManifold[1], POS.intakeManifold[2]),
+        new THREE.Vector3(POS.intakeManifold[0] - 1.2, POS.intakeManifold[1], POS.intakeManifold[2]),
+        new THREE.Vector3(POS.intakeManifold[0] + 1.2, POS.intakeManifold[1], POS.intakeManifold[2]),
       ]),
       count: 46,
       baseSize: 0.055,
@@ -73,9 +73,9 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
 
     const leak: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.65, 1.42, 2.55),
-        new THREE.Vector3(1.05, 1.85, 3.15),
-        new THREE.Vector3(1.55, 2.35, 3.85),
+        new THREE.Vector3(-1.72, 1.55, 2.55),
+        new THREE.Vector3(-2.15, 1.95, 3.05),
+        new THREE.Vector3(-2.55, 2.45, 3.65),
       ]),
       count: 20,
       baseSize: 0.068,
@@ -83,35 +83,38 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
 
     const fuel: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
+        new THREE.Vector3(POS.fuelFilter[0], POS.fuelFilter[1] + 0.32, POS.fuelFilter[2]),
+        new THREE.Vector3(2.42, 3.05, -0.62),
         new THREE.Vector3(POS.hpPumpScv[0], POS.hpPumpScv[1], POS.hpPumpScv[2]),
-        new THREE.Vector3(-1.55, 3.25, 1.05),
-        new THREE.Vector3(-1.55, RAIL_Y, RAIL_Z),
+        new THREE.Vector3(1.88, 3.68, 0.72),
+        new THREE.Vector3(1.55, RAIL_Y, RAIL_Z),
         new THREE.Vector3(0.0, RAIL_Y, RAIL_Z),
-        new THREE.Vector3(1.44, RAIL_Y, RAIL_Z),
+        new THREE.Vector3(-1.44, RAIL_Y, RAIL_Z),
       ]),
-      count: 26,
+      count: 30,
       baseSize: 0.044,
     };
 
     const egr: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(1.44, POS.exhaustManifold[1], POS.exhaustManifold[2]),
-        new THREE.Vector3(POS.egrCooler[0], POS.egrCooler[1], POS.egrCooler[2] - 0.4),
-        new THREE.Vector3(POS.egrCooler[0], POS.egrCooler[1], POS.egrCooler[2] + 0.65),
+        new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
+        new THREE.Vector3(POS.egrCooler[0] + 0.4, POS.egrCooler[1], POS.egrCooler[2]),
+        new THREE.Vector3(POS.egrCooler[0] - 0.55, POS.egrCooler[1], POS.egrCooler[2]),
+        new THREE.Vector3(-2.12, 2.58, -0.55),
+        new THREE.Vector3(-2.12, 2.92, 0.85),
         new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
-        new THREE.Vector3(1.1, POS.intakeManifold[1], POS.intakeManifold[2]),
-        new THREE.Vector3(0.0, POS.intakeManifold[1], POS.intakeManifold[2]),
+        new THREE.Vector3(-1.05, POS.intakeManifold[1], POS.intakeManifold[2]),
+        new THREE.Vector3(0.2, POS.intakeManifold[1], POS.intakeManifold[2]),
       ]),
-      count: 26,
+      count: 28,
       baseSize: 0.052,
     };
 
-    // Complete Exhaust Flow: Manifold -> VNT Turbine -> DPNR -> Mid-Pipe -> Resonator -> Over-Axle -> Rear Muffler -> Tailpipe Exit Plume!
     const exhaust: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.2, 2.35, -1.62),
-        new THREE.Vector3(POS.turboCenter[0] + 0.4, POS.turboCenter[1], POS.turboCenter[2]),
-        new THREE.Vector3(0.45, 1.1, -2.35),
+        new THREE.Vector3(0.16, 2.28, -1.62),
+        new THREE.Vector3(POS.turboCenter[0] - 0.38, POS.turboCenter[1], POS.turboCenter[2]),
+        new THREE.Vector3(0.36, 1.12, -2.42),
         new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] + 0.8),
         new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] - 0.8),
         new THREE.Vector3(POS.dpnrCenter[0], -0.15, -5.6),
@@ -125,18 +128,17 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       baseSize: 0.062,
     };
 
-    // Cooling loop (Advanced Mode): Radiator Bottom (Cool Cyan) -> Water Pump -> Block -> Thermostat -> Radiator Top (Warm Rose)
     const coolant: StreamDef = {
       curve: new THREE.CatmullRomCurve3(
         [
-          new THREE.Vector3(-1.8, 0.82, POS.radiator[2] - 0.1),
-          new THREE.Vector3(-2.35, 0.55, 2.65),
-          new THREE.Vector3(POS.waterPump[0], POS.waterPump[1], POS.waterPump[2]),
-          new THREE.Vector3(0, 1.65, 0.6),
+          new THREE.Vector3(1.65, 0.78, POS.radiator[2] - 0.12),
+          new THREE.Vector3(-0.65, 0.62, 3.25),
           new THREE.Vector3(POS.thermostat[0], POS.thermostat[1], POS.thermostat[2]),
-          new THREE.Vector3(2.25, 2.35, 2.45),
-          new THREE.Vector3(1.8, 2.15, POS.radiator[2] - 0.1),
-          new THREE.Vector3(0, 1.45, POS.radiator[2] - 0.1),
+          new THREE.Vector3(POS.waterPump[0], POS.waterPump[1], POS.waterPump[2]),
+          new THREE.Vector3(0, 1.65, 0.3),
+          new THREE.Vector3(-1.58, 2.45, 0.88),
+          new THREE.Vector3(-1.62, 2.15, POS.radiator[2] - 0.12),
+          new THREE.Vector3(0.2, 1.45, POS.radiator[2] - 0.12),
         ],
         true
       ),
@@ -144,29 +146,28 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       baseSize: 0.048,
     };
 
-    // Lubrication Oil Loop (Advanced Mode)
     const oil: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, -1.1, 0),
         new THREE.Vector3(POS.oilFilterCooler[0], POS.oilFilterCooler[1], POS.oilFilterCooler[2]),
-        new THREE.Vector3(-1.35, 1.35, 0.65),
-        new THREE.Vector3(-0.65, 2.05, -1.2),
-        new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.25, POS.turboCenter[2]),
+        new THREE.Vector3(-1.15, 1.35, 0.55),
+        new THREE.Vector3(-0.25, 2.05, -1.15),
+        new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.24, POS.turboCenter[2]),
       ]),
       count: 20,
       baseSize: 0.04,
     };
 
-    // 12V Charging Bus
     const elec: StreamDef = {
       curve: new THREE.CatmullRomCurve3([
-        new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.15, POS.alternator[2]),
-        new THREE.Vector3(-3.05, 1.55, 1.92),
-        new THREE.Vector3(POS.battery[0] + 0.3, POS.battery[1] + 0.38, POS.battery[2]),
-        new THREE.Vector3(-2.3, 3.15, 1.55),
-        new THREE.Vector3(-0.8, 3.65, 1.0),
+        new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.18, POS.alternator[2]),
+        new THREE.Vector3(-2.15, 1.35, 3.25),
+        new THREE.Vector3(0.0, 1.32, 3.45),
+        new THREE.Vector3(2.45, 1.55, 3.15),
+        new THREE.Vector3(POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]),
+        new THREE.Vector3(POS.fuseRelayBox[0], POS.fuseRelayBox[1] + 0.22, POS.fuseRelayBox[2]),
       ]),
-      count: 20,
+      count: 24,
       baseSize: 0.045,
     };
 
@@ -286,9 +287,9 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       running && visibleSubsystems.exhaust_dcat && (egrFlowRatio > 0.04 || egrBackpressure),
       egrBackpressure ? 0.32 : 0.85,
       egrBackpressure ? 0.42 : Math.max(0.25, egrFlowRatio),
-      (u) => (egrBackpressure && u > 0.58 ? COLOR_TMP.set('#6b21a8') : COLOR_TMP.set('#c084fc')),
+      (u) => (egrBackpressure && u > 0.68 ? COLOR_TMP.set('#6b21a8') : COLOR_TMP.set('#c084fc')),
       0.028,
-      (u) => (egrBackpressure && u > 0.58 ? 0.38 : 1.0)
+      (u) => (egrBackpressure && u > 0.68 ? 0.38 : 1.0)
     );
 
     const exhaustSlowdown = Math.max(0.32, 1 - faults.dpnrClogRatio * 0.65);
@@ -301,7 +302,7 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       1.15 * exhaustSlowdown,
       0.92,
       (u) => {
-        if (u > 0.88) return COLOR_TMP.set(smoky ? '#334155' : '#94a3b8'); // Exiting tailpipe plume!
+        if (u > 0.88) return COLOR_TMP.set(smoky ? '#334155' : '#94a3b8');
         if (regenHot && u > 0.25 && u < 0.6) return COLOR_TMP.set('#fbbf24');
         if (u > 0.5) return COLOR_TMP.set('#94a3b8');
         return COLOR_TMP.set('#ef4444');
@@ -310,18 +311,16 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       (u) => (u > 0.9 ? 1.0 + (u - 0.9) * 14 : 1.0)
     );
 
-    // Coolant Flow (Advanced Mode)
     updateStream(
       coolantRef.current,
       streams.coolant,
       running && visibleSubsystems.cooling,
       0.75,
       0.9,
-      (u) => (u > 0.45 && u < 0.85 ? COLOR_TMP.set('#fb7185') : COLOR_TMP.set('#22d3ee')),
+      (u) => (u > 0.52 && u < 0.9 ? COLOR_TMP.set('#fb7185') : COLOR_TMP.set('#22d3ee')),
       0.025
     );
 
-    // Oil Flow (Advanced Mode)
     updateStream(
       oilRef.current,
       streams.oil,
@@ -332,7 +331,6 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.02
     );
 
-    // 12V Charging Bus
     const showElec =
       !hideBecauseTeardown &&
       visibleSubsystems.mechanical &&

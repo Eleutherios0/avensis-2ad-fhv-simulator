@@ -84,8 +84,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 8);
     const valveHead = new THREE.CylinderGeometry(0.13, 0.11, 0.045, 10);
     const valveSpring = new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10, 3, true);
-    const glowPlugBody = new THREE.CylinderGeometry(0.036, 0.032, 0.62, 8);
+
+    // 4x Ceramic Glow Plugs + M4 Top Terminal Nuts + Common Metal Power Busbar ("силовая шина" from c3ky4c_q1HA)
+    const glowPlugBody = new THREE.CylinderGeometry(0.038, 0.032, 0.68, 8);
     const glowPlugTip = new THREE.CylinderGeometry(0.024, 0.018, 0.18, 8);
+    const glowNut = new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6);
+    const glowBusbar = new THREE.BoxGeometry(3.08, 0.065, 0.028);
+    const glowFeedCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(CYLINDER_X[3] + 0.24, DECK_Y + 0.56, 0.42),
+      new THREE.Vector3(2.45, 2.95, 0.68),
+      new THREE.Vector3(POS.fuseRelayBox[0] - 0.22, POS.fuseRelayBox[1] + 0.18, POS.fuseRelayBox[2]),
+    ]);
+    const glowFeedWire = new THREE.TubeGeometry(glowFeedCurve, 14, 0.024, 6, false);
+
     const rodBigEnd = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 12);
     const sprocketBig = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16);
     const sprocketSmall = new THREE.CylinderGeometry(0.2, 0.2, 0.1, 14);
@@ -103,31 +114,36 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const timingChain = new THREE.TubeGeometry(timingChainCurve, 36, 0.042, 6, true);
     const combustionDisk = new THREE.CylinderGeometry(BORE_RADIUS * 0.88, BORE_RADIUS * 0.88, 0.28, 16);
 
-    // Finned Alternator housing & pulley + Battery
+    // Finned Alternator (-X passenger belt side) & 12V Battery + B31 IB/THB Sensor (+X driver corner!)
     const altBody = new THREE.CylinderGeometry(0.42, 0.42, 0.62, 16);
     const altEndCap = new THREE.CylinderGeometry(0.34, 0.42, 0.14, 16);
     const altPulley = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 14);
     const batteryBox = new THREE.BoxGeometry(0.95, 0.72, 0.64);
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
+
+    // 140A Charging Bus Harness routed realistically along front radiator apron from -X Alternator to +X Battery & Fuse Box!
     const busCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.15, POS.alternator[2]),
-      new THREE.Vector3(-3.05, 1.55, 1.92),
-      new THREE.Vector3(POS.battery[0] + 0.3, POS.battery[1] + 0.38, POS.battery[2]),
-      new THREE.Vector3(-2.3, 3.15, 1.55),
-      new THREE.Vector3(-0.8, 3.65, 1.0),
+      new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.18, POS.alternator[2]),
+      new THREE.Vector3(-2.15, 1.35, 3.25),
+      new THREE.Vector3(0.0, 1.32, 3.45),
+      new THREE.Vector3(2.45, 1.55, 3.15),
+      new THREE.Vector3(POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]),
+      new THREE.Vector3(POS.fuseRelayBox[0], POS.fuseRelayBox[1] + 0.22, POS.fuseRelayBox[2]),
     ]);
-    const busCable = new THREE.TubeGeometry(busCurve, 30, 0.042, 6, false);
+    const busCable = new THREE.TubeGeometry(busCurve, 34, 0.042, 6, false);
+
     const beltCurve = new THREE.CatmullRomCurve3(
       [
         new THREE.Vector3(-2.22, 0.22, 0.0),
         new THREE.Vector3(-2.22, POS.alternator[1] + 0.18, POS.alternator[2]),
         new THREE.Vector3(-2.22, POS.alternator[1] - 0.18, POS.alternator[2]),
+        new THREE.Vector3(-2.22, -0.45, 1.42),
         new THREE.Vector3(-2.22, -0.22, 0.0),
       ],
       true
     );
-    const driveBelt = new THREE.TubeGeometry(beltCurve, 28, 0.032, 6, true);
+    const driveBelt = new THREE.TubeGeometry(beltCurve, 30, 0.032, 6, true);
 
     return {
       blockOuter,
@@ -151,6 +167,9 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       valveSpring,
       glowPlugBody,
       glowPlugTip,
+      glowNut,
+      glowBusbar,
+      glowFeedWire,
       rodBigEnd,
       sprocketBig,
       sprocketSmall,
@@ -167,7 +186,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     };
   }, []);
 
-  // Reads directly from mutable liveSim at 60 FPS — ZERO React re-renders!
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     const { runtime, telemetry } = liveSim;
@@ -465,7 +483,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         </group>
       </PartGroup>
 
-      {/* 3. SCULPTED 16V DOHC CYLINDER HEAD & TWIN-CAM VALVE COVER */}
+      {/* 3. SCULPTED 16V DOHC CYLINDER HEAD & TWIN-CAM VALVE COVER (Oil Filler Cap on Front-Left -X!) */}
       <PartGroup partId="cylinder_head" badgeOffset={[0, 3.4, 0]} showBadgeWhenRealCase>
         <WireMesh
           geometry={geos.headBox}
@@ -490,20 +508,34 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         />
         <WireMesh
           geometry={geos.oilCap}
-          position={[-1.3, HEAD_TOP_Y + 0.62, 0.34]}
+          position={[-0.95, HEAD_TOP_Y + 0.56, 0.34]}
           edgeColor="#facc15"
           fillColor="#422006"
-          fillOpacity={0.45}
+          fillOpacity={0.55}
           clippingPlanes={clippingPlanes}
         />
-        {/* 4x Denso Ceramic Glow Plugs (glow orange-gold into combustion chamber during Cold Start!) */}
+      </PartGroup>
+
+      {/* 3B. NEW REAL BAY PART: 4x CERAMIC GLOW PLUGS & SINGLE COMMON METAL POWER BUSBAR ("СИЛОВАЯ ШИНА" c3ky4c_q1HA) */}
+      <PartGroup partId="glow_plugs_busbar" badgeOffset={[0.18, DECK_Y + 0.95, 0.52]}>
         {CYLINDER_X.map((cx, i) => (
-          <group key={i} position={[cx + 0.18, DECK_Y + 0.24, 0.26]} rotation={[-0.42, 0, 0]}>
+          <group key={i} position={[cx + 0.18, DECK_Y + 0.26, 0.32]} rotation={[-0.38, 0, 0]}>
             <WireMesh
               geometry={geos.glowPlugBody}
-              edgeColor="#94a3b8"
+              edgeColor="#cbd5e1"
               fillColor="#1e293b"
-              fillOpacity={0.42}
+              fillOpacity={0.48}
+              selected={selectedPartId === 'glow_plugs_busbar'}
+              xrayMode={xrayMode}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.glowNut}
+              position={[0, 0.34, 0]}
+              edgeColor="#fde047"
+              fillColor="#713f12"
+              fillOpacity={0.75}
+              selected={selectedPartId === 'glow_plugs_busbar'}
               clippingPlanes={clippingPlanes}
             />
             <mesh
@@ -511,7 +543,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
                 glowTipRefs.current[i] = el;
               }}
               geometry={geos.glowPlugTip}
-              position={[0, -0.36, 0]}
+              position={[0, -0.38, 0]}
             >
               <meshBasicMaterial
                 color="#64748b"
@@ -522,6 +554,24 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             </mesh>
           </group>
         ))}
+        {/* Single Flat Copper/Steel Power Busbar linking all 4 Glow Plug Terminals */}
+        <WireMesh
+          geometry={geos.glowBusbar}
+          position={[0.18, DECK_Y + 0.56, 0.44]}
+          edgeColor="#f59e0b"
+          fillColor="#92400e"
+          fillOpacity={0.72}
+          selected={selectedPartId === 'glow_plugs_busbar'}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh
+          geometry={geos.glowFeedWire}
+          edgeColor="#fbbf24"
+          fillColor="#78350f"
+          fillOpacity={0.45}
+          selected={selectedPartId === 'glow_plugs_busbar'}
+          clippingPlanes={clippingPlanes}
+        />
       </PartGroup>
 
       {/* 4. TWIN CAMSHAFTS & 16 VALVES */}
@@ -538,7 +588,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           {CYLINDER_X.map((cx, i) => {
-            // Exact 1-3-4-2 cam lobe phase so lobe nose presses straight down (-Y) at peak intake lift (462°)
             const lobePhase = Math.PI - (((462 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
             return (
               <group key={i}>
@@ -561,7 +610,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           {CYLINDER_X.map((cx, i) => {
-            // Exact 1-3-4-2 cam lobe phase so lobe nose presses straight down (-Y) at peak exhaust lift (261°)
             const lobePhase = Math.PI - (((261 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
             return (
               <group key={i}>
@@ -574,7 +622,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
 
         {CYLINDER_X.map((cx, i) => (
           <group key={i}>
-            {/* Static Valve Springs seated on head deck */}
             {[-0.16, 0.16].map((dx) => (
               <group key={`sp-${dx}`}>
                 <WireMesh geometry={geos.valveSpring} position={[cx + dx, DECK_Y + 0.42, INTAKE_CAM_Z * 0.72]} edgeColor="#38bdf8" fillOpacity={0.12} clippingPlanes={clippingPlanes} thresholdAngle={12} />
@@ -611,7 +658,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         ))}
       </PartGroup>
 
-      {/* 5. TIMING CHAIN LOOP & SPROCKETS */}
+      {/* 5. TIMING CHAIN LOOP & SPROCKETS (-X PASSENGER SIDE) */}
       <PartGroup partId="timing_chain" badgeOffset={[POS.timingChainX, 3.8, 0]}>
         <WireMesh
           geometry={geos.timingChain}
@@ -627,7 +674,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 6. ALTERNATOR & 12V BATTERY BUS (Always shown in Advanced OR when 12.1V fault active!) */}
+      {/* 6. ALTERNATOR (-X PASSENGER BELT SIDE) & 12V BATTERY + B31 (+X DRIVER CORNER!) */}
       {showChargingParts && (
         <>
           <PartGroup
@@ -686,17 +733,17 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               xrayMode={xrayMode}
               clippingPlanes={clippingPlanes}
             />
-            <WireMesh geometry={geos.battPost} position={[POS.battery[0] + 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#ef4444" fillColor="#ef4444" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.battPost} position={[POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#ef4444" fillColor="#ef4444" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
             {/* B31 Hall-IC Battery Current (IB) & Temperature (THB) Sensor + 140A ALT Fuse Block */}
             <WireMesh
               geometry={geos.b31CurrentSensor}
-              position={[POS.battery[0] + 0.28, POS.battery[1] + 0.52, POS.battery[2] + 0.1]}
+              position={[POS.battery[0] - 0.28, POS.battery[1] + 0.52, POS.battery[2] + 0.1]}
               edgeColor="#fde047"
               fillColor="#713f12"
               fillOpacity={0.62}
               clippingPlanes={clippingPlanes}
             />
-            <WireMesh geometry={geos.battPost} position={[POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.battPost} position={[POS.battery[0] + 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
             <mesh ref={busPulseRef} geometry={geos.busCable}>
               <meshBasicMaterial color="#22d3ee" transparent opacity={0.82} clippingPlanes={clippingPlanes} />
             </mesh>
