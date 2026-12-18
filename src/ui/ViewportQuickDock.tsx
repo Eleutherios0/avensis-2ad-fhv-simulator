@@ -1,5 +1,5 @@
 import React from 'react';
-import { Car, Disc, Eye, Focus, Layers, Tag, X } from 'lucide-react';
+import { AlertTriangle, Car, Disc, Eye, Focus, Layers, Power, Tag, X } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { GearSelection } from '../engine/types';
 import { PARTS_BY_ID } from '../data/partsManifest';
@@ -28,6 +28,8 @@ export const ViewportQuickDock: React.FC = () => {
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
 
   const setControl = useSimulatorStore((s) => s.setControl);
+  const startEngine = useSimulatorStore((s) => s.startEngine);
+  const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
   const setPartSpreadFactor = useSimulatorStore((s) => s.setPartSpreadFactor);
   const setTeardownProgress = useSimulatorStore((s) => s.setTeardownProgress);
   const setXrayMode = useSimulatorStore((s) => s.setXrayMode);
@@ -47,6 +49,50 @@ export const ViewportQuickDock: React.FC = () => {
 
   return (
     <div className="quick-dock-wrap">
+      {/* Unmistakable Red Stall / Ignition Banner right over the 3D Viewport! */}
+      {telemetry.stalled && (
+        <div
+          className="isolation-active-pill"
+          style={{
+            background: 'rgba(127, 29, 29, 0.94)',
+            borderColor: '#ef4444',
+            color: '#fee2e2',
+          }}
+        >
+          <AlertTriangle size={14} color="#fca5a5" />
+          <span>
+            <strong>MÜHƏRRİK SÖNDÜ (STALL)!</strong> {telemetry.stallReason}
+          </span>
+          <button
+            className="iso-clear-btn"
+            style={{ background: '#16a34a', color: '#fff', borderColor: '#4ade80' }}
+            onClick={() => {
+              setControl('selectedGear', 0);
+              setControl('throttle', 0);
+              startEngine();
+            }}
+          >
+            <Power size={11} /> Neytrala At &amp; İşə Sal
+          </button>
+        </div>
+      )}
+
+      {telemetry.crankingActive && (
+        <div
+          className="isolation-active-pill"
+          style={{
+            background: 'rgba(120, 53, 15, 0.92)',
+            borderColor: '#f59e0b',
+            color: '#fef3c7',
+          }}
+        >
+          <Power size={13} color="#fbbf24" />
+          <span>
+            <strong>STARTER FIRLADIR...</strong> {telemetry.rpm} RPM • Rail: {telemetry.actualRailPressureMpa} MPa • Batareya: {telemetry.batteryVoltageV}V
+          </span>
+        </div>
+      )}
+
       {hasIsolation && (
         <div className="isolation-active-pill">
           <Focus size={12} />
@@ -64,6 +110,28 @@ export const ViewportQuickDock: React.FC = () => {
       )}
 
       <div className="quick-dock-bar">
+        {/* 0. Quick Engine Start / Stop Toggle */}
+        <div className="dock-group">
+          <button
+            className={`dock-toggle ${telemetry.ignitionState === 'running' ? 'on' : ''}`}
+            style={{
+              borderColor: telemetry.stalled ? '#ef4444' : telemetry.ignitionState === 'running' ? '#22c55e' : '#f59e0b',
+              color: telemetry.stalled ? '#fca5a5' : telemetry.ignitionState === 'running' ? '#86efac' : '#fde68a',
+            }}
+            onClick={() => (telemetry.ignitionState === 'running' ? turnIgnitionOff() : startEngine())}
+            title="Mühərriki İşə Sal (START) və ya Söndür (OFF)"
+          >
+            <Power size={12} />
+            <span>
+              {telemetry.crankingActive
+                ? 'Start...'
+                : telemetry.ignitionState === 'running'
+                ? 'Söndür'
+                : 'İşə Sal'}
+            </span>
+          </button>
+        </div>
+
         {/* 1. EA60 6-Speed Gear Shifter + Live Road Speed + Ghost Wheels Toggle */}
         <div className="dock-group">
           <span className="dock-lbl">EA60 Qutu:</span>

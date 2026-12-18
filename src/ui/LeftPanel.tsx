@@ -65,6 +65,9 @@ export const LeftPanel: React.FC = () => {
   const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
 
   const setControl = useSimulatorStore((s) => s.setControl);
+  const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
+  const turnIgnitionOn = useSimulatorStore((s) => s.turnIgnitionOn);
+  const startEngine = useSimulatorStore((s) => s.startEngine);
   const applyPreset = useSimulatorStore((s) => s.applyPreset);
   const applyRealCaseSnapshot = useSimulatorStore((s) => s.applyRealCaseSnapshot);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
@@ -151,33 +154,145 @@ export const LeftPanel: React.FC = () => {
         )}
       </div>
 
-      {/* Engine & EA60 Gearbox / Wheel Controls */}
+      {/* Engine, Ignition Key & EA60 Gearbox / Pedal Controls */}
       <div className="panel-section">
         <div className="section-header">
           <Wrench size={13} />
-          <span>Mühərrik &amp; EA60 Sürətlər Qutusu</span>
-          <span className="mono-val">{telemetry.rpm} RPM</span>
+          <span>Açar, Pedallar &amp; EA60 Qutu</span>
+          <span className="mono-val" style={{ color: telemetry.stalled ? '#f87171' : telemetry.crankingActive ? '#fbbf24' : '#38bdf8' }}>
+            {telemetry.rpm} RPM
+          </span>
         </div>
 
-        <label className="slider-row">
-          <div className="slider-label">
-            <span>Dövriyyə (Target RPM)</span>
-            <span className="mono-val">{controls.keyOnEngineOff ? '0 (KOEO)' : `${controls.targetRpm} RPM`}</span>
+        {/* Ignition Key Switch: OFF / IG-ON / START */}
+        <div className="snapshot-strip" style={{ marginBottom: 6 }}>
+          <button
+            className={`snap-btn ${telemetry.ignitionState === 'off' ? 'active' : ''}`}
+            onClick={() => turnIgnitionOff()}
+            title="Mühərriki söndür və açarı bağla (OFF)"
+          >
+            OFF
+          </button>
+          <button
+            className={`snap-btn ${telemetry.ignitionState === 'ig_on' ? 'active' : ''}`}
+            onClick={() => turnIgnitionOn()}
+            title="Alışma açıq, mühərrik sönülü (IG-ON / KOEO)"
+          >
+            IG-ON
+          </button>
+          <button
+            className={`snap-btn ${telemetry.crankingActive || telemetry.ignitionState === 'running' ? 'active' : ''}`}
+            style={{
+              background: telemetry.stalled
+                ? 'rgba(220, 38, 38, 0.35)'
+                : telemetry.crankingActive
+                ? 'rgba(245, 158, 11, 0.35)'
+                : telemetry.ignitionState === 'running'
+                ? 'rgba(22, 163, 74, 0.28)'
+                : undefined,
+              borderColor: telemetry.stalled ? '#ef4444' : telemetry.ignitionState === 'running' ? '#22c55e' : undefined,
+            }}
+            onClick={() => startEngine()}
+            title="Starteri işə sal (1 saniyəlik dizel startı)"
+          >
+            {telemetry.crankingActive
+              ? 'STARTER...'
+              : telemetry.stalled
+              ? 'YENİDƏN START'
+              : telemetry.ignitionState === 'running'
+              ? 'İŞLƏK ✓'
+              : 'START (İşə Sal)'}
+          </button>
+        </div>
+
+        {/* Clear Stall Alert inside Left Panel */}
+        {telemetry.stalled && (
+          <div
+            style={{
+              background: 'rgba(127, 29, 29, 0.72)',
+              border: '1px solid #ef4444',
+              borderRadius: 7,
+              padding: '6px 8px',
+              marginBottom: 8,
+              fontSize: 11,
+              color: '#fecaca',
+              lineHeight: 1.35,
+            }}
+          >
+            <strong>⚠ MÜHƏRRİK SÖNDÜ (STALL)</strong>
+            <div>{telemetry.stallReason ?? 'Dövriyyə düşdüyü üçün mühərrik dayandı.'}</div>
           </div>
-          <input
-            type="range"
-            min={750}
-            max={4400}
-            step={25}
-            disabled={controls.keyOnEngineOff}
-            value={controls.targetRpm}
-            onChange={(e) => setControl('targetRpm', Number(e.target.value))}
-          />
-        </label>
+        )}
+
+        {/* Drive Physics Mode Toggle: Real Driving (Coupled) vs Dyno/Freeze Frame Lock */}
+        <div className="snapshot-strip" style={{ marginBottom: 8 }}>
+          <button
+            className={`snap-btn ${controls.driveMode === 'realistic' ? 'active' : ''}`}
+            onClick={() => setControl('driveMode', 'realistic')}
+            title="Real fizika: Qaz pedalı, mufta və ötürmə birlikdə RPM və yükü idarə edir"
+          >
+            Real Sürüş
+          </button>
+          <button
+            className={`snap-btn ${controls.driveMode === 'dyno_lock' ? 'active' : ''}`}
+            onClick={() => setControl('driveMode', 'dyno_lock')}
+            title="Diaqnostika stendi: Techstream Freeze Frame üçün RPM və yükü ayrıca kilidlə"
+          >
+            Stend (Dyno)
+          </button>
+        </div>
+
+        {/* Live Coupled Readout Strip (RPM + Real Calculated Load + Torque) */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 4,
+            marginBottom: 8,
+            background: 'rgba(15, 23, 42, 0.65)',
+            border: '1px solid rgba(56, 189, 248, 0.2)',
+            borderRadius: 6,
+            padding: '5px 6px',
+            fontSize: 10.5,
+            textAlign: 'center',
+          }}
+        >
+          <div>
+            <div style={{ color: '#94a3b8', fontSize: 9.5 }}>Yük (Load)</div>
+            <strong className="mono-val" style={{ color: '#fbbf24' }}>{telemetry.calculatedLoadPct.toFixed(0)}%</strong>
+          </div>
+          <div>
+            <div style={{ color: '#94a3b8', fontSize: 9.5 }}>Tork</div>
+            <strong className="mono-val" style={{ color: '#4ade80' }}>{telemetry.engineTorqueNm} Nm</strong>
+          </div>
+          <div>
+            <div style={{ color: '#94a3b8', fontSize: 9.5 }}>Sürət</div>
+            <strong className="mono-val" style={{ color: '#38bdf8' }}>{telemetry.vehicleSpeedKmh.toFixed(0)} km/h</strong>
+          </div>
+        </div>
+
+        {/* Show Target RPM slider ONLY in Dyno/Freeze Frame Lock mode! */}
+        {controls.driveMode === 'dyno_lock' && (
+          <label className="slider-row">
+            <div className="slider-label">
+              <span>Stend RPM (Dyno Lock)</span>
+              <span className="mono-val">{controls.keyOnEngineOff ? '0 (KOEO)' : `${controls.targetRpm} RPM`}</span>
+            </div>
+            <input
+              type="range"
+              min={750}
+              max={4400}
+              step={25}
+              disabled={controls.keyOnEngineOff}
+              value={controls.targetRpm}
+              onChange={(e) => setControl('targetRpm', Number(e.target.value))}
+            />
+          </label>
+        )}
 
         <label className="slider-row">
           <div className="slider-label">
-            <span>Qaz Pedalı / Yük (Load)</span>
+            <span>Qaz Pedalı (Accelerator)</span>
             <span className="mono-val">{Math.round(controls.throttle * 100)}%</span>
           </div>
           <input
@@ -194,7 +309,7 @@ export const LeftPanel: React.FC = () => {
         <div className="slider-label" style={{ marginTop: 2 }}>
           <span>EA60 6-Pilləli Qutu (Val #{telemetry.activeOutputShaft || '-'})</span>
           <span className="mono-val" style={{ color: '#38bdf8' }}>
-            {telemetry.vehicleSpeedKmh.toFixed(0)} km/h
+            {controls.selectedGear === 0 ? 'Neytral (Idle)' : `Pillə ${telemetry.gearLabel}`}
           </span>
         </div>
         <div className="gear-strip" style={{ width: '100%' }}>
@@ -212,7 +327,7 @@ export const LeftPanel: React.FC = () => {
 
         <label className="slider-row">
           <div className="slider-label">
-            <span>LuK SAC İlişmə Pedalı (Clutch)</span>
+            <span>Mufta Pedalı (Clutch {telemetry.clutchSlipPct > 5 ? `• Sürüşmə ${telemetry.clutchSlipPct}%` : ''})</span>
             <span className="mono-val">{Math.round(controls.clutchPedalPct * 100)}% basılı</span>
           </div>
           <input
@@ -224,6 +339,57 @@ export const LeftPanel: React.FC = () => {
             onChange={(e) => setControl('clutchPedalPct', Number(e.target.value))}
           />
         </label>
+
+        <div className="flagship-subrow" style={{ marginTop: -2, marginBottom: 6 }}>
+          <button
+            className="btn-mini"
+            onClick={() => setControl('clutchPedalPct', 1)}
+            title="Muftanı tam bas (ötürmə dəyişmək üçün)"
+          >
+            Muftanı Bas (100%)
+          </button>
+          <button
+            className="btn-mini"
+            onClick={() => setControl('clutchPedalPct', 0)}
+            title="Muftanı dərhal burax (aşağı sürətdə/qazsız Stall edər!)"
+          >
+            Tez Burax (0%)
+          </button>
+        </div>
+
+        {controls.driveMode === 'realistic' && (
+          <label className="slider-row">
+            <div className="slider-label">
+              <span>Əyləc Pedalı (Brake)</span>
+              <span className="mono-val">{Math.round(controls.brakePedalPct * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.02}
+              value={controls.brakePedalPct}
+              onChange={(e) => setControl('brakePedalPct', Number(e.target.value))}
+            />
+          </label>
+        )}
+
+        {uiMode === 'advanced' && controls.driveMode === 'realistic' && (
+          <label className="slider-row">
+            <div className="slider-label">
+              <span>Yol Meyli (Yoxuş / Eniş)</span>
+              <span className="mono-val">{controls.roadGradePct > 0 ? `+${controls.roadGradePct}%` : `${controls.roadGradePct}%`}</span>
+            </div>
+            <input
+              type="range"
+              min={-8}
+              max={15}
+              step={1}
+              value={controls.roadGradePct}
+              onChange={(e) => setControl('roadGradePct', Number(e.target.value))}
+            />
+          </label>
+        )}
 
         {uiMode === 'advanced' && (
           <label className="slider-row">

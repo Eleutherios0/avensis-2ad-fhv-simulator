@@ -86,6 +86,23 @@ const EngineAssembly: React.FC = () => {
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
   const cutawayOffset = useSimulatorStore((s) => s.cutawayOffset);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
+  const shakeRef = useRef<THREE.Group>(null);
+
+  // Physical 3D engine-mount shudder during starter cranking, heavy lugging, or engine stall!
+  useFrame(({ clock }) => {
+    if (!shakeRef.current) return;
+    const sh = liveSim.telemetry.stallShudder;
+    if (sh > 0.02) {
+      const t = clock.getElapsedTime();
+      shakeRef.current.rotation.x = Math.sin(t * 48) * 0.032 * sh;
+      shakeRef.current.rotation.z = Math.cos(t * 37) * 0.026 * sh;
+      shakeRef.current.position.y = Math.sin(t * 55) * 0.055 * sh;
+    } else {
+      shakeRef.current.rotation.x *= 0.82;
+      shakeRef.current.rotation.z *= 0.82;
+      shakeRef.current.position.y *= 0.82;
+    }
+  });
 
   const clippingPlanes = useMemo(() => {
     if (cutawayAxis === 'none') return [];
@@ -112,7 +129,7 @@ const EngineAssembly: React.FC = () => {
       : [0, 0, 0];
 
   return (
-    <group onPointerMissed={() => setSelectedPartId(null)}>
+    <group ref={shakeRef} onPointerMissed={() => setSelectedPartId(null)}>
       <MechanicalSubsystem clippingPlanes={clippingPlanes} />
       <IntakeTurboSubsystem clippingPlanes={clippingPlanes} />
       <FuelSubsystem clippingPlanes={clippingPlanes} />

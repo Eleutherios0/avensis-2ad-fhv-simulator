@@ -101,6 +101,9 @@ interface SimulatorStore {
   tick: (dtSec: number) => void;
   stepSingleDegree: (deltaDeg: number) => void;
   setControl: <K extends keyof EngineControls>(key: K, value: EngineControls[K]) => void;
+  turnIgnitionOff: () => void;
+  turnIgnitionOn: () => void;
+  startEngine: () => void;
   setFault: <K extends keyof FaultState>(key: K, value: FaultState[K]) => void;
   setInjectorFault: (cylIndex: number, value: number) => void;
   setCompressionLoss: (cylIndex: number, value: number) => void;
@@ -168,7 +171,7 @@ const ADVANCED_VISIBILITY: Record<SubsystemId, boolean> = {
 export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   uiMode: 'basic',
 
-  controls: { ...DEFAULT_ENGINE_CONTROLS, targetRpm: 1650, throttle: 0.32 },
+  controls: { ...DEFAULT_ENGINE_CONTROLS },
   faults: { ...DEFAULT_FAULT_STATE },
   telemetry: liveSim.telemetry,
   fpsEstimate: 60,
@@ -346,6 +349,11 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       };
     }
 
+    // Spring-loaded ignition key: automatically release 'start' back to 'ig_on' once cranking catches or stalls!
+    const keySpringReturn =
+      state.controls.ignitionKey === 'start' &&
+      (nextRuntime.ignitionState === 'running' || nextRuntime.ignitionState === 'stalled');
+
     // Mutate high-frequency liveSim directly (ZERO React render cost!)
     liveSim.runtime = nextRuntime;
     liveSim.telemetry = telemetry;
@@ -367,16 +375,17 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       });
     }
 
-    // Throttle React HUD state updates to ~8 Hz (every 125ms) unless teardown/CSV index changed!
+    // Throttle React HUD state updates to ~8 Hz (every 125ms) unless teardown/CSV/ignition state changed!
     liveSim.uiSyncAccumSec += dt;
-    if (liveSim.uiSyncAccumSec >= 0.125 || teardownChanged || csvIdxChanged) {
+    if (liveSim.uiSyncAccumSec >= 0.125 || teardownChanged || csvIdxChanged || keySpringReturn) {
       liveSim.uiSyncAccumSec = 0;
-      set({
+      set((s) => ({
         telemetry,
         fpsEstimate: liveSim.fpsEstimate,
+        ...(keySpringReturn ? { controls: { ...s.controls, ignitionKey: 'ig_on' as const } } : {}),
         ...(teardownChanged ? { teardownProgress: nextTeardown, autoTeardownDir: nextAutoDir } : {}),
         ...(csvIdxChanged ? { csvSampleIndex: nextCsvIdx, csvPlaybackAccumSec: nextCsvAccum } : { csvPlaybackAccumSec: nextCsvAccum }),
-      });
+      }));
     } else if (state.csvPlaybackActive && state.csvPlaying) {
       // keep accumulator advancing quietly
       state.csvPlaybackAccumSec = nextCsvAccum;
@@ -426,6 +435,36 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       return { controls: nextControls, csvPlaybackActive: false };
     }),
 
+  turnIgnitionOff: () =>
+    set((s) => ({
+      controls: {
+        ...s.controls,
+        ignitionKey: 'off',
+        keyOnEngineOff: true,
+        throttle: 0,
+      },
+    })),
+
+  turnIgnitionOn: () =>
+    set((s) => ({
+      controls: {
+        ...s.controls,
+        ignitionKey: 'ig_on',
+        keyOnEngineOff: true,
+        throttle: 0,
+      },
+    })),
+
+  startEngine: () =>
+    set((s) => ({
+      paused: false,
+      controls: {
+        ...s.controls,
+        ignitionKey: 'start',
+        keyOnEngineOff: false,
+      },
+    })),
+
   setFault: (key, value) =>
     set((s) => ({
       faults: { ...s.faults, [key]: value },
@@ -450,11 +489,31 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     const preset = FAULT_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     const isRealCase = preset.id === 'my-avensis-real-case';
+    const isHealthy = preset.id === 'healthy-baseline';
+    const nextControls = buildControlsFromPreset(preset);
+    if (isHealthy) {
+      nextControls.driveMode = 'realistic';
+      nextControls.selectedGear = 0;
+      nextControls.throttle = 0;
+      nextControls.brakePedalPct = 0;
+      nextControls.clutchPedalPct = 0;
+      nextControls.ignitionKey = 'ig_on';
+      nextControls.keyOnEngineOff = false;
+      liveSim.runtime.ignitionState = 'running';
+      liveSim.runtime.currentRpm = 800;
+      liveSim.runtime.vehicleSpeedMps = 0;
+      liveSim.runtime.stallReason = null;
+    } else {
+      nextControls.driveMode = 'dyno_lock';
+      nextControls.ignitionKey = 'ig_on';
+      liveSim.runtime.ignitionState = nextControls.keyOnEngineOff ? 'ig_on' : 'running';
+      liveSim.runtime.stallReason = null;
+    }
     set((s) => ({
       activePresetId: preset.id,
       realCaseMode: isRealCase,
       realCaseSnapshot: 'load_ffd',
-      controls: buildControlsFromPreset(preset),
+      controls: nextControls,
       faults: buildFaultStateFromPreset(preset),
       csvPlaybackActive: false,
       cameraPresetId: preset.recommendedCamera ?? s.cameraPresetId,
@@ -475,6 +534,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     > = {
       load_ffd: {
         controls: {
+          driveMode: 'dyno_lock',
+          ignitionKey: 'ig_on',
           targetRpm: 2693,
           throttle: 0.705,
           engineTempC: 89,
@@ -488,6 +549,8 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       },
       idle_p0400: {
         controls: {
+          driveMode: 'dyno_lock',
+          ignitionKey: 'ig_on',
           targetRpm: 1000,
           throttle: 0.08,
           engineTempC: 54,
@@ -501,7 +564,9 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       },
       koeo_b2799: {
         controls: {
-          targetRpm: 800,
+          driveMode: 'dyno_lock',
+          ignitionKey: 'ig_on',
+          targetRpm: 0,
           throttle: 0,
           engineTempC: 43,
           dpnrRegenActive: false,

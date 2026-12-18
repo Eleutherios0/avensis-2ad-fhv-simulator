@@ -2,9 +2,10 @@ import type {
   ActiveDtc,
   EngineControls,
   FaultState,
+  IgnitionState,
   TelemetryFrame,
 } from './types';
-import { computeDrivetrainKinematics } from './kinematics';
+import { EA60_GEARS, TIRE_CIRCUMFERENCE_M, computeDrivetrainKinematics } from './kinematics';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -14,11 +15,30 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * clamp(t, 0, 1);
 }
 
+/** Authentic 2AD-FHV (2.2 D-CAT 177 HP / 400 Nm) full-load torque curve (Nm) vs RPM */
+function eval2ADMaxTorqueNm(rpm: number): number {
+  if (rpm < 400) return 90;
+  if (rpm < 900) return lerp(140, 210, (rpm - 400) / 500);
+  if (rpm < 1500) return lerp(210, 325, (rpm - 900) / 600);
+  if (rpm < 2000) return lerp(325, 400, (rpm - 1500) / 500);
+  if (rpm < 2700) return 400; // Iconic flat 400 Nm D-CAT torque plateau!
+  if (rpm < 3600) return lerp(400, 345, (rpm - 2700) / 900); // 130 kW / 177 HP @ 3,600 RPM
+  if (rpm < 4500) return lerp(345, 220, (rpm - 3600) / 900);
+  return Math.max(0, lerp(220, 0, (rpm - 4500) / 220)); // Diesel governor fuel cut ~4,650 RPM
+}
+
 export interface SimulationRuntimeState {
   simTimeSec: number;
   crankAngleDeg: number;
   wheelAngleRad: number;
   currentRpm: number;
+  vehicleSpeedMps: number;      // Signed road speed (m/s: + forward, - reverse)
+  ignitionState: IgnitionState; // 'off' | 'ig_on' | 'cranking' | 'running' | 'stalled'
+  crankTimerSec: number;        // Counts starter crank duration (~1.05s)
+  startupFlareSec: number;      // Brief post-start idle flare (~0.7s)
+  prevClutchEngagement: number; // Tracks clutch release speed for realistic fast-dump stall detection
+  stallReason: string | null;
+  stallShudder: number;         // 0..1 physical 3D engine-mount vibration on stall/lug/crank
   currentRailMpa: number;
   currentB1S1C: number;
   currentB1S2C: number;
@@ -33,7 +53,14 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
     simTimeSec: 0,
     crankAngleDeg: 0,
     wheelAngleRad: 0,
-    currentRpm: 820,
+    currentRpm: 800,
+    vehicleSpeedMps: 0,
+    ignitionState: 'running',
+    crankTimerSec: 0,
+    startupFlareSec: 0,
+    prevClutchEngagement: 1,
+    stallReason: null,
+    stallShudder: 0,
     currentRailMpa: 38.5,
     currentB1S1C: 220,
     currentB1S2C: 205,
@@ -65,9 +92,16 @@ export function stepEngineSimulation(
   const simTimeSec = runtime.simTimeSec + (paused ? 0 : dt);
   const t = simTimeSec;
 
-  const isKoeo = controls.keyOnEngineOff || controls.targetRpm <= 0;
+  const isDynoLock =
+    controls.driveMode === 'dyno_lock' ||
+    controls.tsbMaf3000Test ||
+    controls.tsbPluggedHoseRegenTest ||
+    controls.soxSulfurRegenActive;
 
-  // --- 1. Stall / Cranking / Hunting RPM Dynamics ---
+  const isKeyOff = controls.ignitionKey === 'off';
+  const isKoeoForced = controls.keyOnEngineOff || (isDynoLock && controls.targetRpm <= 0);
+
+  // --- 1. Ignition State Machine, Starter Cranking, Realistic Throttle/Gear/Clutch & Stall Physics ---
   const coldFactor = controls.coldStartMode
     ? 1.0
     : clamp((65 - controls.engineTempC) / 55, 0, 1);
@@ -94,64 +128,301 @@ export function stepEngineSimulation(
       faults.compressionLoss[3]) /
     4;
 
-  const stallRisk =
+  const faultStallRisk =
     faults.railLeakRatio * 1.15 +
     faults.airInFuelLine * 0.85 +
     (controls.throttle < 0.15 ? faults.egrStuckOpen * 0.72 : 0) +
     (controls.coldStartMode && controls.throttle < 0.15 ? faults.scvSticking * 0.5 : 0);
 
-  const stalled = !isKoeo && stallRisk > 0.92;
+  const gear = controls.selectedGear ?? 0;
+  const gearSpec = EA60_GEARS[gear] ?? EA60_GEARS[0];
+  const signedOverallRatio = gearSpec.gearRatio * gearSpec.finalDrive; // Negative for R, 0 for N, Positive for 1..6
+  const inGear = gear !== 0 && Math.abs(signedOverallRatio) > 0.1;
 
-  let desiredRpm = isKoeo || stalled ? 0 : controls.tsbMaf3000Test ? 3000 : controls.targetRpm;
-  const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : controls.throttle;
-  if (!isKoeo && !stalled) {
-    const minIdle =
-      controls.tsbPluggedHoseRegenTest || controls.soxSulfurRegenActive
-        ? 1150
-        : controls.dpnrRegenActive && effectiveThrottle > 0.22
-        ? 1150
-        : controls.coldStartMode || controls.engineTempC < 65
-        ? 1000
-        : 790;
-    desiredRpm = Math.max(desiredRpm, minIdle);
+  // LuK SAC Clutch realistic bite zone: pedal 0.78 -> 0.20 maps smoothly to engagement 0 -> 1
+  const clutchPedal = clamp(controls.clutchPedalPct ?? 0, 0, 1);
+  const clutchEngagement = clamp((0.78 - clutchPedal) / 0.58, 0, 1);
+  const clutchReleaseRate = (clutchEngagement - runtime.prevClutchEngagement) / dt;
 
-    desiredRpm *= 1 - faults.dpnrClogRatio * 0.28 * effectiveThrottle;
-    desiredRpm *= 1 - faults.boostLeakRatio * 0.12 * effectiveThrottle;
-    desiredRpm += scvOsc * 165 - airBubblePulse * 240;
-    const firingRipple =
-      (avgCompLoss * 45 + avgInjFault * 35) *
-      Math.sin((runtime.crankAngleDeg * Math.PI) / 180);
-    desiredRpm -= firingRipple;
-    desiredRpm = clamp(desiredRpm, 420, 5200);
+  let ignitionState: IgnitionState = runtime.ignitionState;
+  let crankTimerSec = runtime.crankTimerSec;
+  let startupFlareSec = Math.max(0, runtime.startupFlareSec - (paused ? 0 : dt));
+  let stallReason: string | null = runtime.stallReason;
+  let stallShudder = Math.max(0, runtime.stallShudder - (paused ? 0 : dt * 1.8));
+  let currentRpm = runtime.currentRpm;
+  let vehicleSpeedMps = runtime.vehicleSpeedMps;
+  let engineTorqueNm = 0;
+  let clutchSlipPct = 0;
+  let calculatedLoadPct = 0;
+
+  // Handle key transitions
+  if (isKeyOff) {
+    ignitionState = 'off';
+    crankTimerSec = 0;
+    stallReason = null;
+  } else if (isKoeoForced) {
+    ignitionState = 'ig_on';
+    crankTimerSec = 0;
+    stallReason = null;
+  } else if (controls.ignitionKey === 'start') {
+    if (ignitionState !== 'running') {
+      // Safety check: cranking in gear without pressing clutch lurches and fails to start!
+      if (inGear && clutchEngagement > 0.35 && !isDynoLock) {
+        ignitionState = 'stalled';
+        stallReason = `Ötürmədə (${gearSpec.label}) muftanı basmadan işə salmaq olmaz! Neytrala (N) atın və ya Muftanı basın.`;
+        stallShudder = 0.85;
+        crankTimerSec = 0;
+      } else {
+        ignitionState = 'cranking';
+        stallReason = null;
+      }
+    }
+  } else if (isDynoLock && (ignitionState === 'off' || ignitionState === 'ig_on' || ignitionState === 'stalled')) {
+    // Freeze-frame / TSB presets auto-run the engine
+    ignitionState = 'running';
+    stallReason = null;
   }
 
-  const rpmAlpha = clamp(dt * 6.5, 0, 1);
-  const currentRpm = isKoeo || stalled
-    ? lerp(runtime.currentRpm, 0, clamp(dt * 8, 0, 1))
-    : lerp(runtime.currentRpm, desiredRpm, rpmAlpha);
-  const engineRunning = currentRpm > 120;
+  const minIdleRpm =
+    controls.tsbPluggedHoseRegenTest || controls.soxSulfurRegenActive
+      ? 1150
+      : controls.dpnrRegenActive && controls.throttle > 0.22
+      ? 1150
+      : controls.coldStartMode || controls.engineTempC < 65
+      ? 1000
+      : 800; // Exact RM01N3E 2AD-FHV warm idle = 800 RPM (spec 750–850)
 
+  const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : clamp(controls.throttle, 0, 1);
+  const brakePedal = clamp(controls.brakePedalPct ?? 0, 0, 1);
+  const roadGradeRad = Math.atan((controls.roadGradePct ?? 0) / 100);
+
+  if (ignitionState === 'cranking') {
+    // Starter motor cranks flywheel at ~245 RPM with realistic 4-cyl compression pulses!
+    crankTimerSec += paused ? 0 : dt;
+    const crankPulse = Math.sin(t * 28) * 18;
+    currentRpm = lerp(runtime.currentRpm, 245 + crankPulse, clamp(dt * 12, 0, 1));
+    stallShudder = 0.25;
+    // Catch & fire after ~1.0s once rail pressure builds (unless severe rail leak / air lock!)
+    if (crankTimerSec >= 1.0) {
+      if (faultStallRisk > 0.95) {
+        ignitionState = 'stalled';
+        stallReason = 'Yanacaq təzyiqi / hava sızması səbəbindən mühərrik tutmadı!';
+        crankTimerSec = 0;
+      } else {
+        ignitionState = 'running';
+        startupFlareSec = 0.75;
+        currentRpm = minIdleRpm + 320; // Crisp diesel startup flare!
+        crankTimerSec = 0;
+        stallReason = null;
+      }
+    }
+  } else if (ignitionState === 'off' || ignitionState === 'ig_on' || ignitionState === 'stalled') {
+    currentRpm = lerp(runtime.currentRpm, 0, clamp(dt * 9.5, 0, 1));
+    if (currentRpm < 15) currentRpm = 0;
+    // Vehicle coasts down naturally under rolling resistance & foot brake even if engine is off/stalled
+    const brakeDecel = brakePedal * 9.2 + 0.35;
+    if (Math.abs(vehicleSpeedMps) > 0.02) {
+      const signV = Math.sign(vehicleSpeedMps);
+      vehicleSpeedMps -= signV * Math.min(Math.abs(vehicleSpeedMps), brakeDecel * dt);
+    } else {
+      vehicleSpeedMps = 0;
+    }
+  } else if (isDynoLock) {
+    // --- DYNO / TECHSTREAM FREEZE-FRAME LOCK MODE (exact pinned RPM & Load for TSB/FFD verification) ---
+    if (faultStallRisk > 0.92) {
+      ignitionState = 'stalled';
+      stallReason = 'Yanacaq/EGR nasazlığı səbəbindən mühərrik söndü!';
+      stallShudder = 0.85;
+    } else {
+      let desiredRpm = controls.tsbMaf3000Test ? 3000 : Math.max(controls.targetRpm, minIdleRpm);
+      desiredRpm *= 1 - faults.dpnrClogRatio * 0.28 * effectiveThrottle;
+      desiredRpm *= 1 - faults.boostLeakRatio * 0.12 * effectiveThrottle;
+      desiredRpm += scvOsc * 165 - airBubblePulse * 240;
+      const firingRipple =
+        (avgCompLoss * 45 + avgInjFault * 35) *
+        Math.sin((runtime.crankAngleDeg * Math.PI) / 180);
+      desiredRpm = clamp(desiredRpm - firingRipple, 420, 4800);
+      currentRpm = lerp(runtime.currentRpm, desiredRpm, clamp(dt * 6.5, 0, 1));
+      const dk = computeDrivetrainKinematics(currentRpm, gear, clutchPedal);
+      vehicleSpeedMps = (dk.vehicleSpeedKmh / 3.6) * (gear === -1 ? -1 : 1);
+      calculatedLoadPct = clamp(effectiveThrottle * 92 + ((currentRpm - 750) / 3000) * (5 + effectiveThrottle * 16), 4, 100);
+      engineTorqueNm = eval2ADMaxTorqueNm(currentRpm) * (calculatedLoadPct / 100);
+    }
+  } else {
+    // --- REALISTIC 2AD-FHV + EA60 6MT COUPLED DRIVETRAIN PHYSICS ---
+    // 1. Fault health multiplier (DPNR clog / boost leak / compression loss reduce real output torque!)
+    const healthTorqueMult =
+      (1 - faults.dpnrClogRatio * 0.35) *
+      (1 - faults.boostLeakRatio * 0.28) *
+      (1 - avgCompLoss * 0.45) *
+      (1 - faults.railLeakRatio * 0.6);
+
+    // 2. ECU Idle Speed Controller (ISC) adds automatic fuel below target idle so engine idles cleanly at 800 RPM!
+    const targetIdle = minIdleRpm + (startupFlareSec > 0 ? startupFlareSec * 360 : 0);
+    const idleError = targetIdle - currentRpm;
+    const iscFuelDemand = clamp(0.11 + idleError * 0.0014, 0.0, 0.42);
+    const governorCut = currentRpm > 4550 ? clamp((4700 - currentRpm) / 150, 0, 1) : 1;
+    const totalFuelDemand = clamp(Math.max(effectiveThrottle, iscFuelDemand) * governorCut, 0, 1);
+
+    const maxTorqueAtRpm = eval2ADMaxTorqueNm(currentRpm) * healthTorqueMult;
+    const grossEngineTorqueNm = maxTorqueAtRpm * totalFuelDemand;
+    // Internal engine pumping + accessory friction (increases with RPM)
+    const frictionTorqueNm = 24 + (currentRpm / 1000) * 14 + (controls.electricalLoadOn ? 7 : 0);
+    const faultDisturbNm = scvOsc * 28 - airBubblePulse * 48;
+    const netEngineTorqueNm = grossEngineTorqueNm - frictionTorqueNm + faultDisturbNm;
+    engineTorqueNm = Math.max(0, grossEngineTorqueNm);
+
+    // 3. Vehicle longitudinal forces (Avensis T25 Wagon curb mass = 1,525 kg, CdA = 0.66 m², Crr = 0.013)
+    const vehicleMassKg = 1525;
+    const tireRadiusM = TIRE_CIRCUMFERENCE_M / (2 * Math.PI); // 0.316 m
+    const vAbs = Math.abs(vehicleSpeedMps);
+    const vSign = vehicleSpeedMps >= 0 ? 1 : -1;
+    const rollingForceN = vAbs > 0.02 ? vSign * (vehicleMassKg * 9.81 * 0.013) : 0;
+    const aeroForceN = vSign * 0.5 * 1.225 * 0.66 * vAbs * vAbs;
+    const gradeForceN = vehicleMassKg * 9.81 * Math.sin(roadGradeRad);
+    const brakeForceN = vAbs > 0.02 ? vSign * (brakePedal * 11500) : 0;
+
+    if (!inGear || clutchEngagement < 0.03) {
+      // --- NEUTRAL OR CLUTCH DISENGAGED: Engine revs freely against LuK DMF flywheel inertia! ---
+      const flywheelInertia = 0.24; // kg·m²
+      // Target free-rev RPM scales naturally with gas pedal (0% -> 800 RPM, 50% -> 2850 RPM, 100% -> 4600 RPM)
+      const freeRevTarget = clamp(
+        targetIdle + Math.pow(effectiveThrottle, 0.88) * (4600 - targetIdle) + scvOsc * 140 - airBubblePulse * 210,
+        420,
+        4650
+      );
+      const revRate = freeRevTarget > currentRpm ? 4.8 : 2.6; // Diesel revs up briskly, engine-brakes smoothly down
+      currentRpm = lerp(currentRpm, freeRevTarget, clamp(dt * revRate, 0, 1));
+      // Slight flywheel torque impulse check
+      const accelTerm = (netEngineTorqueNm / flywheelInertia) * (30 / Math.PI) * dt * 0.04;
+      currentRpm = clamp(currentRpm + accelTerm, 0, 4700);
+
+      // Vehicle coasts freely with rolling + aero + grade + brake forces
+      const netRoadForceN = -(rollingForceN + aeroForceN + gradeForceN + brakeForceN);
+      const nextV = vehicleSpeedMps + (netRoadForceN / vehicleMassKg) * dt;
+      vehicleSpeedMps = brakePedal > 0.05 && Math.sign(nextV) !== Math.sign(vehicleSpeedMps) ? 0 : nextV;
+      if (Math.abs(vehicleSpeedMps) < 0.04 && Math.abs(controls.roadGradePct ?? 0) < 0.5) {
+        vehicleSpeedMps = 0;
+      }
+
+      clutchSlipPct = inGear ? 100 : 0;
+      // In Neutral, real ECU Calculated Load is low (~12–34%) because there is NO road load!
+      const revAccelLoad = clamp((freeRevTarget - currentRpm) / 900, 0, 1) * 28;
+      calculatedLoadPct = clamp(12 + effectiveThrottle * 20 + revAccelLoad, 8, 48);
+    } else {
+      // --- IN GEAR WITH CLUTCH ENGAGING / ENGAGED: True coupled Engine <-> Clutch <-> EA60 <-> Wheels! ---
+      const wheelRpmFromCar = (vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60;
+      const transMatchedEngineRpm = wheelRpmFromCar * signedOverallRatio; // Positive when car moves in gear's direction!
+      const rpmSlip = currentRpm - transMatchedEngineRpm; // >0 engine spinning faster than gearbox input
+
+      // Clutch capacity scales with engagement (LuK SAC 240 mm diesel clutch max ~460 Nm)
+      const maxClutchTorqueNm = 460 * Math.pow(clutchEngagement, 1.35);
+      // Clutch transfers torque proportional to slip speed, clamped to maxClutchTorqueNm
+      const clutchTransferredTorqueNm = clamp(rpmSlip * 1.45 * clutchEngagement, -maxClutchTorqueNm, maxClutchTorqueNm);
+
+      // Drive force at the front 205/55 R16 tires (signed by gear direction!)
+      const driveForceN = (clutchTransferredTorqueNm * signedOverallRatio * 0.92) / tireRadiusM;
+      const resistForceN = rollingForceN + aeroForceN + gradeForceN + brakeForceN;
+      const netCarForceN = driveForceN - resistForceN;
+      const nextV = vehicleSpeedMps + (netCarForceN / vehicleMassKg) * dt;
+
+      // Prevent foot brake from reversing car direction when braking to a stop
+      if (brakePedal > 0.1 && Math.abs(vehicleSpeedMps) < 0.35 && Math.abs(driveForceN) < brakePedal * 11500) {
+        vehicleSpeedMps = 0;
+      } else {
+        vehicleSpeedMps = clamp(nextV, -14, 62); // -50 km/h Reverse .. +223 km/h Top Speed (6th gear)
+      }
+
+      // Reaction torque from the clutch slows/loads the crankshaft!
+      const crankAccelRpmPerSec = ((netEngineTorqueNm - clutchTransferredTorqueNm) / 0.26) * (30 / Math.PI);
+      currentRpm += crankAccelRpmPerSec * dt;
+
+      // When clutch is firmly engaged (>0.82), lock crankshaft smoothly to wheel speed (zero rubber-banding!)
+      if (clutchEngagement > 0.82) {
+        const lockedRpm = ((vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60) * signedOverallRatio;
+        currentRpm = lerp(currentRpm, Math.max(0, lockedRpm), clamp(dt * 14, 0, 1));
+      }
+
+      // Clutch slip readout (0..100%)
+      clutchSlipPct = clamp((Math.abs(rpmSlip) / Math.max(400, currentRpm)) * 100 * (1 - clutchEngagement * 0.5), 0, 100);
+
+      // Realistic ECU Calculated Load in gear: combines throttle, clutch/hill resistance & lugging!
+      const lugFactor = currentRpm < 1400 && effectiveThrottle > 0.25 ? 24 : 0;
+      const gradeLoad = Math.max(0, controls.roadGradePct ?? 0) * 2.2;
+      calculatedLoadPct = clamp(
+        14 + totalFuelDemand * 76 + (Math.abs(clutchTransferredTorqueNm) / 400) * 18 + lugFactor + gradeLoad,
+        10,
+        100
+      );
+
+      // Lugging shudder when RPM dips into danger zone (< 680 RPM) under load
+      if (currentRpm < 680 && clutchEngagement > 0.25) {
+        stallShudder = Math.max(stallShudder, clamp((680 - currentRpm) / 180, 0.2, 0.95));
+      }
+
+      // === REALISTIC ENGINE STALL CONDITIONS ===
+      const fastClutchDump =
+        clutchReleaseRate > 1.35 &&
+        clutchEngagement > 0.52 &&
+        rpmSlip > 460 &&
+        effectiveThrottle < 0.22 &&
+        vAbs < 1.2;
+
+      const highGearLaunchStall =
+        gear >= 3 &&
+        vAbs < 2.2 &&
+        clutchEngagement > 0.58 &&
+        effectiveThrottle < 0.45;
+
+      const draggedBelowIdleStall = currentRpm < 485 && clutchEngagement > 0.26;
+
+      if (fastClutchDump || highGearLaunchStall || draggedBelowIdleStall || faultStallRisk > 0.92) {
+        ignitionState = 'stalled';
+        stallShudder = 1.0;
+        currentRpm = Math.min(currentRpm, 220);
+        if (brakePedal > 0.25 && vAbs < 1.5) {
+          stallReason = `Əyləc basılı ikən muftanı basmadınız (${gearSpec.label}-ci pillə) — mühərrik söndü!`;
+        } else if (highGearLaunchStall) {
+          stallReason = `${gearSpec.label}-ci yüksək pillədə aşağı sürətdə qalxış — mühərrik boğulub söndü!`;
+        } else if (fastClutchDump) {
+          stallReason = `Mufta (Clutch) çox tez buraxıldı (${gearSpec.label}-ci pillə) — mühərrik söndü!`;
+        } else if (faultStallRisk > 0.92) {
+          stallReason = 'Yanacaq/EGR nasazlığı səbəbindən mühərrik söndü!';
+        } else {
+          stallReason = `Dövriyyə 500 RPM-dən aşağı düşdü (${gearSpec.label}-ci pillə) — mühərrik söndü!`;
+        }
+      }
+    }
+  }
+
+  const stalled = ignitionState === 'stalled';
+  const crankingActive = ignitionState === 'cranking';
+  const isKoeo = ignitionState === 'ig_on' || ignitionState === 'off';
+  const engineRunning = ignitionState === 'running' && currentRpm > 140;
+
+  // Crankshaft & Visual Wheel Rotation
   const degPerSec = currentRpm * 6 * timeScale;
   const nextCrankAngleDeg = paused
     ? runtime.crankAngleDeg
     : (runtime.crankAngleDeg + degPerSec * dt) % 720;
 
-  // --- 1B. EA60 6-Speed Transaxle & Wheel Rotation ---
-  const drivetrain = computeDrivetrainKinematics(
-    engineRunning ? currentRpm : 0,
-    controls.selectedGear ?? 0,
-    controls.clutchPedalPct ?? 0
-  );
-  // Scale visual wheel angular velocity cleanly with timeScale so spokes/chevrons are ultra-easy to read
-  const wheelRadPerSec = ((drivetrain.wheelRpm * 2 * Math.PI) / 60) * Math.max(0.22, timeScale * 3.5);
+  const signedWheelRpm = (vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60;
+  const vehicleSpeedKmh = Number((Math.abs(vehicleSpeedMps) * 3.6).toFixed(1));
+  const drivetrain = {
+    gearLabel: gearSpec.label,
+    activeOutputShaft: (inGear ? gearSpec.shaft : 0) as 0 | 1 | 2,
+    overallRatio: Number(Math.abs(signedOverallRatio).toFixed(3)),
+    wheelRpm: Number(signedWheelRpm.toFixed(1)),
+    vehicleSpeedKmh,
+  };
+
+  const wheelRadPerSec = ((signedWheelRpm * 2 * Math.PI) / 60) * Math.max(0.22, timeScale * 3.5);
   const nextWheelAngleRad = paused
     ? runtime.wheelAngleRad
     : (runtime.wheelAngleRad + wheelRadPerSec * dt) % (Math.PI * 200);
 
   const rpmNorm = clamp((currentRpm - 750) / 3000, 0, 1);
-  const load = engineRunning
-    ? clamp(effectiveThrottle * 0.92 + rpmNorm * (0.05 + effectiveThrottle * 0.16), 0.04, 1)
-    : 0;
+  const load = engineRunning ? clamp(calculatedLoadPct / 100, 0.04, 1) : 0;
 
   // --- 2. Electrical & RLO Smart Charging System (NCF288E p.1173 & RM01N3E CHG_ONVEH / TIM_05) ---
   const voltageRipple = Math.sin(t * 2.3) * 0.04 + Math.cos(t * 0.7) * 0.03;
@@ -179,10 +450,19 @@ export function stepEngineSimulation(
   let alternatorDutyPct = 0;
   let batteryCurrentIbA = -4.5;
 
-  if (!engineRunning) {
-    batteryVoltageV = 12.52 - faults.alternatorFailure * 0.18 - (controls.electricalLoadOn ? 0.32 : 0) + voltageRipple * 0.25;
+  if (crankingActive) {
+    // Starter motor draws ~180A -> realistic battery cranking voltage dip (spec >9.6V; weak battery dips <9.6V -> B2799!)
+    batteryVoltageV = 10.65 - faults.alternatorFailure * 1.15 + Math.sin(t * 28) * 0.18;
     alternatorDutyPct = 0;
-    batteryCurrentIbA = controls.electricalLoadOn ? -28.5 : -4.2;
+    batteryCurrentIbA = -185.0;
+  } else if (!engineRunning) {
+    batteryVoltageV =
+      (ignitionState === 'off' ? 12.62 : 12.48) -
+      faults.alternatorFailure * 1.12 -
+      (controls.electricalLoadOn ? 0.32 : 0) +
+      voltageRipple * 0.25;
+    alternatorDutyPct = ignitionState === 'off' ? 0 : 31;
+    batteryCurrentIbA = ignitionState === 'off' ? -0.1 : controls.electricalLoadOn ? -28.5 : -4.2;
   } else {
     const healthyRunningV = rloTargetVoltageV + Math.min(0.08, rpmNorm * 0.08);
     // Physical failure (worn brushes <4.5 mm / slip ring / rectifier): voltage sags to 12.1V even when RLO commands 14.8V!
@@ -218,15 +498,19 @@ export function stepEngineSimulation(
       (controls.electricalLoadOn && batteryVoltageV < 13.3));
 
   // --- 3. High-Pressure Fuel System (Denso HP3 + SCV + Common Rail + IDLO Quiet Idle) ---
-  // RM01N3E TIM_05: Idle rail pressure = 37 to 43 MPa (target 20–180 MPa)
-  const targetRailPressureMpa = !engineRunning
-    ? 0.2
+  // RM01N3E TIM_05: Idle rail pressure = 37 to 43 MPa (target 20–180 MPa); during starter cranking HP3 builds 0.2 -> 35 MPa!
+  const targetRailPressureMpa = crankingActive
+    ? clamp(8 + crankTimerSec * 32, 8, 40)
+    : !engineRunning
+    ? 0.39
     : clamp(38 + load * 92 + rpmNorm * 36 + (controls.coldStartMode ? 5 : 0), 35, 180);
 
   const railOscMpa = scvOsc * 22 - airBubblePulse * 28;
   const leakLossMpa = targetRailPressureMpa * faults.railLeakRatio * 0.72;
-  const rawActualRail = !engineRunning
-    ? 0.2
+  const rawActualRail = crankingActive
+    ? clamp(targetRailPressureMpa - leakLossMpa, 2, 42)
+    : !engineRunning
+    ? 0.39
     : clamp(targetRailPressureMpa + railOscMpa - leakLossMpa, 6, 185);
   const currentRailMpa = lerp(runtime.currentRailMpa, rawActualRail, clamp(dt * 10, 0, 1));
 
@@ -659,20 +943,25 @@ export function stepEngineSimulation(
 
   // --- 8. Top-Level Status Badge ---
   let statusLevel: TelemetryFrame['statusLevel'] = 'healthy';
-  let statusLabel = isKoeo
-    ? 'KOEO DIAGNOSTIC (0 RPM)'
-    : smartChargingEcoMode && activeDtcs.length === 0
-    ? `RLO SMART ECO (${batteryVoltageV.toFixed(1)}V • OK)`
-    : 'NOMINAL — ALL SYSTEMS OK';
+  let statusLabel =
+    ignitionState === 'off'
+      ? 'AÇAR BAĞLI (OFF • 0 RPM)'
+      : crankingActive
+      ? `STARTER FIRLADIR (${Math.round(currentRpm)} RPM)`
+      : isKoeo
+      ? 'IG-ON / KOEO (0 RPM)'
+      : smartChargingEcoMode && activeDtcs.length === 0
+      ? `RLO SMART ECO (${batteryVoltageV.toFixed(1)}V • OK)`
+      : 'İŞLƏK — BÜTÜN SİSTEMLƏR NORMAL';
   if (stalled) {
     statusLevel = 'stalled';
-    statusLabel = 'ENGINE STALLED';
+    statusLabel = 'MÜHƏRRİK SÖNDÜ (STALL)';
   } else if (chargingFaultActive) {
     statusLevel = 'charging_alert';
-    statusLabel = `CHARGING FAULT: ${batteryVoltageV.toFixed(1)}V`;
+    statusLabel = `ŞARJ NASAZLIĞI: ${batteryVoltageV.toFixed(1)}V`;
   } else if (activeDtcs.length > 0) {
     statusLevel = 'fault';
-    statusLabel = `FAULT ACTIVE (${activeDtcs.length} DTC${activeDtcs.length > 1 ? 's' : ''})`;
+    statusLabel = `XƏTA AKTİV (${activeDtcs.length} DTC)`;
   }
 
   const nextRuntime: SimulationRuntimeState = {
@@ -680,6 +969,13 @@ export function stepEngineSimulation(
     crankAngleDeg: nextCrankAngleDeg,
     wheelAngleRad: nextWheelAngleRad,
     currentRpm,
+    vehicleSpeedMps,
+    ignitionState,
+    crankTimerSec,
+    startupFlareSec,
+    prevClutchEngagement: clutchEngagement,
+    stallReason,
+    stallShudder,
     currentRailMpa,
     currentB1S1C,
     currentB1S2C,
@@ -694,6 +990,13 @@ export function stepEngineSimulation(
     crankAngleDeg: nextCrankAngleDeg,
     rpm: Math.round(currentRpm),
     stalled,
+    ignitionState,
+    crankingActive,
+    calculatedLoadPct: Number(calculatedLoadPct.toFixed(1)),
+    engineTorqueNm: Math.round(engineTorqueNm),
+    clutchSlipPct: Math.round(clutchSlipPct),
+    stallReason,
+    stallShudder: Number(stallShudder.toFixed(2)),
     batteryVoltageV,
     rloTargetVoltageV: Number(rloTargetVoltageV.toFixed(2)),
     alternatorDutyPct,

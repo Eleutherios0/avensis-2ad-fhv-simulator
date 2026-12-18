@@ -234,13 +234,29 @@ class DieselEngineAudioSynth {
     if (!this.initialized || !this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
 
-    if (!this.enabled || paused || telemetry.rpm < 90 || telemetry.stalled) {
+    if (!this.enabled || paused || (telemetry.rpm < 90 && !telemetry.crankingActive) || telemetry.stalled) {
       this.masterGain.gain.setTargetAtTime(0.0001, now, 0.06);
       return;
     }
 
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
+    }
+
+    // Realistic Diesel Starter Motor Cranking Sound (~245 RPM gear whine + 4-cyl compression chug!)
+    if (telemetry.crankingActive) {
+      this.masterGain.gain.setTargetAtTime(Math.max(0.001, volume * 0.42), now, 0.04);
+      const crankPulse = 0.5 + 0.5 * Math.sin(now * 26);
+      if (this.oscFund && this.oscHarm2 && this.oscHarm3 && this.rumbleFilter && this.rumbleGain) {
+        this.oscFund.frequency.setTargetAtTime(16 + crankPulse * 4, now, 0.02);
+        this.oscHarm2.frequency.setTargetAtTime(195 + crankPulse * 25, now, 0.02);
+        this.oscHarm3.frequency.setTargetAtTime(390 + crankPulse * 45, now, 0.02);
+        this.rumbleFilter.frequency.setTargetAtTime(340, now, 0.03);
+        this.rumbleGain.gain.setTargetAtTime(0.45 + crankPulse * 0.25, now, 0.02);
+      }
+      if (this.clatterGain) this.clatterGain.gain.setTargetAtTime(0.04, now, 0.03);
+      if (this.turboGain) this.turboGain.gain.setTargetAtTime(0.0001, now, 0.03);
+      return;
     }
 
     const rpm = Math.max(400, telemetry.rpm);

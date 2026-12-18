@@ -44,10 +44,16 @@ export const DEFAULT_FAULT_STATE: FaultState = {
  * 5..6 = Forward gears on Output Shaft #2 (Final 3.238)
  */
 export type GearSelection = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type IgnitionState = 'off' | 'ig_on' | 'cranking' | 'running' | 'stalled';
+export type DrivePhysicsMode = 'realistic' | 'dyno_lock';
 
 export interface EngineControls {
-  targetRpm: number;                // 0 (KOEO) or 750..4200 RPM
-  throttle: number;                 // 0..1 (load / accelerator)
+  driveMode: DrivePhysicsMode;      // 'realistic' = real gas/clutch/gear/stall physics; 'dyno_lock' = Freeze Frame RPM lock
+  ignitionKey: 'off' | 'ig_on' | 'start'; // Key switch: OFF, IG-ON (KOEO), START (crank starter)
+  targetRpm: number;                // Used ONLY in dyno_lock / Freeze Frame mode (0 or 750..4400 RPM)
+  throttle: number;                 // 0..1 Gas pedal position (drives RPM, torque & load naturally in realistic mode!)
+  brakePedalPct: number;            // 0..1 Foot brake pedal (slows wheels & stalls engine if stopped in gear!)
+  roadGradePct: number;             // -8..+15 % road slope (uphill increases real engine load!)
   engineTempC: number;              // 10..95 °C
   coldStartMode: boolean;
   dpnrRegenActive: boolean;
@@ -55,7 +61,7 @@ export interface EngineControls {
   electricalLoadOn: boolean;        // RM01N3E CHG_ONVEH: High beams + Blower HI + PTC (>=30 A load test)
   activeTestAltVoltageV: number | null; // Techstream Active Test: Control the Voltage of Alternator (12.5..14.8 V)
   selectedGear: GearSelection;      // EA60 6-speed gearbox gear (-1=R, 0=N, 1..6)
-  clutchPedalPct: number;           // 0 = engaged (driving wheels), 1 = pedal pressed (disengaged)
+  clutchPedalPct: number;           // 0 = engaged (released), 1 = fully pressed (disengaged)
   tsbHosesDisconnected: boolean;    // TSB Test 1: Idle hose pulsation & zero check
   tsbPluggedHoseRegenTest: boolean; // TSB Step 9B: M8 bolt plugged-hose forced regen
   tsbMaf3000Test: boolean;          // TSB Test 3: 3,000 RPM no-load MAF carbon check (49-60 g/s)
@@ -63,15 +69,19 @@ export interface EngineControls {
 }
 
 export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
-  targetRpm: 820,
-  throttle: 0.12,
-  engineTempC: 89,
+  driveMode: 'realistic',
+  ignitionKey: 'ig_on',
+  targetRpm: 800,
+  throttle: 0.0,
+  brakePedalPct: 0.0,
+  roadGradePct: 0,
+  engineTempC: 88,
   coldStartMode: false,
   dpnrRegenActive: false,
   soxSulfurRegenActive: false,
   electricalLoadOn: false,
   activeTestAltVoltageV: null,
-  selectedGear: 2,
+  selectedGear: 0, // Neutral idle at ~800 RPM!
   clutchPedalPct: 0,
   tsbHosesDisconnected: false,
   tsbPluggedHoseRegenTest: false,
@@ -115,6 +125,13 @@ export interface TelemetryFrame {
   crankAngleDeg: number;
   rpm: number;
   stalled: boolean;
+  ignitionState: IgnitionState;
+  crankingActive: boolean;
+  calculatedLoadPct: number;        // True ECU Calculated Load (%) derived from torque/fuel demand
+  engineTorqueNm: number;           // Live 2AD-FHV flywheel torque (0..400 Nm)
+  clutchSlipPct: number;            // Live LuK SAC clutch slip (0..100%)
+  stallReason: string | null;       // Clear Azerbaijani stall / start warning message
+  stallShudder: number;             // 0..1 physical 3D engine-mount shudder intensity
   // Electrical & RLO Smart Charging (NCF288E p.1159/1173 & RM01N3E TI5/TIM_05)
   batteryVoltageV: number;
   rloTargetVoltageV: number;        // ECM RLO requested voltage (12.1..15.4 V)
