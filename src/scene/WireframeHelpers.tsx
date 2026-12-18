@@ -192,6 +192,76 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   );
 };
 
+interface PipeEndFittingsProps {
+  curve: THREE.CatmullRomCurve3;
+  pipeRadius: number;
+  style?: 'clamp' | 'flange' | 'hex_nut';
+  color?: string;
+  clippingPlanes?: THREE.Plane[];
+  bothEnds?: boolean;
+  startOnly?: boolean;
+  endOnly?: boolean;
+}
+
+const UP_VEC = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Renders clean machined automotive pipe end-fittings (silicone coupler clamps, bolted steel flanges,
+ * or 14mm/17mm hex union nuts) automatically aligned to the exact start/end tangent of any 3D pipe curve!
+ */
+export const PipeEndFittings: React.FC<PipeEndFittingsProps> = ({
+  curve,
+  pipeRadius,
+  style = 'clamp',
+  color = '#cbd5e1',
+  clippingPlanes = [],
+  bothEnds = true,
+  startOnly = false,
+  endOnly = false,
+}) => {
+  const { geo, transforms } = useMemo(() => {
+    const r = pipeRadius;
+    const g =
+      style === 'hex_nut'
+        ? new THREE.CylinderGeometry(r * 1.75, r * 1.75, r * 1.6, 6)
+        : style === 'flange'
+        ? new THREE.CylinderGeometry(r * 1.65, r * 1.65, r * 0.72, 12)
+        : new THREE.CylinderGeometry(r * 1.32, r * 1.32, r * 1.45, 14);
+
+    const us = startOnly ? [0.015] : endOnly ? [0.985] : bothEnds ? [0.015, 0.985] : [0.015, 0.985];
+    const xforms = us.map((u) => {
+      const pt = curve.getPointAt(u);
+      const tan = curve.getTangentAt(u).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(UP_VEC, tan);
+      const e = new THREE.Euler().setFromQuaternion(q);
+      return {
+        pos: [pt.x, pt.y, pt.z] as [number, number, number],
+        rot: [e.x, e.y, e.z] as [number, number, number],
+      };
+    });
+    return { geo: g, transforms: xforms };
+  }, [curve, pipeRadius, style, bothEnds, startOnly, endOnly]);
+
+  const fillCol = style === 'hex_nut' ? '#92400e' : style === 'flange' ? '#475569' : '#1e293b';
+
+  return (
+    <>
+      {transforms.map((t, idx) => (
+        <WireMesh
+          key={idx}
+          geometry={geo}
+          position={t.pos}
+          rotation={t.rot}
+          edgeColor={color}
+          fillColor={fillCol}
+          fillOpacity={0.78}
+          clippingPlanes={clippingPlanes}
+        />
+      ))}
+    </>
+  );
+};
+
 interface PartGroupProps {
   partId: string;
   basePosition?: [number, number, number];

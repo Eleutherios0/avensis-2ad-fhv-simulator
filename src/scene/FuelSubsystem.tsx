@@ -6,7 +6,7 @@ import { liveSim } from '../engine/liveState';
 import { computeEngineKinematics } from '../engine/kinematics';
 import { CYLINDER_X, DECK_Y, POS, RAIL_Y, RAIL_Z } from '../data/dimensions';
 import { createFuelTankGeometry } from './SculptedGeometries';
-import { PartGroup, WireMesh } from './WireframeHelpers';
+import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface FuelSubsystemProps {
   clippingPlanes: THREE.Plane[];
@@ -59,11 +59,11 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     const filterHoseBarb = new THREE.CylinderGeometry(0.024, 0.024, 0.14, 8);
     const sedimenterPlug = new THREE.CylinderGeometry(0.065, 0.055, 0.14, 10);
 
-    // Low-pressure suction line: Fuel Filter (+2.55, -1.55) -> Intake-Cam HP3 Pump (+2.15, +0.42)
+    // Low-pressure suction line: Fuel Filter (+2.55, -1.55) -> Clean outboard +X route -> Intake-Cam HP3 Pump (+2.15, +0.42)
     const lpLineCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.fuelFilter[0] - 0.06, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
-      new THREE.Vector3(2.42, 3.05, -0.62),
-      new THREE.Vector3(POS.hpPumpScv[0] + 0.18, POS.hpPumpScv[1] + 0.12, POS.hpPumpScv[2] - 0.18),
+      new THREE.Vector3(POS.fuelFilter[0] + 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
+      new THREE.Vector3(2.74, 2.98, -0.58),
+      new THREE.Vector3(POS.hpPumpScv[0] + 0.22, POS.hpPumpScv[1] + 0.06, POS.hpPumpScv[2] - 0.14),
     ]);
     const lpLine = new THREE.TubeGeometry(lpLineCurve, 20, 0.042, 6, false);
 
@@ -72,7 +72,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     const pumpHead = new THREE.CylinderGeometry(0.15, 0.17, 0.26, 12);
     const scvSolenoid = new THREE.CylinderGeometry(0.105, 0.105, 0.36, 12);
 
-    // Short realistic HP3 -> +X end of Common Rail high-pressure steel pipe (matches yt_22_hp3_scv_location.jpg!)
+    // Short realistic HP3 -> +X end of Common Rail high-pressure steel pipe
     const hpFeedCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.hpPumpScv[0] - 0.1, POS.hpPumpScv[1] + 0.26, POS.hpPumpScv[2] + 0.08),
       new THREE.Vector3(1.88, 3.68, 0.72),
@@ -80,10 +80,10 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     ]);
     const hpFeedPipe = new THREE.TubeGeometry(hpFeedCurve, 18, 0.046, 6, false);
 
-    // Short <=1.0 MPa feed pipe from +X HP3 directly back to #4-port 5th Exhaust Injector!
+    // Short <=1.0 MPa feed pipe from +X HP3 cleanly OUTSIDE +X head wall -> #4-port 5th Exhaust Injector (ZERO head clipping!)
     const fifthFeedCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.hpPumpScv[0] - 0.08, POS.hpPumpScv[1] - 0.18, POS.hpPumpScv[2] - 0.2),
-      new THREE.Vector3(1.86, 2.92, -0.78),
+      new THREE.Vector3(POS.hpPumpScv[0] + 0.06, POS.hpPumpScv[1] - 0.2, POS.hpPumpScv[2] - 0.18),
+      new THREE.Vector3(2.38, 2.92, -0.78),
       new THREE.Vector3(POS.fifthInjector[0], POS.fifthInjector[1] + 0.28, POS.fifthInjector[2]),
     ]);
     const fifthFeedPipe = new THREE.TubeGeometry(fifthFeedCurve, 20, 0.028, 6, false);
@@ -113,8 +113,8 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(CYLINDER_X[1], 3.94, -0.14),
       new THREE.Vector3(CYLINDER_X[2], 3.94, -0.14),
       new THREE.Vector3(CYLINDER_X[3], 3.94, -0.14),
-      new THREE.Vector3(2.05, 3.65, -0.45),
-      new THREE.Vector3(POS.fuelFilter[0] + 0.06, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
+      new THREE.Vector3(2.08, 3.82, -0.78),
+      new THREE.Vector3(POS.fuelFilter[0] - 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
     ]);
     const returnRailPipe = new THREE.TubeGeometry(returnRailCurve, 28, 0.024, 6, false);
 
@@ -129,14 +129,17 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       primerButton,
       filterHoseBarb,
       sedimenterPlug,
+      lpLineCurve,
       lpLine,
       pumpBody,
       pumpHead,
       scvSolenoid,
+      hpFeedCurve,
       hpFeedPipe,
       railTube,
       frpSensor,
       hpPipes,
+      fifthFeedCurve,
       fifthFeedPipe,
       injectorUpper,
       injectorPiezoHead,
@@ -264,6 +267,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
           clippingPlanes={clippingPlanes}
         />
         <WireMesh geometry={geos.lpLine} edgeColor={faults.airInFuelLine > 0.25 ? '#fb923c' : '#4ade80'} fillOpacity={0.26} faultLevel={faults.airInFuelLine} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.lpLineCurve} pipeRadius={0.042} style="clamp" color="#86efac" clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 2. DENSO HP3 SUPPLY PUMP & SCV (INTAKE-CAM DRIVEN ON +X CYLINDER #4 END!) */}
@@ -301,7 +305,9 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
           />
         </group>
         <WireMesh geometry={geos.hpFeedPipe} edgeColor="#4ade80" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.hpFeedCurve} pipeRadius={0.046} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.fifthFeedPipe} edgeColor="#34d399" fillOpacity={0.24} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.fifthFeedCurve} pipeRadius={0.028} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 3. COMMON RAIL ACCUMULATOR & FRP SENSOR */}

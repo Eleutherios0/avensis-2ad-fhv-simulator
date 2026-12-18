@@ -10,7 +10,7 @@ import {
   createTaperedCanisterGeometry,
   createTurboVoluteGeometry,
 } from './SculptedGeometries';
-import { PartGroup, WireMesh } from './WireframeHelpers';
+import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface ExhaustDCATSubsystemProps {
   clippingPlanes: THREE.Plane[];
@@ -118,12 +118,12 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     ]);
     const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 10, 0.095, 8, false);
 
-    // Shiny Stainless Corrugated Pipe wrapping around Passenger (-X) end of cylinder head to Front-Left EGR Valve (mb_avensis_t25_glow_plugs_busbar_location.jpg!)
+    // Shiny Stainless Corrugated Pipe wrapping cleanly OUTSIDE the Passenger (-X) Timing Cover to Front-Left EGR Valve (ZERO chain crossing!)
     const egrPipeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.egrCooler[0] - 0.58, POS.egrCooler[1] + 0.08, POS.egrCooler[2]),
-      new THREE.Vector3(-2.12, 2.58, -0.55),
-      new THREE.Vector3(-2.12, 2.92, 0.85),
-      new THREE.Vector3(-1.82, 3.02, 1.48),
+      new THREE.Vector3(-2.58, 2.62, -0.58),
+      new THREE.Vector3(-2.58, 2.94, 0.88),
+      new THREE.Vector3(-1.95, 3.02, 1.48),
       new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
       new THREE.Vector3(-1.05, POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
     ]);
@@ -192,6 +192,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
     return {
       exhRunners,
+      toTurbineCurve,
       toTurbinePipe,
       turbVolute,
       turbWheel,
@@ -200,14 +201,17 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       vacDiaphragmCan,
       vacDiaphragmDome,
       vacLinkageRod,
+      downpipeCurve,
       downpipe,
       flexBellows,
       dpnrCan,
       dpnrHoneycomb,
       nsrSplitRing,
       docCan,
+      midPipeCurve,
       midPipe,
       resonatorCan,
+      overAxleCurve,
       overAxlePipe,
       rearMuffler,
       tailpipe,
@@ -215,6 +219,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       egrCoolerCan,
       egrBypassPod,
       egrFeedFromExh,
+      egrPipeCurve,
       egrPipe,
       egrMotorBody,
       egrPintle,
@@ -226,9 +231,11 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       egtProbe,
       diffSensorBox,
       diffPortNipple,
+      pipe1Curve,
       pipe1Connected,
       pipe1Disconnected,
       pipe1SootPlug,
+      pipe2Curve,
       pipe2Connected,
       pipe2Disconnected,
       m8BoltHead,
@@ -331,6 +338,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           />
         ))}
         <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.toTurbineCurve} pipeRadius={0.16} style="flange" color="#f87171" clippingPlanes={clippingPlanes} endOnly />
       </PartGroup>
 
       {/* 2. VNT TURBINE VOLUTE (-X SIDE OF TURBO), VARIABLE VANES & TOP E-VRV VACUUM MUSHROOM ACTUATOR */}
@@ -395,6 +403,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         />
         <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.egrPipeCurve} pipeRadius={0.1} style="flange" color="#d8b4fe" clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 4. FRONT-LEFT (-X, +Z) DUAL-VALVE LINEAR-SOLENOID EGR VALVE + CARBON PASSAGE PLUG */}
@@ -436,6 +445,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       {/* 6. TAPERED NSR+DPNR CATALYST CANISTER & FLEX PIPE */}
       <PartGroup partId="dpnr_catalyst" badgeOffset={[POS.dpnrCenter[0], POS.dpnrCenter[1] - 0.78, POS.dpnrCenter[2]]}>
         <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.downpipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.flexBellows} position={[0.42, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} clippingPlanes={clippingPlanes} />
         <group position={POS.dpnrCenter}>
           <WireMesh
@@ -469,8 +479,10 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       {/* 7. COMPLETE UNDERBODY EXHAUST LINE: MID-PIPE -> RESONATOR -> OVER-AXLE -> REAR MUFFLER -> TAILPIPE! */}
       <PartGroup partId="exhaust_tailpipe" badgeOffset={[POS.rearMuffler[0], POS.rearMuffler[1] + 0.72, POS.rearMuffler[2]]}>
         <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.midPipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.overAxleCurve} pipeRadius={0.155} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
@@ -531,6 +543,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       <PartGroup partId="dpf_pipe_no1" badgeOffset={[POS.pipe1Tap[0] - 0.35, 2.1, POS.pipe1Tap[2]]} showBadgeWhenRealCase overrideFaultActive={pipe1Blocked}>
         <WireMesh geometry={hosesDetached ? geos.pipe1Disconnected : geos.pipe1Connected} edgeColor={pipe1Blocked ? '#ff2e4c' : '#f59e0b'} fillColor={pipe1Blocked ? '#7f1d1d' : '#78350f'} fillOpacity={0.35} faultLevel={faults.diffPressurePipe1Clog} selected={selectedPartId === 'dpf_pipe_no1'} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.pipe1Curve} pipeRadius={0.04} style="hex_nut" color={pipe1Blocked ? '#f87171' : '#fde047'} clippingPlanes={clippingPlanes} startOnly />
         {pipe1Blocked && (
           <mesh geometry={geos.pipe1SootPlug}>
             <meshStandardMaterial color="#110d0c" roughness={0.95} transparent opacity={Math.min(0.96, faults.diffPressurePipe1Clog)} clippingPlanes={clippingPlanes} />
@@ -556,6 +569,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       <PartGroup partId="dpf_pipe_no2" badgeOffset={[POS.pipe2Tap[0] + 0.45, 2.1, POS.pipe2Tap[2]]} showBadgeWhenRealCase>
         <WireMesh geometry={hosesDetached ? geos.pipe2Disconnected : geos.pipe2Connected} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.32} verifiedHealthy={realCaseMode} selected={selectedPartId === 'dpf_pipe_no2'} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.pipe2Curve} pipeRadius={0.04} style="hex_nut" color="#7dd3fc" clippingPlanes={clippingPlanes} startOnly />
         <mesh ref={pipe2PuffRef} geometry={geos.puffSphere} position={[POS.diffPressureSensor[0] + 0.52, 3.05, POS.diffPressureSensor[2]]} visible={false}>
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.65} />
         </mesh>

@@ -16,7 +16,7 @@ import {
   TRACK_HALF,
 } from '../data/dimensions';
 import { createGearboxGeometry, createOilSumpGeometry } from './SculptedGeometries';
-import { PartGroup, WireMesh } from './WireframeHelpers';
+import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface LubricationAndDrivetrainSubsystemProps {
   clippingPlanes: THREE.Plane[];
@@ -64,22 +64,24 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const oilFilter = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 14);
     const oilCooler = new THREE.BoxGeometry(0.45, 0.24, 0.45);
     const turboOilFeedCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.oilFilterCooler[0], POS.oilFilterCooler[1] + 0.2, POS.oilFilterCooler[2]),
-      new THREE.Vector3(-1.15, 1.35, 0.55),
-      new THREE.Vector3(-0.25, 2.05, -1.15),
-      new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.24, POS.turboCenter[2]),
+      new THREE.Vector3(POS.oilFilterCooler[0], POS.oilFilterCooler[1] + 0.24, POS.oilFilterCooler[2]),
+      new THREE.Vector3(-2.65, 0.35, 0.72),
+      new THREE.Vector3(-2.45, 1.72, -1.22),
+      new THREE.Vector3(-0.55, 2.58, -1.92),
+      new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.36, POS.turboCenter[2]),
     ]);
-    const turboOilFeed = new THREE.TubeGeometry(turboOilFeedCurve, 22, 0.032, 6, false);
+    const turboOilFeed = new THREE.TubeGeometry(turboOilFeedCurve, 28, 0.032, 6, false);
 
-    // 1B. Front-Passenger (-X) PAS Reservoir & Yellow Engine Oil Dipstick
+    // 1B. Front-Passenger (-X) PAS Reservoir & Yellow Engine Oil Dipstick (routed cleanly OUTSIDE -X belt plane!)
     const pasBottle = new THREE.CylinderGeometry(0.26, 0.25, 0.46, 14);
     const pasCap = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12);
     const pasHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pasReservoir[0], POS.pasReservoir[1] - 0.22, POS.pasReservoir[2]),
-      new THREE.Vector3(-2.65, 1.35, 1.45),
-      new THREE.Vector3(POS.pasPump[0], POS.pasPump[1] + 0.15, POS.pasPump[2]),
+      new THREE.Vector3(-2.82, 1.42, 1.35),
+      new THREE.Vector3(-2.82, 0.68, -0.68),
+      new THREE.Vector3(POS.pasPump[0] - 0.08, POS.pasPump[1] + 0.18, POS.pasPump[2]),
     ]);
-    const pasHose = new THREE.TubeGeometry(pasHoseCurve, 16, 0.038, 6, false);
+    const pasHose = new THREE.TubeGeometry(pasHoseCurve, 18, 0.038, 6, false);
 
     const dipstickCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.42, -0.55, 0.76),
@@ -155,7 +157,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const vacuumPump = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 12);
     const brakeVacCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.vacuumPump[0], POS.vacuumPump[1], POS.vacuumPump[2]),
-      new THREE.Vector3(2.65, 3.25, -1.75),
+      new THREE.Vector3(2.82, 3.42, -1.78),
       new THREE.Vector3(POS.brakeBooster[0], POS.brakeBooster[1] + 0.12, POS.brakeBooster[2] + 0.14),
     ]);
     const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 14, 0.036, 6, false);
@@ -175,9 +177,11 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       oilCoolingJet,
       oilFilter,
       oilCooler,
+      turboOilFeedCurve,
       turboOilFeed,
       pasBottle,
       pasCap,
+      pasHoseCurve,
       pasHose,
       dipstickTube,
       dipstickRing,
@@ -424,6 +428,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             />
           </group>
           <WireMesh geometry={geos.turboOilFeed} edgeColor="#facc15" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+          <PipeEndFittings curve={geos.turboOilFeedCurve} pipeRadius={0.032} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
         </PartGroup>
       )}
 
@@ -454,6 +459,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             />
           </group>
           <WireMesh geometry={geos.pasHose} edgeColor="#64748b" fillOpacity={0.35} clippingPlanes={clippingPlanes} />
+          <PipeEndFittings curve={geos.pasHoseCurve} pipeRadius={0.038} style="clamp" color="#cbd5e1" clippingPlanes={clippingPlanes} />
           <WireMesh
             geometry={geos.dipstickTube}
             edgeColor="#94a3b8"

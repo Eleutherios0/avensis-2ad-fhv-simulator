@@ -134,7 +134,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['DPF Differential Pressure (kPa)', 'DPF PM Block Status'],
     repairGuidance:
-      'Disconnect both hoses at idle (TSB Test 1): if sensor reads -0.83 kPa open to atmosphere instead of 0.00 kPa, replace sensor and reset learned values via Techstream.',
+      'Disconnect both hoses at idle (TSB Test 1): if sensor reads -0.83 kPa open to atmosphere instead of 0.00 kPa, replace strictly with genuine Denso OEM 89480-20030 (aftermarket sensors misread on 2AD-FHV!) and reset learned values via Techstream.',
     realCaseStatus: 'fault',
     realCaseNote: 'Reads -0.829 kPa at 0 RPM (B2799 FFD) and -2.708 kPa at 2,693 RPM load — sensor drifted!',
     microCutaway: 'dpf_diff_sensor',
@@ -154,7 +154,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['DPF Differential Pressure (kPa)', 'Exhaust Temp B1S2 (°C)'],
     repairGuidance:
-      'Remove and mechanically rod/clear carbon or install Toyota countermeasure wider-bore Pipe No.1 + adapter (June 2007+ spec per TSB EG-0170T-0311-EN). Confirm strong idle pulsation.',
+      '10-SEC WRENCH CHECK (Avensis-Forum.de): Pre-June 2007 narrow Pipe No.1 uses a 14mm union nut; upgraded wide Toyota countermeasure pipe (OEM 25706-26010 + adapter) uses a 17mm nut! Clear carbon or upgrade to 25706-26010 and confirm strong idle pulsation.',
     realCaseStatus: 'fault',
     realCaseNote: 'Pre-June 2007 narrow-bore factory pipe plugged with carbon — drives negative ΔP under load.',
     microCutaway: 'dpf_diff_sensor',
@@ -299,7 +299,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Target EGR (%)', 'MAF (spec 2.8–5.2 g/s warm idle)', 'EGR Close Learn (3.5–4.5V)'],
     repairGuidance:
-      'Remove 6× 12mm bolts (put tissue in socket for hidden rear bolt!) + split head via 3× 5mm Allen screws. Scrape all 3 hidden intake distribution holes with wooden handle; verify zero light leak past closed poppets; confirm warm idle MAF drops to 2.8–5.2 g/s.',
+      'Remove 6× 12mm bolts (tape socket for lower nut!). CRITICAL: vacuum simultaneously while scraping the 3 intake ports (loose soot chunk under an intake valve causes instant compression loss / no-start!). Verify zero light leak past closed poppets, then pull EFI fuse for >=1 min (or Techstream) to reset EGR learn values!',
     realCaseStatus: 'fault',
     realCaseNote: 'Coil & sensor healthy (3.94V), but idle MAF = 13.16 g/s proves 3 intake ports are physically plugged!',
     microCutaway: 'egr_throttle_choke',
@@ -405,7 +405,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'SCV current fluctuates wildly outside 1300–1650 mA',
     ],
     relatedSensors: ['Fuel Rail Pressure (MPa)', 'Target Pump SCV Current (mA)'],
-    repairGuidance: 'Monitor Target vs. Actual Rail Pressure at cold idle; replace SCV and perform Techstream fuel pump learn reset if hunting.',
+    repairGuidance: 'Verify SCV coil resistance (1.5–2.7 Ω @20°C, Denso 294200 series) and Target vs. Actual Rail Pressure at cold idle; replace SCV and run Techstream fuel pump learn reset if hunting.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: 98.96–111.46 MPa steady under load; SCV 1355.7–1406.1 mA.',
   },
@@ -439,7 +439,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Injection Feedback #1–#4 (±3.0 mm³/st)', 'EDU INJF (B32-51)', 'IDLO (B32-62)'],
     repairGuidance:
-      'Factory Denso copper washers are strictly 3.0 mm (3.5 mm repair washers ONLY if seat was milled deep!); pull stuck washers easily by threading a long M8 bolt into the center hole, coat body to O-ring with ceramic paste (Liqui Moly 3418), and tighten lines with a flare-nut socket.',
+      'Factory Denso copper washers are strictly 3.0 mm (NEVER leave old washer in well — double washers kill power!; 3.5 mm ONLY if seat milled deep!). Check piezo capacitance (2.5–3.6 µF) & insulation (>10 MΩ, ideal >300 MΩ @100–250V); pull stuck washers with a long M8 bolt and coat body with Liqui Moly 3418 ceramic paste.',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Load trims -0.2, -0.2, +0.4, -0.4 mm³/st (spec ±3.0); No Memory Error.',
     microCutaway: 'piezo_injector',
@@ -772,7 +772,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Steering Angle Sensor (VSC)'],
     repairGuidance:
-      'Inspect rubber rack bellows and outer tie-rod ball joints during wheel alignment.',
+      'Inspect rubber rack bellows, outer tie-rod ball joints, and check VIN against official Toyota Avensis T25 Steering Intermediate Shaft spline wear recall (causes knocking on full-lock turns).',
   },
   {
     id: 'front_suspension_subframe',
