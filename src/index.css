@@ -1860,3 +1860,840 @@ body,
     background: rgba(56, 189, 248, 0.1);
   }
 }
+
+/* ============================================================================
+ * CLEAN 3-TAB DESKTOP LEFT PANEL
+ * ========================================================================== */
+.left-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px 8px;
+  background: #080d16;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.left-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #101826;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.left-tab-btn:hover {
+  color: #f8fafc;
+  border-color: var(--cyan);
+}
+
+.left-tab-btn.active {
+  background: rgba(14, 116, 144, 0.45);
+  border-color: var(--cyan);
+  color: #e0f2fe;
+}
+
+/* ============================================================================
+ * FULL-SCREEN LANDSCAPE DRIVING COCKPIT & MULTI-TOUCH ANALOG PEDALS
+ * ========================================================================== */
+.cockpit-shell,
+.cockpit-stage {
+  width: 100dvw;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+  background: #070c14;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cockpit-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+/* TOP-LEFT ANALOG TACHOMETER & CLUSTER */
+.cockpit-cluster {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(7, 12, 20, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 14px;
+  padding: 5px 10px 5px 5px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+.tacho-dial-wrap {
+  width: 74px;
+  height: 74px;
+  flex-shrink: 0;
+}
+
+.tacho-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cluster-digital {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 110px;
+}
+
+.cluster-speed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.cluster-speed {
+  font-family: 'Consolas', monospace;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  color: #f8fafc;
+}
+
+.cluster-unit {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.cluster-gear-badge {
+  margin-left: auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #0284c7;
+  border: 1px solid #7dd3fc;
+  color: #fff;
+  font-family: 'Consolas', monospace;
+  font-size: 13px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cluster-gear-badge.neu {
+  background: #1e293b;
+  border-color: #64748b;
+  color: #cbd5e1;
+}
+
+.cluster-gear-badge.rev {
+  background: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.cluster-temp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #cbd5e1;
+}
+
+.cluster-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.cluster-temp-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.cluster-temp-fill {
+  height: 100%;
+  transition: width 0.2s, background 0.2s;
+}
+
+.cluster-leds {
+  display: flex;
+  gap: 4px;
+}
+
+.led-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-family: 'Consolas', monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.led-pill.on-amber {
+  background: rgba(180, 83, 9, 0.55);
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+
+.led-pill.on-red {
+  background: rgba(153, 27, 27, 0.72);
+  border-color: #f87171;
+  color: #fecaca;
+}
+
+/* TOP-CENTER CONTEXTUAL BANNERS */
+.cockpit-center-banners {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: min(440px, 46vw);
+  z-index: 28;
+}
+
+.cockpit-banner {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner-rotate {
+  background: rgba(14, 116, 144, 0.92);
+  border: 1px solid #38bdf8;
+  color: #f0f9ff;
+  cursor: pointer;
+}
+
+.banner-stall {
+  background: rgba(127, 29, 29, 0.94);
+  border: 1px solid #ef4444;
+  color: #fee2e2;
+}
+
+.banner-start {
+  background: rgba(120, 53, 15, 0.92);
+  border: 1px solid #fbbf24;
+  color: #fef3c7;
+}
+
+.banner-thermal {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(251, 146, 60, 0.65);
+  color: #fed7aa;
+}
+
+.thermal-mini-bar {
+  width: 68px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8, #10b981, #eab308, #f97316, #ef4444, #fef08a);
+  flex-shrink: 0;
+}
+
+.banner-action-btn {
+  background: #16a34a;
+  border: 1px solid #4ade80;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* TOP-RIGHT 1-TAP ACTION STRIP */
+.cockpit-top-actions {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 56vw;
+  pointer-events: auto;
+}
+
+.start-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid #475569;
+  background: radial-gradient(circle at 30% 30%, #1e293b, #090e17);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.start-stop-btn.is-running {
+  border-color: #22c55e;
+  color: #bbf7d0;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.45);
+}
+
+.start-stop-btn.is-crank {
+  border-color: #f59e0b;
+  color: #fef3c7;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+}
+
+.start-stop-btn.is-stall {
+  border-color: #ef4444;
+  color: #fecaca;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
+.cockpit-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(9, 14, 23, 0.78);
+  backdrop-filter: blur(8px);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cockpit-pill-btn.is-on {
+  background: rgba(14, 116, 144, 0.65);
+  border-color: #38bdf8;
+  color: #f0f9ff;
+}
+
+.cockpit-pill-btn.is-hot {
+  background: rgba(194, 65, 12, 0.65);
+  border-color: #fb923c;
+  color: #ffedd5;
+}
+
+/* BOTTOM-LEFT: ANALOG CLUTCH + INSTANT GEAR SHIFTER */
+.cockpit-bottom-left {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.cockpit-gearbox {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(8, 13, 22, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.gear-seq-row {
+  display: grid;
+  grid-template-columns: 34px 40px 34px;
+  gap: 4px;
+  align-items: center;
+}
+
+.gear-seq-btn {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #131e30;
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gear-seq-btn:active {
+  background: #0284c7;
+}
+
+.gear-seq-display {
+  height: 32px;
+  border-radius: 8px;
+  background: #070b11;
+  border: 1px solid #38bdf8;
+  color: #7dd3fc;
+  font-family: 'Consolas', monospace;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gear-seq-display.rev {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.gear-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+
+.gear-mini-btn {
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #0f172a;
+  color: #94a3b8;
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gear-mini-btn.active {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+.gear-mini-btn.active-rev {
+  background: #b91c1c;
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+/* BOTTOM-RIGHT: ANALOG BRAKE & ACCELERATOR (GAS) PEDALS */
+.cockpit-bottom-right {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.gas-pedal-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.gas-lock-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.82);
+  color: #cbd5e1;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gas-lock-btn.is-locked {
+  background: rgba(234, 88, 12, 0.65);
+  border-color: #fb923c;
+  color: #ffedd5;
+}
+
+/* METALLIC AUTOMOTIVE ANALOG PEDALS (MULTI-TOUCH!) */
+.analog-pedal-wrap {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  touch-action: none;
+}
+
+.analog-pedal-pct {
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.analog-pedal-pad {
+  position: relative;
+  border-radius: 12px 12px 16px 16px;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(12, 18, 28, 0.92) 100%);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.08), 0 8px 22px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 6px;
+  cursor: ns-resize;
+  touch-action: none;
+  transform-origin: bottom center;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.pedal-gas .analog-pedal-pad {
+  width: 68px;
+  height: 158px;
+}
+
+.pedal-brake .analog-pedal-pad {
+  width: 78px;
+  height: 118px;
+}
+
+.pedal-clutch .analog-pedal-pad {
+  width: 66px;
+  height: 146px;
+}
+
+.analog-pedal-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  transition: height 0.04s linear;
+}
+
+.pedal-gas .analog-pedal-fill {
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.72), rgba(56, 189, 248, 0.48));
+}
+
+.pedal-gas .analog-pedal-pad.is-active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.42);
+}
+
+.pedal-brake .analog-pedal-fill {
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.8), rgba(153, 27, 27, 0.55));
+}
+
+.pedal-brake .analog-pedal-pad.is-active {
+  border-color: #ef4444;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
+}
+
+.pedal-clutch .analog-pedal-fill {
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.72), rgba(59, 130, 246, 0.48));
+}
+
+.pedal-clutch .analog-pedal-pad.is-active {
+  border-color: #c084fc;
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+}
+
+.clutch-bite-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(74, 222, 128, 0.7);
+  border-bottom: 1px dashed rgba(74, 222, 128, 0.7);
+  background: rgba(34, 197, 94, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.clutch-bite-band span {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: rgba(134, 239, 172, 0.85);
+}
+
+.pedal-ribs {
+  position: relative;
+  z-index: 2;
+  width: 78%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 4px;
+  pointer-events: none;
+}
+
+.pedal-ribs span {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.analog-pedal-labels {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.analog-pedal-labels strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #f8fafc;
+}
+
+.analog-pedal-labels small {
+  display: block;
+  font-size: 8px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+/* SLIDE-OVER COCKPIT QUICK DRAWER */
+.cockpit-drawer {
+  position: absolute;
+  top: max(50px, calc(env(safe-area-inset-top) + 44px));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: min(340px, 86vw);
+  background: rgba(9, 14, 23, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 40;
+}
+
+.cockpit-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  background: #0d1626;
+  border-bottom: 1px solid var(--border);
+}
+
+.cockpit-drawer-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.cockpit-drawer-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #111926;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cockpit-drawer-tabs button.active {
+  background: rgba(14, 116, 144, 0.55);
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.cockpit-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cockpit-drawer-diag {
+  padding: 0;
+}
+
+.cockpit-drawer-diag .side-panel {
+  width: 100%;
+  height: auto;
+  border: none;
+}
+
+.drawer-card {
+  background: #0e1624;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-card-title {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #bae6fd;
+}
+
+.drawer-btn-row,
+.drawer-cam-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.drawer-cam-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* LANDSCAPE PHONE COMPACT TUNING (max-height <= 460px) */
+@media (max-height: 460px) {
+  .tacho-dial-wrap {
+    width: 60px;
+    height: 60px;
+  }
+
+  .cluster-speed {
+    font-size: 18px;
+  }
+
+  .pedal-gas .analog-pedal-pad {
+    width: 62px;
+    height: 132px;
+  }
+
+  .pedal-brake .analog-pedal-pad {
+    width: 70px;
+    height: 98px;
+  }
+
+  .pedal-clutch .analog-pedal-pad {
+    width: 58px;
+    height: 122px;
+  }
+
+  .pill-lbl {
+    display: none;
+  }
+}
+
+/* NARROW PORTRAIT PHONE TUNING */
+@media (max-width: 560px) {
+  .cockpit-cluster {
+    padding: 4px 7px 4px 4px;
+    gap: 5px;
+  }
+
+  .tacho-dial-wrap {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cluster-digital {
+    min-width: 86px;
+  }
+
+  .cluster-speed {
+    font-size: 16px;
+  }
+
+  .cockpit-top-actions {
+    max-width: 50vw;
+  }
+
+  .pill-lbl {
+    display: none;
+  }
+
+  .cockpit-center-banners {
+    top: 84px;
+    max-width: 92vw;
+  }
+
+  .cockpit-gearbox {
+    padding: 4px;
+  }
+
+  .gear-seq-row {
+    grid-template-columns: 28px 32px 28px;
+  }
+
+  .pedal-gas .analog-pedal-pad {
+    width: 58px;
+    height: 134px;
+  }
+
+  .pedal-brake .analog-pedal-pad {
+    width: 62px;
+    height: 98px;
+  }
+
+  .pedal-clutch .analog-pedal-pad {
+    width: 56px;
+    height: 124px;
+  }
+}

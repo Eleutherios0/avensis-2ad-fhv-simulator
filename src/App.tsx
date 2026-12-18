@@ -5,6 +5,7 @@ import { LeftPanel } from './ui/LeftPanel';
 import { RightPanel } from './ui/RightPanel';
 import { PartInspectorCard } from './ui/PartInspectorCard';
 import { ViewportQuickDock } from './ui/ViewportQuickDock';
+import { DrivingCockpitOverlay } from './ui/DrivingCockpitOverlay';
 import { PhoneConnectModal } from './ui/PhoneConnectModal';
 import { EngineScene } from './scene/EngineScene';
 import { MicroCutawayModal } from './scene/MicroCutawayModal';
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
   const uiMode = useSimulatorStore((s) => s.uiMode);
   const leftPanelCollapsed = useSimulatorStore((s) => s.leftPanelCollapsed);
   const rightPanelCollapsed = useSimulatorStore((s) => s.rightPanelCollapsed);
+  const cockpitMode = useSimulatorStore((s) => s.cockpitMode);
   const mobileSheetTab = useSimulatorStore((s) => s.mobileSheetTab);
   const setMobileSheetTab = useSimulatorStore((s) => s.setMobileSheetTab);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
@@ -92,6 +94,21 @@ export const App: React.FC = () => {
     return (
       <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', background: '#070c14' }}>
         <EngineScene cinemaMode />
+      </div>
+    );
+  }
+
+  // FULL-SCREEN LANDSCAPE DRIVING COCKPIT MODE (Default on phones & 1-tap toggle on desktop!)
+  if (cockpitMode) {
+    return (
+      <div className="app-shell cockpit-shell">
+        <section className="viewport-stage cockpit-stage">
+          <EngineScene />
+          <PartInspectorCard />
+          <DrivingCockpitOverlay />
+        </section>
+        <MicroCutawayModal />
+        <PhoneConnectModal />
       </div>
     );
   }

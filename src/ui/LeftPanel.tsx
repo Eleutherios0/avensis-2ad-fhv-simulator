@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   Disc,
@@ -91,6 +91,8 @@ export const LeftPanel: React.FC = () => {
   const goToNarratorStep = useSimulatorStore((s) => s.goToNarratorStep);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
 
+  const [panelTab, setPanelTab] = useState<'drive' | 'view' | 'diag'>('drive');
+
   const sensorZeroOk = Math.abs(faults.diffPressureSensorOffsetKpa) <= 0.15;
   const pipe1PulseOk = telemetry.pipe1PulsationStrength > 0.35;
   const step9bPass =
@@ -107,7 +109,30 @@ export const LeftPanel: React.FC = () => {
 
   return (
     <aside className="side-panel left-panel">
-      {/* Flagship Real Case Quick Launch */}
+      {/* Clean 3-Tab Switcher: eliminates endless scrolling & cluttered controls */}
+      <div className="left-tab-bar">
+        <button
+          className={`left-tab-btn ${panelTab === 'drive' ? 'active' : ''}`}
+          onClick={() => setPanelTab('drive')}
+        >
+          <Wrench size={12} /> Sürüş
+        </button>
+        <button
+          className={`left-tab-btn ${panelTab === 'view' ? 'active' : ''}`}
+          onClick={() => setPanelTab('view')}
+        >
+          <Layers size={12} /> Görünüş
+        </button>
+        <button
+          className={`left-tab-btn ${panelTab === 'diag' ? 'active' : ''}`}
+          onClick={() => setPanelTab('diag')}
+        >
+          <FlaskConical size={12} /> Diaqnostika
+        </button>
+      </div>
+
+      {/* Flagship Real Case Quick Launch (Diaqnostika tab) */}
+      {panelTab === 'diag' && (
       <div className="panel-section flagship-box">
         <button
           className={`btn-flagship ${activePresetId === 'my-avensis-real-case' ? 'is-active' : ''}`}
@@ -157,8 +182,10 @@ export const LeftPanel: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
-      {/* Engine, Ignition Key & EA60 Gearbox / Pedal Controls */}
+      {/* Engine, Ignition Key & EA60 Gearbox / Pedal Controls (Sürüş tab) */}
+      {panelTab === 'drive' && (
       <div className="panel-section">
         <div className="section-header">
           <Wrench size={13} />
@@ -601,8 +628,10 @@ export const LeftPanel: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
 
-      {/* Easy Part Separation & Subsystem Isolation ("Parçaları Rahat Ayır") */}
+      {/* Easy Part Separation & Subsystem Isolation ("Parçaları Rahat Ayır" — Görünüş tab) */}
+      {panelTab === 'view' && (
       <div className="panel-section">
         <div className="section-header">
           <Layers size={13} />
@@ -728,8 +757,10 @@ export const LeftPanel: React.FC = () => {
           </select>
         </div>
       </div>
+      )}
 
-      {/* NEW: Techstream RLO Smart Charging Active Test (30-Sec Zero-Wrench Test!) */}
+      {/* NEW: Techstream RLO Smart Charging Active Test (Diaqnostika tab) */}
+      {panelTab === 'diag' && (
       <div className="panel-section tsb-box">
         <div className="section-header">
           <Zap size={13} />
@@ -798,9 +829,10 @@ export const LeftPanel: React.FC = () => {
           ) : null}
         </div>
       </div>
+      )}
 
       {/* BASIC MODE CALLOUT */}
-      {uiMode === 'basic' && (
+      {panelTab === 'diag' && uiMode === 'basic' && (
         <div className="panel-section">
           <div className="mode-promo-card">
             <div className="section-mini-label">
@@ -819,6 +851,7 @@ export const LeftPanel: React.FC = () => {
       {/* ADVANCED MODE FULL TOOLKIT */}
       {uiMode === 'advanced' && (
         <>
+          {panelTab === 'diag' && (
           <div className="panel-section tsb-box">
             <div className="section-header">
               <FlaskConical size={13} />
@@ -920,8 +953,10 @@ export const LeftPanel: React.FC = () => {
               </div>
             )}
           </div>
+          )}
 
           {/* 3D Cutaway Plane */}
+          {panelTab === 'view' && (
           <div className="panel-section">
             <div className="section-header">
               <Scissors size={13} />
@@ -961,8 +996,10 @@ export const LeftPanel: React.FC = () => {
               </label>
             )}
           </div>
+          )}
 
           {/* Micro-Detail Cutaways */}
+          {panelTab === 'view' && (
           <div className="panel-section">
             <div className="section-header">
               <Microscope size={13} />
@@ -986,6 +1023,7 @@ export const LeftPanel: React.FC = () => {
               </button>
             </div>
           </div>
+          )}
         </>
       )}
     </aside>

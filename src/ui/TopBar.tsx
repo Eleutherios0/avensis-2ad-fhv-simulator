@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AlertTriangle,
   Camera,
+  Gamepad2,
   Gauge,
   PanelLeftClose,
   PanelLeftOpen,
@@ -49,6 +50,7 @@ export const TopBar: React.FC = () => {
   const setCutawayAxis = useSimulatorStore((s) => s.setCutawayAxis);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
   const resetHealthy = useSimulatorStore((s) => s.resetHealthy);
+  const setCockpitMode = useSimulatorStore((s) => s.setCockpitMode);
   const setShowPhoneModal = useSimulatorStore((s) => s.setShowPhoneModal);
 
   const kin = computeEngineKinematics(
@@ -185,6 +187,21 @@ export const TopBar: React.FC = () => {
               </label>
             </div>
           )}
+
+          <button
+            className="ctrl-btn"
+            style={{
+              background: 'linear-gradient(135deg, rgba(14, 116, 144, 0.5), rgba(2, 132, 199, 0.45))',
+              borderColor: '#38bdf8',
+              color: '#f0f9ff',
+              fontWeight: 700,
+            }}
+            onClick={() => setCockpitMode(true)}
+            title="Tam Ekran Sürüş Kokpiti (Analog Qaz, Əyləc, Mufta pedalları & Taxometr)"
+          >
+            <Gamepad2 size={13} />
+            <span className="hide-xs">Kokpit</span>
+          </button>
 
           <button
             className="ctrl-btn phone-cta-btn"

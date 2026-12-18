@@ -77,7 +77,8 @@ interface SimulatorStore {
   showWagonBody: boolean;
   activeMicroCutaway: MicroCutawayType | null;
 
-  // Mobile Responsive Drawer & Phone Access Modal
+  // Mobile Responsive Drawer, Fullscreen Driving Cockpit & Phone Access Modal
+  cockpitMode: boolean;
   mobileSheetTab: MobileSheetTab;
   showPhoneModal: boolean;
 
@@ -137,6 +138,7 @@ interface SimulatorStore {
   setShowWagonBody: (show: boolean) => void;
   setActiveMicroCutaway: (type: MicroCutawayType | null) => void;
   setMobileSheetTab: (tab: MobileSheetTab) => void;
+  setCockpitMode: (enabled: boolean) => void;
   setShowPhoneModal: (show: boolean) => void;
 
   setRightTab: (tab: RightPanelTab) => void;
@@ -208,6 +210,9 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   showGhostWheels: true,
   showWagonBody: true,
   activeMicroCutaway: null,
+  cockpitMode:
+    typeof window !== 'undefined' &&
+    (window.innerWidth <= 960 || window.innerHeight <= 540),
   mobileSheetTab: 'none',
   showPhoneModal: false,
 
@@ -729,6 +734,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setShowWagonBody: (showWagonBody) => set({ showWagonBody }),
   setActiveMicroCutaway: (activeMicroCutaway) => set({ activeMicroCutaway }),
   setMobileSheetTab: (mobileSheetTab) => set({ mobileSheetTab }),
+  setCockpitMode: (cockpitMode) => set({ cockpitMode, mobileSheetTab: 'none' }),
   setShowPhoneModal: (showPhoneModal) => set({ showPhoneModal }),
 
   setRightTab: (rightTab) => set({ rightTab }),

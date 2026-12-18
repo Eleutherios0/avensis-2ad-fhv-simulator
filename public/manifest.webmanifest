@@ -3,8 +3,8 @@
   "short_name": "2AD-FHV 3D",
   "description": "Toyota Avensis T25 (ADT251) 2AD-FHV 2.2 D-CAT 3D Mühəndislik və Diaqnostika Simulyatoru",
   "start_url": "/",
-  "display": "standalone",
-  "orientation": "any",
+  "display": "fullscreen",
+  "orientation": "landscape",
   "background_color": "#0b0f14",
   "theme_color": "#0b0f14"
 }
