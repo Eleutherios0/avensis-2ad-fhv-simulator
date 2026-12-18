@@ -132,16 +132,19 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10);
     const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8);
 
-    // 5. 5th Exhaust Injector (#4 Exhaust Port + U-Clip + Rightward-Curving Channel toward Turbo Collector!)
-    const fifthBody = new THREE.CylinderGeometry(0.08, 0.06, 0.48, 10);
-    const fifthUClip = new THREE.TorusGeometry(0.12, 0.022, 6, 12, Math.PI * 1.35);
+    // 5. 5th Exhaust Injector seated directly on Cylinder #4 Exhaust Port Boss (NCF288E p.86) spraying INSIDE the #4 runner toward the VNT Turbo!
+    const fifthBody = new THREE.CylinderGeometry(0.08, 0.06, 0.44, 10);
+    const fifthPortBoss = new THREE.CylinderGeometry(0.145, 0.165, 0.22, 12);
+    const fifthUClip = new THREE.TorusGeometry(0.115, 0.022, 6, 12, Math.PI * 1.35);
     const fifthCurvedPortCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.fifthInjector[0], POS.fifthInjector[1] - 0.18, POS.fifthInjector[2]),
-      new THREE.Vector3(1.18, 2.28, -1.56),
-      new THREE.Vector3(0.45, 2.24, -1.68),
+      new THREE.Vector3(POS.fifthInjector[0] - 0.06, POS.fifthInjector[1] - 0.06, POS.fifthInjector[2] + 0.04),
+      new THREE.Vector3(1.12, 2.54, -1.26),
+      new THREE.Vector3(0.45, 2.34, -1.56),
+      new THREE.Vector3(0.16, 2.28, -1.62),
     ]);
-    const fifthCurvedPort = new THREE.TubeGeometry(fifthCurvedPortCurve, 14, 0.048, 8, false);
-    const fifthSpray = new THREE.ConeGeometry(0.22, 0.52, 10, 1, true);
+    const fifthCurvedPort = new THREE.TubeGeometry(fifthCurvedPortCurve, 16, 0.058, 8, false);
+    // Atomized diesel mist cone oriented INSIDE the #4 exhaust port runner (NOT into open air!)
+    const fifthSpray = new THREE.ConeGeometry(0.14, 0.68, 12, 1, true);
 
     // EGT Sensors B1S1 & B1S2 + A/F Lambda Probe
     const egtProbe = new THREE.CylinderGeometry(0.045, 0.045, 0.46, 8);
@@ -225,6 +228,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       egrPintle,
       egrSootPlug,
       fifthBody,
+      fifthPortBoss,
       fifthUClip,
       fifthCurvedPort,
       fifthSpray,
@@ -428,18 +432,34 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         )}
       </PartGroup>
 
-      {/* 5. 5TH EXHAUST FUEL ADDITION INJECTOR (#4 EXHAUST PORT + U-CLIP + RIGHTWARD-CURVING SPRAY CHANNEL!) */}
-      <PartGroup partId="fifth_injector" badgeOffset={[POS.fifthInjector[0], POS.fifthInjector[1] + 0.56, POS.fifthInjector[2]]} showBadgeWhenRealCase overrideFaultActive={faults.fifthInjectorFault > 0.35}>
-        <group position={POS.fifthInjector} rotation={[0.38, 0, 0.28]}>
-          <WireMesh geometry={geos.fifthBody} edgeColor={faults.fifthInjectorFault > 0.35 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.38} faultLevel={faults.fifthInjectorFault} verifiedHealthy={realCaseMode && faults.fifthInjectorFault < 0.25} selected={selectedPartId === 'fifth_injector'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+      {/* 5. 5TH EXHAUST FUEL ADDITION INJECTOR SEATED DIRECTLY ON #4 EXHAUST PORT BOSS (SPRAYS INSIDE #4 RUNNER TOWARD TURBO!) */}
+      <PartGroup partId="fifth_injector" badgeOffset={[POS.fifthInjector[0] + 0.25, POS.fifthInjector[1] + 0.58, POS.fifthInjector[2] - 0.15]} showBadgeWhenRealCase overrideFaultActive={faults.fifthInjectorFault > 0.35}>
+        {/* Cast Port Mounting Boss welded onto Cylinder #4 Exhaust Runner */}
+        <WireMesh
+          geometry={geos.fifthPortBoss}
+          position={[POS.fifthInjector[0] - 0.06, POS.fifthInjector[1] - 0.06, POS.fifthInjector[2] + 0.08]}
+          rotation={[0.52, 0, -0.58]}
+          edgeColor="#ef4444"
+          fillColor="#7f1d1d"
+          fillOpacity={0.72}
+          clippingPlanes={clippingPlanes}
+        />
+        <group position={[POS.fifthInjector[0] + 0.08, POS.fifthInjector[1] + 0.1, POS.fifthInjector[2] - 0.06]} rotation={[0.52, 0, -0.58]}>
+          <WireMesh geometry={geos.fifthBody} edgeColor={faults.fifthInjectorFault > 0.35 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.55} faultLevel={faults.fifthInjectorFault} verifiedHealthy={realCaseMode && faults.fifthInjectorFault < 0.25} selected={selectedPartId === 'fifth_injector'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
           {/* U-Shaped Metal Retaining Clip ("скоба" from oR77BnH7Ptg) */}
-          <WireMesh geometry={geos.fifthUClip} position={[0, -0.08, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
-          <mesh ref={fifthSprayRef} geometry={geos.fifthSpray} position={[0, -0.45, 0]} visible={false}>
-            <meshBasicMaterial color="#4ade80" transparent opacity={0.75} side={THREE.DoubleSide} depthWrite={false} clippingPlanes={clippingPlanes} />
-          </mesh>
+          <WireMesh geometry={geos.fifthUClip} position={[0, -0.06, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
         </group>
-        {/* Curved internal exhaust port passage curving toward turbo collector (oR77BnH7Ptg / 8vhA2UUHovY) */}
-        <WireMesh geometry={geos.fifthCurvedPort} edgeColor="#34d399" fillColor="#064e3b" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+        {/* Internal curved exhaust port fuel stream & atomized diesel spray cone INSIDE Cylinder #4 Exhaust Runner -> VNT Turbo! */}
+        <WireMesh geometry={geos.fifthCurvedPort} edgeColor="#34d399" fillColor="#064e3b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        <mesh
+          ref={fifthSprayRef}
+          geometry={geos.fifthSpray}
+          position={[1.18, 2.55, -1.24]}
+          rotation={[0.32, 0.42, -1.32]}
+          visible={false}
+        >
+          <meshBasicMaterial color="#4ade80" transparent opacity={0.82} side={THREE.DoubleSide} depthWrite={false} clippingPlanes={clippingPlanes} />
+        </mesh>
       </PartGroup>
 
       {/* 6. TAPERED NSR+DPNR CATALYST CANISTER & FLEX PIPE */}

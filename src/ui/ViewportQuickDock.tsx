@@ -1,5 +1,5 @@
 import React from 'react';
-import { Disc, Eye, Focus, Layers, Tag, X } from 'lucide-react';
+import { Car, Disc, Eye, Focus, Layers, Tag, X } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { GearSelection } from '../engine/types';
 import { PARTS_BY_ID } from '../data/partsManifest';
@@ -22,6 +22,7 @@ export const ViewportQuickDock: React.FC = () => {
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
+  const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
   const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
   const isolateSelectedPart = useSimulatorStore((s) => s.isolateSelectedPart);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
@@ -32,6 +33,7 @@ export const ViewportQuickDock: React.FC = () => {
   const setXrayMode = useSimulatorStore((s) => s.setXrayMode);
   const setShow3DBadges = useSimulatorStore((s) => s.setShow3DBadges);
   const setShowGhostWheels = useSimulatorStore((s) => s.setShowGhostWheels);
+  const setShowWagonBody = useSimulatorStore((s) => s.setShowWagonBody);
   const setIsolatedSubsystem = useSimulatorStore((s) => s.setIsolatedSubsystem);
   const setIsolateSelectedPart = useSimulatorStore((s) => s.setIsolateSelectedPart);
 
@@ -81,10 +83,18 @@ export const ViewportQuickDock: React.FC = () => {
           <button
             className={`dock-toggle ${showGhostWheels ? 'on' : ''}`}
             onClick={() => setShowGhostWheels(!showGhostWheels)}
-            title="Şəffaf Ön Təkərləri Göstər / Gizlət"
+            title="Şəffaf Ön və Arxa Təkərləri Göstər / Gizlət"
           >
             <Disc size={12} />
             <span className="hide-xs">Təkərlər</span>
+          </button>
+          <button
+            className={`dock-toggle ${showWagonBody ? 'on' : ''}`}
+            onClick={() => setShowWagonBody(!showWagonBody)}
+            title="2007 Avensis T25 Wagon Gövdəsini (Kapot Açıq) Göstər / Gizlət"
+          >
+            <Car size={12} />
+            <span className="hide-xs">Kuzov</span>
           </button>
         </div>
 

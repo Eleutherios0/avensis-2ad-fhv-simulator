@@ -136,7 +136,7 @@ export const POS = {
   exhaustManifold: [0.0, 2.68, -1.15] as [number, number, number],
   egrCooler: [-0.85, 2.18, -1.48] as [number, number, number],
   egrValve: [-1.22, 2.98, 1.52] as [number, number, number],
-  fifthInjector: [1.55, 2.36, -1.48] as [number, number, number],
+  fifthInjector: [1.54, 2.74, -1.06] as [number, number, number],
   dpnrCenter: [0.55, 0.45, -3.95] as [number, number, number],
   egtB1S1: [0.55, 0.85, -3.02] as [number, number, number],
   egtB1S2: [0.55, 0.85, -4.88] as [number, number, number],

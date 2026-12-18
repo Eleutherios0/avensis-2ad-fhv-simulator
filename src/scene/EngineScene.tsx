@@ -14,6 +14,7 @@ import { ExhaustDCATSubsystem } from './ExhaustDCATSubsystem';
 import { CoolingSubsystem } from './CoolingSubsystem';
 import { LubricationAndDrivetrainSubsystem } from './LubricationAndDrivetrainSubsystem';
 import { ChassisSubsystem } from './ChassisSubsystem';
+import { AvensisWagonBody } from './AvensisWagonBody';
 import { FlowEffects } from './FlowEffects';
 
 const SimulationDriver: React.FC = () => {
@@ -118,6 +119,7 @@ const EngineAssembly: React.FC = () => {
       <CoolingSubsystem clippingPlanes={clippingPlanes} />
       <LubricationAndDrivetrainSubsystem clippingPlanes={clippingPlanes} />
       <ChassisSubsystem clippingPlanes={clippingPlanes} />
+      <AvensisWagonBody clippingPlanes={clippingPlanes} />
       <FlowEffects clippingPlanes={clippingPlanes} />
 
       {cutawayAxis !== 'none' && (

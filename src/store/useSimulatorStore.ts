@@ -73,6 +73,7 @@ interface SimulatorStore {
   isolatedSubsystem: SubsystemId | null;
   isolateSelectedPart: boolean;
   showGhostWheels: boolean;
+  showWagonBody: boolean;
   activeMicroCutaway: MicroCutawayType | null;
 
   // Mobile Responsive Drawer & Phone Access Modal
@@ -127,6 +128,7 @@ interface SimulatorStore {
   setIsolatedSubsystem: (sub: SubsystemId | null) => void;
   setIsolateSelectedPart: (isolate: boolean) => void;
   setShowGhostWheels: (show: boolean) => void;
+  setShowWagonBody: (show: boolean) => void;
   setActiveMicroCutaway: (type: MicroCutawayType | null) => void;
   setMobileSheetTab: (tab: MobileSheetTab) => void;
   setShowPhoneModal: (show: boolean) => void;
@@ -197,6 +199,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   isolatedSubsystem: null,
   isolateSelectedPart: false,
   showGhostWheels: true,
+  showWagonBody: true,
   activeMicroCutaway: null,
   mobileSheetTab: 'none',
   showPhoneModal: false,
@@ -593,6 +596,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
     })),
   setIsolateSelectedPart: (isolateSelectedPart) => set({ isolateSelectedPart }),
   setShowGhostWheels: (showGhostWheels) => set({ showGhostWheels }),
+  setShowWagonBody: (showWagonBody) => set({ showWagonBody }),
   setActiveMicroCutaway: (activeMicroCutaway) => set({ activeMicroCutaway }),
   setMobileSheetTab: (mobileSheetTab) => set({ mobileSheetTab }),
   setShowPhoneModal: (showPhoneModal) => set({ showPhoneModal }),
