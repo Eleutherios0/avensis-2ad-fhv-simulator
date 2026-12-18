@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { POS } from '../data/dimensions';
+import { createRoundedBoxGeometry } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface CoolingSubsystemProps {
@@ -27,8 +28,8 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
   const fanRightRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
-    const radCore = new THREE.BoxGeometry(3.55, 1.55, 0.18);
-    const radEndTank = new THREE.CylinderGeometry(0.14, 0.14, 1.62, 10);
+    const radCore = createRoundedBoxGeometry(3.55, 1.55, 0.2, 0.06);
+    const radEndTank = new THREE.CylinderGeometry(0.14, 0.14, 1.62, 12);
     const radFinLine = new THREE.BoxGeometry(3.52, 0.025, 0.2);
     const fanShroud = new THREE.TorusGeometry(0.56, 0.045, 8, 20);
     const fanHub = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12);
@@ -76,12 +77,12 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
     ]);
     const overflowHose = new THREE.TubeGeometry(overflowHoseCurve, 14, 0.032, 6, false);
 
-    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 12);
-    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 12);
-    const heaterCore = new THREE.BoxGeometry(1.05, 0.55, 0.24);
+    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 14);
+    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 14);
+    const heaterCore = createRoundedBoxGeometry(1.05, 0.55, 0.24, 0.05);
 
     // Group A: Front A/C Condenser Radiator + Aluminum Refrigerant Hard-Lines + Verified -X A/C Pressure Switch & Service Ports (UwsfrwwVKFk_frame2.jpg!)
-    const acCondenserCore = new THREE.BoxGeometry(3.42, 1.38, 0.12);
+    const acCondenserCore = createRoundedBoxGeometry(3.42, 1.38, 0.14, 0.05);
     const acDryerCan = new THREE.CylinderGeometry(0.11, 0.11, 0.85, 12);
     const acServicePort = new THREE.CylinderGeometry(0.055, 0.055, 0.14, 10);
     const acLineHighCurve = new THREE.CatmullRomCurve3([

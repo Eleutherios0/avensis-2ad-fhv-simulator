@@ -16,7 +16,11 @@ import {
   TRACK_HALF,
 } from '../data/dimensions';
 import {
+  createAlloyRimBarrelGeometry,
+  createAvensisAlloyRimFaceGeometry,
   createBrakeCaliperGeometry,
+  createContouredRadialTireGeometry,
+  createFlushTreadMarkerGeometry,
   createGearboxGeometry,
   createOilSumpGeometry,
   createRoundedBoxGeometry,
@@ -66,8 +70,8 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const oilPickupBell = new THREE.CylinderGeometry(0.18, 0.24, 0.14, 12);
     const oilPickupTube = new THREE.CylinderGeometry(0.055, 0.055, 0.62, 8);
     const oilCoolingJet = new THREE.CylinderGeometry(0.026, 0.026, 0.22, 6);
-    const oilFilter = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 14);
-    const oilCooler = new THREE.BoxGeometry(0.45, 0.24, 0.45);
+    const oilFilter = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 16);
+    const oilCooler = createRoundedBoxGeometry(0.46, 0.26, 0.46, 0.08);
     const turboOilFeedCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.oilFilterCooler[0], POS.oilFilterCooler[1] + 0.24, POS.oilFilterCooler[2]),
       new THREE.Vector3(-2.65, 0.35, 0.72),
@@ -142,16 +146,16 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const rightLen = TRACK_HALF + 3.0; // 10.58
     const leftShortShaft = new THREE.CylinderGeometry(0.1, 0.1, leftLen - 0.65, 10);
     const rightLongShaft = new THREE.CylinderGeometry(0.1, 0.1, rightLen - 0.65, 10);
-    const cvBoot = new THREE.CylinderGeometry(0.24, 0.13, 0.42, 10);
-    const carrierBearingBracket = new THREE.BoxGeometry(0.36, 0.44, 0.42);
+    const cvBoot = new THREE.CylinderGeometry(0.24, 0.13, 0.42, 12);
+    const carrierBearingBracket = createRoundedBoxGeometry(0.36, 0.44, 0.42, 0.07);
 
-    const tireOuter = new THREE.CylinderGeometry(TIRE_RADIUS, TIRE_RADIUS, TIRE_WIDTH, 32, 1, true);
-    const tireSidewall = new THREE.RingGeometry(RIM_RADIUS, TIRE_RADIUS, 32);
-    const treadChevron = new THREE.BoxGeometry(TIRE_WIDTH * 0.86, 0.07, 0.18);
-    const rimBarrel = new THREE.CylinderGeometry(RIM_RADIUS, RIM_RADIUS, TIRE_WIDTH * 0.82, 24, 1, true);
-    const rimSpoke = new THREE.BoxGeometry(0.18, RIM_RADIUS * 0.86, 0.18);
-    const wheelHub = new THREE.CylinderGeometry(0.46, 0.46, TIRE_WIDTH * 0.85, 14);
-    const brakeDisc = new THREE.CylinderGeometry(1.48, 1.48, 0.15, 24); // 295 mm front ventilated rotor!
+    const contouredTire = createContouredRadialTireGeometry(TIRE_RADIUS, RIM_RADIUS, TIRE_WIDTH);
+    const treadMarker = createFlushTreadMarkerGeometry(TIRE_WIDTH);
+    const rimBarrel = createAlloyRimBarrelGeometry(RIM_RADIUS, TIRE_WIDTH);
+    const rimFace = createAvensisAlloyRimFaceGeometry(RIM_RADIUS);
+    const wheelHub = new THREE.CylinderGeometry(0.62, 0.66, 0.24, 20);
+    const lugNut = new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6);
+    const brakeDisc = new THREE.CylinderGeometry(1.48, 1.48, 0.15, 28); // 295 mm front ventilated rotor!
     const brakeCaliper = createBrakeCaliperGeometry(1.48, 0.42);
 
     // 4. Auxiliaries & Split Electronics
@@ -207,12 +211,12 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       rightLongShaft,
       cvBoot,
       carrierBearingBracket,
-      tireOuter,
-      tireSidewall,
-      treadChevron,
+      contouredTire,
+      treadMarker,
       rimBarrel,
-      rimSpoke,
+      rimFace,
       wheelHub,
+      lugNut,
       brakeDisc,
       brakeCaliper,
       starterBody,
@@ -278,38 +282,27 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         />
 
         <group ref={spinRef}>
+          {/* Lathe-Contoured 205/55 R16 Radial Front Tire (bulging sidewalls, rounded shoulders & 4 rain grooves) */}
           <WireMesh
-            geometry={geos.tireOuter}
-            rotation={[0, 0, Math.PI / 2]}
+            geometry={geos.contouredTire}
             edgeColor="#38bdf8"
             fillColor="#0f172a"
-            fillOpacity={0.12}
-            edgeOpacity={0.32}
+            fillOpacity={0.22}
+            edgeOpacity={0.2}
+            thresholdAngle={36}
             selected={selectedPartId === 'front_wheels_axles'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
-          {[-TIRE_WIDTH * 0.5, TIRE_WIDTH * 0.5].map((dx, i) => (
-            <mesh key={i} geometry={geos.tireSidewall} position={[dx, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <meshBasicMaterial
-                color="#38bdf8"
-                transparent
-                opacity={0.07}
-                side={THREE.DoubleSide}
-                depthWrite={false}
-                clippingPlanes={clippingPlanes}
-              />
-            </mesh>
-          ))}
 
-          {/* 12 Directional Tread Bars for unmistakable speed & FWD forward/reverse clarity */}
+          {/* 12 Flush-Inset Directional Tread Sipes (smooth tire silhouette + unmistakable speed & FWD rotation!) */}
           {Array.from({ length: 12 }).map((_, idx) => {
             const ang = (idx / 12) * Math.PI * 2;
             return (
               <group key={idx} rotation={[ang, 0, 0]}>
                 <WireMesh
-                  geometry={geos.treadChevron}
-                  position={[0, TIRE_RADIUS, 0]}
+                  geometry={geos.treadMarker}
+                  position={[0, TIRE_RADIUS - 0.014, 0]}
                   edgeColor={activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#22d3ee'}
                   fillColor={activeGear === -1 ? '#7f1d1d' : '#0e7490'}
                   fillOpacity={0.38}
@@ -319,44 +312,48 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             );
           })}
 
+          {/* Sculpted 5-Twin-Spoke Toyota Avensis T25 Alloy Rim Face + Stepped Barrel + 5x114.3 Lug Nuts */}
           <WireMesh
             geometry={geos.rimBarrel}
-            rotation={[0, 0, Math.PI / 2]}
             edgeColor="#94a3b8"
-            fillColor="#1e293b"
-            fillOpacity={0.22}
+            fillColor="#334155"
+            fillOpacity={0.28}
+            thresholdAngle={34}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.rimFace}
+            position={[-inwardSign * 0.62, 0, 0]}
+            edgeColor="#e2e8f0"
+            fillColor="#94a3b8"
+            fillOpacity={0.58}
+            thresholdAngle={28}
+            selected={selectedPartId === 'front_wheels_axles'}
+            xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
           <WireMesh
             geometry={geos.wheelHub}
+            position={[-inwardSign * 0.36, 0, 0]}
             rotation={[0, 0, Math.PI / 2]}
-            edgeColor="#e2e8f0"
-            fillColor="#334155"
-            fillOpacity={0.48}
+            edgeColor="#f8fafc"
+            fillColor="#64748b"
+            fillOpacity={0.62}
             clippingPlanes={clippingPlanes}
           />
-
           {Array.from({ length: 5 }).map((_, idx) => {
             const ang = (idx / 5) * Math.PI * 2;
             return (
-              <group key={idx} rotation={[ang, 0, 0]}>
-                <WireMesh
-                  geometry={geos.rimSpoke}
-                  position={[-inwardSign * 0.36, RIM_RADIUS * 0.54, 0.14]}
-                  edgeColor="#cbd5e1"
-                  fillColor="#475569"
-                  fillOpacity={0.42}
-                  clippingPlanes={clippingPlanes}
-                />
-                <WireMesh
-                  geometry={geos.rimSpoke}
-                  position={[-inwardSign * 0.36, RIM_RADIUS * 0.54, -0.14]}
-                  edgeColor="#cbd5e1"
-                  fillColor="#475569"
-                  fillOpacity={0.42}
-                  clippingPlanes={clippingPlanes}
-                />
-              </group>
+              <WireMesh
+                key={idx}
+                geometry={geos.lugNut}
+                position={[-inwardSign * 0.76, Math.cos(ang) * 0.42, Math.sin(ang) * 0.42]}
+                rotation={[0, 0, Math.PI / 2]}
+                edgeColor="#f8fafc"
+                fillColor="#cbd5e1"
+                fillOpacity={0.85}
+                clippingPlanes={clippingPlanes}
+              />
             );
           })}
 
@@ -367,7 +364,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             rotation={[0, 0, Math.PI / 2]}
             edgeColor="#cbd5e1"
             fillColor="#64748b"
-            fillOpacity={0.38}
+            fillOpacity={0.44}
             clippingPlanes={clippingPlanes}
           />
         </group>

@@ -384,3 +384,242 @@ export function createSubframeLoopGeometry(
   ];
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 40, tubeR, 10, true);
 }
+
+/**
+ * True Lathe-Contoured 205/55 R16 Radial Automotive Tire (axis aligned along X!):
+ * - Bulging curved sidewalls, smooth rounded tread shoulders, crowned contact patch,
+ *   and 4 sculpted circumferential rain-drainage tread grooves (ZERO tin-can cylinders or brick paddles!).
+ */
+export function createContouredRadialTireGeometry(
+  tireRadius: number = 3.16,
+  rimRadius: number = 2.03,
+  tireWidth: number = 2.05
+): THREE.BufferGeometry {
+  const hw = tireWidth * 0.5;
+  const bulgeW = hw * 1.06;
+  const treadHalfW = hw * 0.82;
+  const grooveR = tireRadius - 0.075;
+
+  // LatheGeometry revolves (radius=x, axial=y) around local Y axis -> rotateZ(-PI/2) aligns wheel axis with X!
+  const profile: Array<[number, number]> = [
+    [rimRadius - 0.02, -hw * 0.86],
+    [rimRadius + 0.12, -hw * 0.94],
+    [rimRadius + 0.48, -bulgeW],
+    [rimRadius + 0.82, -bulgeW * 0.99],
+    [tireRadius - 0.16, -hw * 0.93],
+    [tireRadius - 0.05, -treadHalfW],
+    // Tread face with 4 realistic circumferential rain grooves
+    [tireRadius - 0.015, -treadHalfW * 0.72],
+    [grooveR, -treadHalfW * 0.66],
+    [grooveR, -treadHalfW * 0.58],
+    [tireRadius - 0.005, -treadHalfW * 0.52],
+    [tireRadius, -treadHalfW * 0.24],
+    [grooveR, -treadHalfW * 0.19],
+    [grooveR, -treadHalfW * 0.11],
+    [tireRadius, 0.0],
+    [grooveR, treadHalfW * 0.11],
+    [grooveR, treadHalfW * 0.19],
+    [tireRadius, treadHalfW * 0.24],
+    [tireRadius - 0.005, treadHalfW * 0.52],
+    [grooveR, treadHalfW * 0.58],
+    [grooveR, treadHalfW * 0.66],
+    [tireRadius - 0.015, treadHalfW * 0.72],
+    // Right shoulder -> sidewall bulge -> bead
+    [tireRadius - 0.05, treadHalfW],
+    [tireRadius - 0.16, hw * 0.93],
+    [rimRadius + 0.82, bulgeW * 0.99],
+    [rimRadius + 0.48, bulgeW],
+    [rimRadius + 0.12, hw * 0.94],
+    [rimRadius - 0.02, hw * 0.86],
+  ];
+
+  const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(pts, 48);
+  geo.rotateZ(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Flush-Inset Contoured Tire Tread Motion Marker (sits FLUSH inside the tread crown so wheel rotation
+ * & FWD/Reverse gear state remain effortless to read without any protruding paddle bricks!).
+ */
+export function createFlushTreadMarkerGeometry(tireWidth: number = 2.05): THREE.BufferGeometry {
+  return createRoundedBoxGeometry(tireWidth * 0.68, 0.032, 0.14, 0.012);
+}
+
+/**
+ * Sculpted Toyota Avensis T25 Facelift 5-Twin-Spoke Alloy Wheel Rim Face (extruded & beveled, axis along X!):
+ * - Outer rim flange ring + 10 contoured window openings forming 5 split twin spokes + recessed 5-lug center hub!
+ */
+export function createAvensisAlloyRimFaceGeometry(rimRadius: number = 2.03): THREE.BufferGeometry {
+  const outerShape = new THREE.Shape();
+  outerShape.absarc(0, 0, rimRadius * 0.96, 0, Math.PI * 2, false);
+
+  // Carve 10 sculpted trapezoidal/teardrop spoke windows (5 wide windows between twin-spoke pairs + 5 narrow split-spoke slots!)
+  for (let k = 0; k < 5; k++) {
+    const baseAng = (k / 5) * Math.PI * 2;
+
+    // 1. Wide ventilation window between twin-spoke pairs (clearly reveals brake rotor & red caliper behind!)
+    const wHole = new THREE.Path();
+    const a0 = baseAng + 0.18;
+    const a1 = baseAng + (Math.PI * 2) / 5 - 0.18;
+    const rInW = rimRadius * 0.34;
+    const rOutW = rimRadius * 0.86;
+    wHole.absarc(0, 0, rOutW, a0, a1, false);
+    wHole.absarc(0, 0, rInW, a1 - 0.06, a0 + 0.06, true);
+    wHole.closePath();
+    outerShape.holes.push(wHole);
+
+    // 2. Narrow split-spoke slot inside each twin spoke
+    const sHole = new THREE.Path();
+    const s0 = baseAng - 0.055;
+    const s1 = baseAng + 0.055;
+    const rInS = rimRadius * 0.42;
+    const rOutS = rimRadius * 0.84;
+    sHole.absarc(0, 0, rOutS, s0, s1, false);
+    sHole.absarc(0, 0, rInS, s1 - 0.015, s0 + 0.015, true);
+    sHole.closePath();
+    outerShape.holes.push(sHole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(outerShape, {
+    depth: 0.16,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.028,
+    bevelSegments: 2,
+    curveSegments: 28,
+  });
+  geo.translate(0, 0, -0.08);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Stepped Alloy Wheel Drop-Center Inner Barrel + Machined Outer Rim Lip Flange (axis along X) */
+export function createAlloyRimBarrelGeometry(
+  rimRadius: number = 2.03,
+  tireWidth: number = 2.05
+): THREE.BufferGeometry {
+  const hw = tireWidth * 0.44;
+  const pts = [
+    new THREE.Vector2(rimRadius + 0.07, -hw),
+    new THREE.Vector2(rimRadius - 0.03, -hw * 0.88),
+    new THREE.Vector2(rimRadius - 0.16, -hw * 0.32),
+    new THREE.Vector2(rimRadius - 0.16, hw * 0.25),
+    new THREE.Vector2(rimRadius - 0.03, hw * 0.88),
+    new THREE.Vector2(rimRadius + 0.07, hw),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 44);
+  geo.rotateZ(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Authentic 2AD-FHV Aluminum Diesel Piston (NCF288E p.1187):
+ * - Stepped shallow toroidal omega combustion bowl in crown + 3 machined piston-ring grooves!
+ */
+export function createDieselPistonGeometry(
+  boreRadius: number = 0.43,
+  height: number = 0.56
+): THREE.BufferGeometry {
+  const r = boreRadius * 0.945;
+  const rg = r * 0.91;
+  const topY = height * 0.5;
+  const botY = -height * 0.5;
+
+  const pts = [
+    // Center raised omega pip -> toroidal bowl trough -> stepped lip -> piston crown
+    new THREE.Vector2(0.0, topY - 0.045),
+    new THREE.Vector2(r * 0.18, topY - 0.065),
+    new THREE.Vector2(r * 0.38, topY - 0.135),
+    new THREE.Vector2(r * 0.52, topY - 0.095),
+    new THREE.Vector2(r * 0.58, topY),
+    new THREE.Vector2(r * 0.96, topY),
+    new THREE.Vector2(r, topY - 0.02),
+    // Ring groove 1 (Top compression ring)
+    new THREE.Vector2(r, topY - 0.075),
+    new THREE.Vector2(rg, topY - 0.075),
+    new THREE.Vector2(rg, topY - 0.105),
+    new THREE.Vector2(r, topY - 0.105),
+    // Ring groove 2 (2nd scraper ring)
+    new THREE.Vector2(r, topY - 0.145),
+    new THREE.Vector2(rg, topY - 0.145),
+    new THREE.Vector2(rg, topY - 0.175),
+    new THREE.Vector2(r, topY - 0.175),
+    // Ring groove 3 (Oil control ring)
+    new THREE.Vector2(r, topY - 0.215),
+    new THREE.Vector2(rg, topY - 0.215),
+    new THREE.Vector2(rg, topY - 0.25),
+    new THREE.Vector2(r, topY - 0.25),
+    // Skirt down to bottom chamfer
+    new THREE.Vector2(r, botY + 0.03),
+    new THREE.Vector2(r * 0.88, botY),
+    new THREE.Vector2(r * 0.78, botY),
+    new THREE.Vector2(r * 0.78, topY - 0.3),
+    new THREE.Vector2(0.0, topY - 0.3),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 36);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Forged Steel Tapered I-Beam Connecting Rod (replaces rectangular BoxGeometry stick!):
+ * - Flared big-end crank bearing saddle + tapered shank + rounded small-end wrist-pin eye!
+ */
+export function createForgedConnectingRodGeometry(rodLength: number = 1.52): THREE.BufferGeometry {
+  const halfL = rodLength * 0.5;
+  const shape = new THREE.Shape();
+  // Profile in Z-Y plane, extruded along X (includes half-circular crank journal saddle at bottom!)
+  shape.moveTo(-0.24, -halfL - 0.04);
+  shape.lineTo(-0.24, -halfL + 0.08);
+  shape.quadraticCurveTo(-0.11, -halfL + 0.3, -0.072, 0);
+  shape.quadraticCurveTo(-0.068, halfL - 0.22, -0.125, halfL);
+  shape.absarc(0, halfL, 0.125, Math.PI, 0, true);
+  shape.quadraticCurveTo(0.068, halfL - 0.22, 0.072, 0);
+  shape.quadraticCurveTo(0.11, -halfL + 0.3, 0.24, -halfL + 0.08);
+  shape.lineTo(0.24, -halfL - 0.04);
+  shape.absarc(0, -halfL - 0.04, 0.15, 0, Math.PI, false);
+  shape.closePath();
+
+  // Small-end wrist-pin bore hole
+  const pinHole = new THREE.Path();
+  pinHole.absarc(0, halfL, 0.058, 0, Math.PI * 2, true);
+  shape.holes.push(pinHole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.09,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.016,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.045);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Finned Cast-Aluminum Denso Smart Alternator Housing (axis along Y before rotation) */
+export function createAlternatorHousingGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.05, -0.34),
+    new THREE.Vector2(0.32, -0.34),
+    new THREE.Vector2(0.41, -0.24),
+    new THREE.Vector2(0.43, -0.1),
+    new THREE.Vector2(0.39, -0.06),
+    new THREE.Vector2(0.43, -0.01),
+    new THREE.Vector2(0.39, 0.03),
+    new THREE.Vector2(0.43, 0.08),
+    new THREE.Vector2(0.43, 0.24),
+    new THREE.Vector2(0.34, 0.32),
+    new THREE.Vector2(0.14, 0.34),
+    new THREE.Vector2(0.05, 0.34),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 20);
+  geo.computeVertexNormals();
+  return geo;
+}

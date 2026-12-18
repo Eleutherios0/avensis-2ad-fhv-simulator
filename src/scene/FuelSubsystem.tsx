@@ -27,12 +27,14 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     // 0. Rear 60L Saddle Fuel Tank + Filler Neck + Underbody Supply/Return Lines routed up Driver-Rear (+X) Firewall
     const fuelTank = createFuelTankGeometry();
     const tankPickupRing = new THREE.CylinderGeometry(0.24, 0.24, 0.14, 14);
+    // Verified from Real T25 Wagon Photos: Fuel filler flap sits on the LEFT (+X, Driver Side) Rear Quarter Panel (Z ~ -26.25, Y ~ 4.25)!
     const fillerNeckCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.fuelTank[0] - 1.25, POS.fuelTank[1] + 0.25, POS.fuelTank[2] - 0.1),
-      new THREE.Vector3(POS.fuelTank[0] - 1.95, POS.fuelTank[1] + 1.05, POS.fuelTank[2] - 0.35),
-      new THREE.Vector3(POS.fuelTank[0] - 2.15, POS.fuelTank[1] + 1.55, POS.fuelTank[2] - 0.4),
+      new THREE.Vector3(POS.fuelTank[0] + 1.28, POS.fuelTank[1] + 0.22, POS.fuelTank[2] - 0.35),
+      new THREE.Vector3(4.65, 0.45, -24.85),
+      new THREE.Vector3(6.85, 2.35, -25.95),
+      new THREE.Vector3(7.95, 4.18, -26.25),
     ]);
-    const fillerNeck = new THREE.TubeGeometry(fillerNeckCurve, 14, 0.085, 8, false);
+    const fillerNeck = new THREE.TubeGeometry(fillerNeckCurve, 20, 0.085, 8, false);
 
     const underbodySupplyCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.fuelTank[0] + 0.45, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.75),

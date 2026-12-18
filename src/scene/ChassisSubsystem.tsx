@@ -15,7 +15,11 @@ import {
   TRACK_HALF,
 } from '../data/dimensions';
 import {
+  createAlloyRimBarrelGeometry,
+  createAvensisAlloyRimFaceGeometry,
   createBrakeCaliperGeometry,
+  createContouredRadialTireGeometry,
+  createFlushTreadMarkerGeometry,
   createRoundedBoxGeometry,
   createSubframeLoopGeometry,
   createWishboneArmGeometry,
@@ -153,15 +157,15 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       false
     );
 
-    // True-Scale Rear Ghost Wheels (205/55 R16: R=3.16, W=2.05) + 280mm Rear Disc & Drum-in-Hat Parking Brake
-    const tireOuter = new THREE.CylinderGeometry(TIRE_RADIUS, TIRE_RADIUS, TIRE_WIDTH, 32, 1, true);
-    const tireSidewall = new THREE.RingGeometry(RIM_RADIUS, TIRE_RADIUS, 32);
-    const treadChevron = new THREE.BoxGeometry(TIRE_WIDTH * 0.86, 0.07, 0.18);
-    const rimBarrel = new THREE.CylinderGeometry(RIM_RADIUS, RIM_RADIUS, TIRE_WIDTH * 0.82, 24, 1, true);
-    const rimSpoke = new THREE.BoxGeometry(0.18, RIM_RADIUS * 0.86, 0.18);
-    const wheelHub = new THREE.CylinderGeometry(0.46, 0.46, TIRE_WIDTH * 0.85, 14);
-    const rearBrakeDisc = new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24);
-    const rearDrumHat = new THREE.CylinderGeometry(0.86, 0.86, 0.34, 18);
+    // True-Scale Rear Sculpted Wheels (205/55 R16 Lathe-Contoured Tire + 5-Twin-Spoke Avensis Alloy Rim + 5 Lug Nuts + 280mm Rear Disc)
+    const contouredTire = createContouredRadialTireGeometry(TIRE_RADIUS, RIM_RADIUS, TIRE_WIDTH);
+    const treadMarker = createFlushTreadMarkerGeometry(TIRE_WIDTH);
+    const rimBarrel = createAlloyRimBarrelGeometry(RIM_RADIUS, TIRE_WIDTH);
+    const rimFace = createAvensisAlloyRimFaceGeometry(RIM_RADIUS);
+    const wheelHub = new THREE.CylinderGeometry(0.62, 0.66, 0.24, 20);
+    const lugNut = new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6);
+    const rearBrakeDisc = new THREE.CylinderGeometry(1.4, 1.4, 0.12, 28);
+    const rearDrumHat = new THREE.CylinderGeometry(0.86, 0.86, 0.34, 20);
     const rearBrakeCaliper = createBrakeCaliperGeometry(1.4, 0.36);
 
     // 4. Master Cylinder, Filleted ABS/VSC Hydraulic Actuator Block & 4-Wheel Rigid Brake Lines
@@ -243,12 +247,12 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       rearSwayBar,
       handbrakeLeft,
       handbrakeRight,
-      tireOuter,
-      tireSidewall,
-      treadChevron,
+      contouredTire,
+      treadMarker,
       rimBarrel,
-      rimSpoke,
+      rimFace,
       wheelHub,
+      lugNut,
       rearBrakeDisc,
       rearDrumHat,
       rearBrakeCaliper,
@@ -291,62 +295,84 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
         />
 
         <group ref={spinRef}>
+          {/* Lathe-Contoured 205/55 R16 Radial Tire (bulging sidewalls, rounded shoulders & 4 rain grooves) */}
           <WireMesh
-            geometry={geos.tireOuter}
-            rotation={[0, 0, Math.PI / 2]}
-            edgeColor="#94a3b8"
+            geometry={geos.contouredTire}
+            edgeColor="#64748b"
             fillColor="#0f172a"
-            fillOpacity={0.12}
-            edgeOpacity={0.3}
+            fillOpacity={0.22}
+            edgeOpacity={0.18}
+            thresholdAngle={36}
             selected={selectedPartId === 'rear_suspension_wheels'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
-          {[-TIRE_WIDTH * 0.5, TIRE_WIDTH * 0.5].map((dx, i) => (
-            <mesh key={i} geometry={geos.tireSidewall} position={[dx, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <meshBasicMaterial
-                color="#94a3b8"
-                transparent
-                opacity={0.07}
-                side={THREE.DoubleSide}
-                depthWrite={false}
-                clippingPlanes={clippingPlanes}
-              />
-            </mesh>
-          ))}
 
+          {/* Flush-Inset Tread Motion Sipes (ZERO protruding blocks; smooth silhouette + instant rotation feedback!) */}
           {Array.from({ length: 12 }).map((_, idx) => {
             const ang = (idx / 12) * Math.PI * 2;
             return (
               <group key={idx} rotation={[ang, 0, 0]}>
                 <WireMesh
-                  geometry={geos.treadChevron}
-                  position={[0, TIRE_RADIUS, 0]}
+                  geometry={geos.treadMarker}
+                  position={[0, TIRE_RADIUS - 0.014, 0]}
                   edgeColor={activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#38bdf8'}
                   fillColor={activeGear === -1 ? '#7f1d1d' : '#1e3a5f'}
-                  fillOpacity={0.35}
+                  fillOpacity={0.34}
                   clippingPlanes={clippingPlanes}
                 />
               </group>
             );
           })}
 
-          <WireMesh geometry={geos.rimBarrel} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.22} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.wheelHub} rotation={[0, 0, Math.PI / 2]} edgeColor="#e2e8f0" fillColor="#334155" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
-
+          {/* Sculpted 5-Twin-Spoke Toyota Avensis T25 Alloy Rim Face + Drop-Center Barrel + 5x114.3 Lug Nuts */}
+          <WireMesh
+            geometry={geos.rimBarrel}
+            edgeColor="#94a3b8"
+            fillColor="#334155"
+            fillOpacity={0.28}
+            thresholdAngle={34}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.rimFace}
+            position={[-inwardSign * 0.62, 0, 0]}
+            edgeColor="#e2e8f0"
+            fillColor="#94a3b8"
+            fillOpacity={0.58}
+            thresholdAngle={28}
+            selected={selectedPartId === 'rear_suspension_wheels'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.wheelHub}
+            position={[-inwardSign * 0.36, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#f8fafc"
+            fillColor="#64748b"
+            fillOpacity={0.62}
+            clippingPlanes={clippingPlanes}
+          />
           {Array.from({ length: 5 }).map((_, idx) => {
             const ang = (idx / 5) * Math.PI * 2;
             return (
-              <group key={idx} rotation={[ang, 0, 0]}>
-                <WireMesh geometry={geos.rimSpoke} position={[-inwardSign * 0.36, RIM_RADIUS * 0.54, 0.14]} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-                <WireMesh geometry={geos.rimSpoke} position={[-inwardSign * 0.36, RIM_RADIUS * 0.54, -0.14]} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-              </group>
+              <WireMesh
+                key={idx}
+                geometry={geos.lugNut}
+                position={[-inwardSign * 0.76, Math.cos(ang) * 0.42, Math.sin(ang) * 0.42]}
+                rotation={[0, 0, Math.PI / 2]}
+                edgeColor="#f8fafc"
+                fillColor="#cbd5e1"
+                fillOpacity={0.85}
+                clippingPlanes={clippingPlanes}
+              />
             );
           })}
 
           {/* 280mm Rear Disc + Internal Drum-in-Hat Parking Brake Hub */}
-          <WireMesh geometry={geos.rearBrakeDisc} position={[inwardSign * 0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.rearDrumHat} position={[inwardSign * 0.52, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fbbf24" fillColor="#78350f" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.rearBrakeDisc} position={[inwardSign * 0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.44} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.rearDrumHat} position={[inwardSign * 0.52, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fbbf24" fillColor="#78350f" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
         </group>
       </group>
     );

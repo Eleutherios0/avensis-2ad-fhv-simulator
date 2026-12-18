@@ -7,6 +7,7 @@ import { liveSim } from '../engine/liveState';
 import { CYLINDER_X, POS } from '../data/dimensions';
 import {
   createOvalMufflerGeometry,
+  createRoundedBoxGeometry,
   createTaperedCanisterGeometry,
   createTurboVoluteGeometry,
 } from './SculptedGeometries';
@@ -110,7 +111,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     tailpipeTip.rotateX(Math.PI / 2);
 
     // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler (ad_cooling.png #1) + Corrugated Pipe wrapping -X side to Front-Left EGR Valve!
-    const egrCoolerCan = new THREE.BoxGeometry(1.18, 0.38, 0.42);
+    const egrCoolerCan = createRoundedBoxGeometry(1.18, 0.38, 0.42, 0.09);
     const egrBypassPod = new THREE.CylinderGeometry(0.13, 0.13, 0.16, 12);
     const egrFeedFromExhCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
@@ -149,8 +150,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     // EGT Sensors B1S1 & B1S2 + A/F Lambda Probe
     const egtProbe = new THREE.CylinderGeometry(0.045, 0.045, 0.46, 8);
 
-    // Firewall DPF Differential Pressure Sensor + Pipe No.1 (Upstream) & Pipe No.2 (Downstream)
-    const diffSensorBox = new THREE.BoxGeometry(0.46, 0.34, 0.26);
+    // Firewall DPF Differential Pressure Sensor (Denso 89480-20030) + Pipe No.1 (Upstream) & Pipe No.2 (Downstream)
+    const diffSensorBox = createRoundedBoxGeometry(0.46, 0.34, 0.26, 0.065);
     const diffPortNipple = new THREE.CylinderGeometry(0.038, 0.038, 0.18, 8);
 
     const pipe1Curve = new THREE.CatmullRomCurve3([

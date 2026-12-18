@@ -173,8 +173,8 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'full_vehicle',
     label: 'Tam Avensis (1:1)',
-    position: [28.5, 13.5, 8.0],
-    target: [0.0, -0.4, -14.5],
+    position: [31.5, 11.8, 13.5],
+    target: [0.0, 2.2, -14.8],
   },
   {
     id: 'underbody',

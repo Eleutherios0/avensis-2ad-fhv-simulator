@@ -23,9 +23,12 @@ import {
   SCALE_M_TO_SCENE,
 } from '../data/dimensions';
 import {
+  createAlternatorHousingGeometry,
   createCamLobeGeometry,
   createCrankCounterweightGeometry,
   createCylinderHeadGeometry,
+  createDieselPistonGeometry,
+  createForgedConnectingRodGeometry,
   createRoundedBoxGeometry,
   createSculptedBlockGeometry,
   createValveCoverGeometry,
@@ -71,9 +74,10 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const headBox = createCylinderHeadGeometry(4.02);
     const valveCover = createValveCoverGeometry(3.92);
     const oilCap = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12);
-    const pistonBody = new THREE.CylinderGeometry(BORE_RADIUS * 0.94, BORE_RADIUS * 0.94, PISTON_HEIGHT, 18);
-    const pistonBowl = new THREE.CylinderGeometry(BORE_RADIUS * 0.52, BORE_RADIUS * 0.38, 0.14, 14);
-    const rodGeo = new THREE.BoxGeometry(0.1, ROD_LENGTH, 0.14);
+    const pistonBody = createDieselPistonGeometry(BORE_RADIUS, PISTON_HEIGHT);
+    const pistonBowl = new THREE.TorusGeometry(BORE_RADIUS * 0.38, 0.032, 8, 20);
+    pistonBowl.rotateX(Math.PI / 2);
+    const rodGeo = createForgedConnectingRodGeometry(ROD_LENGTH);
     const crankMain = new THREE.CylinderGeometry(0.16, 0.16, 4.3, 14);
     const crankThrow = new THREE.CylinderGeometry(0.125, 0.125, 0.36, 12);
     const crankWeb = createCrankCounterweightGeometry(0.1);
@@ -142,9 +146,9 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const combustionDisk = new THREE.CylinderGeometry(BORE_RADIUS * 0.88, BORE_RADIUS * 0.88, 0.28, 16);
 
     // Finned Alternator (-X passenger belt side) & 12V Battery + B31 IB/THB Sensor (+X driver corner!)
-    const altBody = new THREE.CylinderGeometry(0.42, 0.42, 0.62, 16);
-    const altEndCap = new THREE.CylinderGeometry(0.34, 0.42, 0.14, 16);
-    const altPulley = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 14);
+    const altBody = createAlternatorHousingGeometry();
+    const altEndCap = new THREE.CylinderGeometry(0.34, 0.41, 0.14, 20);
+    const altPulley = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 18);
     const batteryBox = createRoundedBoxGeometry(0.95, 0.72, 0.64, 0.09);
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);

@@ -5,7 +5,7 @@ import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { CYLINDER_X, POS } from '../data/dimensions';
-import { createAirboxGeometry, createTurboVoluteGeometry } from './SculptedGeometries';
+import { createAirboxGeometry, createRoundedBoxGeometry, createTurboVoluteGeometry } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface IntakeTurboSubsystemProps {
@@ -87,9 +87,9 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
     const hotChargePipe = new THREE.TubeGeometry(hotChargeCurve, 34, 0.135, 10, false);
 
     // Finned Front-Mount Intercooler with tapered cast end tanks
-    const icCore = new THREE.BoxGeometry(2.6, 0.62, 0.24);
-    const icFinBar = new THREE.BoxGeometry(2.58, 0.03, 0.26);
-    const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 12);
+    const icCore = createRoundedBoxGeometry(2.6, 0.62, 0.26, 0.055);
+    const icFinBar = new THREE.BoxGeometry(2.56, 0.028, 0.27);
+    const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 14);
 
     // 5. Cold charge pipe: Intercooler (-X passenger end-tank) -> Up front-left (-X) -> Diesel Throttle -> Intake Manifold (-X inlet!)
     const coldChargeCurve = new THREE.CatmullRomCurve3([
