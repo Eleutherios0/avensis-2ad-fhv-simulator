@@ -289,3 +289,98 @@ export function createCrankCounterweightGeometry(thicknessX: number = 0.1): THRE
   geo.computeVertexNormals();
   return geo;
 }
+
+/** Filleted automotive housing (battery, ABS block, fuse box, ECU) with rounded corners & bevels */
+export function createRoundedBoxGeometry(
+  w: number,
+  h: number,
+  d: number,
+  r: number = 0.08
+): THREE.BufferGeometry {
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const cr = Math.min(r, hw * 0.45, hh * 0.45);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + cr, -hh);
+  shape.lineTo(hw - cr, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + cr);
+  shape.lineTo(hw, hh - cr);
+  shape.quadraticCurveTo(hw, hh, hw - cr, hh);
+  shape.lineTo(-hw + cr, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - cr);
+  shape.lineTo(-hw, -hh + cr);
+  shape.quadraticCurveTo(-hw, -hh, -hw + cr, -hh);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.04, d - cr * 0.8),
+    bevelEnabled: true,
+    bevelThickness: cr * 0.4,
+    bevelSize: cr * 0.35,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -(d - cr * 0.8) * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Curved C-shaped wrap-around automotive brake caliper hugging the brake rotor */
+export function createBrakeCaliperGeometry(
+  rotorRadius: number = 1.48,
+  thicknessX: number = 0.44
+): THREE.BufferGeometry {
+  const rIn = rotorRadius * 0.68;
+  const rOut = rotorRadius * 1.07;
+  const a0 = -0.38;
+  const a1 = 0.38;
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, rOut, a0, a1, false);
+  shape.absarc(0, 0, rIn, a1, a0, true);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thicknessX,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.04,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -thicknessX * 0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Hydroformed V-shaped tubular A-arm wishbone (Front lower control arm / Rear double-wishbone arm) */
+export function createWishboneArmGeometry(
+  reachX: number,
+  spreadZ: number,
+  tubeR: number = 0.11
+): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector3(0, 0, -spreadZ * 0.5),
+    new THREE.Vector3(reachX * 0.65, 0.08, -spreadZ * 0.28),
+    new THREE.Vector3(reachX, 0.14, 0),
+    new THREE.Vector3(reachX * 0.65, 0.08, spreadZ * 0.28),
+    new THREE.Vector3(0, 0, spreadZ * 0.5),
+  ];
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, tubeR, 8, false);
+}
+
+/** Hydroformed closed-loop curved steel subframe (Подрамник) */
+export function createSubframeLoopGeometry(
+  halfW: number,
+  halfZ: number,
+  tubeR: number = 0.18
+): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector3(-halfW, 0, halfZ * 0.85),
+    new THREE.Vector3(0, 0.06, halfZ),
+    new THREE.Vector3(halfW, 0, halfZ * 0.85),
+    new THREE.Vector3(halfW * 1.04, 0.08, 0),
+    new THREE.Vector3(halfW, 0, -halfZ * 0.85),
+    new THREE.Vector3(0, 0.06, -halfZ),
+    new THREE.Vector3(-halfW, 0, -halfZ * 0.85),
+    new THREE.Vector3(-halfW * 1.04, 0.08, 0),
+  ];
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 40, tubeR, 10, true);
+}

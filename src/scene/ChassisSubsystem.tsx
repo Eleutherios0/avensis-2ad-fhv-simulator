@@ -14,6 +14,12 @@ import {
   TIRE_WIDTH,
   TRACK_HALF,
 } from '../data/dimensions';
+import {
+  createBrakeCaliperGeometry,
+  createRoundedBoxGeometry,
+  createSubframeLoopGeometry,
+  createWishboneArmGeometry,
+} from './SculptedGeometries';
 import { PartGroup, WireMesh } from './WireframeHelpers';
 
 interface ChassisSubsystemProps {
@@ -52,14 +58,14 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps, wireR, 6, false);
     };
 
-    // 1. Front Steel Subframe, MacPherson Struts, Lower Arms & Front Sway Bar
-    const frontSubframeBeamX = new THREE.BoxGeometry(8.6, 0.34, 0.52);
-    const frontSubframeSideZ = new THREE.BoxGeometry(0.46, 0.32, 4.4);
-    const lowerControlArm = new THREE.BoxGeometry(3.25, 0.16, 0.52);
-    const macPhersonDamper = new THREE.CylinderGeometry(0.18, 0.22, 4.35, 12);
+    // 1. Hydroformed Curved Front Steel Subframe, V-Shaped Tubular Wishbones, MacPherson Struts & Front Sway Bar
+    const frontSubframeLoop = createSubframeLoopGeometry(4.15, 1.95, 0.2);
+    const lowerWishboneRight = createWishboneArmGeometry(-3.15, 1.95, 0.125);
+    const lowerWishboneLeft = createWishboneArmGeometry(3.15, 1.95, 0.125);
+    const macPhersonDamper = new THREE.CylinderGeometry(0.18, 0.22, 4.35, 14);
     const macPhersonSpring = makeCoilSpring(0.56, 2.35, 5, 0.068);
-    const strutTopMount = new THREE.CylinderGeometry(0.52, 0.58, 0.24, 14);
-    const steeringKnuckle = new THREE.BoxGeometry(0.48, 1.35, 0.72);
+    const strutTopMount = new THREE.CylinderGeometry(0.52, 0.58, 0.24, 16);
+    const steeringKnuckle = createRoundedBoxGeometry(0.46, 1.32, 0.72, 0.14);
     const frontSwayBar = new THREE.TubeGeometry(
       new THREE.CatmullRomCurve3([
         new THREE.Vector3(-TRACK_HALF + 0.9, AXLE_Y - 0.5, FRONT_AXLE_Z - 0.15),
@@ -102,11 +108,12 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       false
     );
 
-    // 3. Rear Double-Wishbone Independent Suspension, Rear Subframe, Handbrake Cables & Rotating Rear Ghost Wheels
-    const rearSubframeBeamX = new THREE.BoxGeometry(9.2, 0.42, 0.62);
-    const rearSubframeSideZ = new THREE.BoxGeometry(0.48, 0.36, 3.85);
-    const rearLowerArm = new THREE.BoxGeometry(3.35, 0.18, 0.46);
-    const rearUpperArm = new THREE.BoxGeometry(2.85, 0.14, 0.34);
+    // 3. Hydroformed Rear Subframe, Double-Wishbone Curved Arms, Handbrake Cables & Rotating Rear Ghost Wheels
+    const rearSubframeLoop = createSubframeLoopGeometry(4.35, 1.65, 0.21);
+    const rearLowerWishboneRight = createWishboneArmGeometry(-3.25, 1.65, 0.12);
+    const rearLowerWishboneLeft = createWishboneArmGeometry(3.25, 1.65, 0.12);
+    const rearUpperWishboneRight = createWishboneArmGeometry(-2.75, 1.15, 0.095);
+    const rearUpperWishboneLeft = createWishboneArmGeometry(2.75, 1.15, 0.095);
     const rearCoilSpring = makeCoilSpring(0.52, 2.15, 5, 0.068);
     const rearShock = new THREE.CylinderGeometry(0.16, 0.18, 3.65, 12);
     const rearSwayBar = new THREE.TubeGeometry(
@@ -155,11 +162,11 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
     const wheelHub = new THREE.CylinderGeometry(0.46, 0.46, TIRE_WIDTH * 0.85, 14);
     const rearBrakeDisc = new THREE.CylinderGeometry(1.4, 1.4, 0.12, 24);
     const rearDrumHat = new THREE.CylinderGeometry(0.86, 0.86, 0.34, 18);
-    const rearBrakeCaliper = new THREE.BoxGeometry(0.36, 0.64, 0.48);
+    const rearBrakeCaliper = createBrakeCaliperGeometry(1.4, 0.36);
 
-    // 4. Master Cylinder, ABS/VSC Hydraulic Actuator Block & 4-Wheel Rigid Brake Lines
+    // 4. Master Cylinder, Filleted ABS/VSC Hydraulic Actuator Block & 4-Wheel Rigid Brake Lines
     const masterCylinder = new THREE.CylinderGeometry(0.16, 0.16, 0.68, 12);
-    const absBlockBody = new THREE.BoxGeometry(0.68, 0.62, 0.72);
+    const absBlockBody = createRoundedBoxGeometry(0.68, 0.62, 0.72, 0.1);
     const absMotorCan = new THREE.CylinderGeometry(0.24, 0.24, 0.46, 14);
 
     const brakeLineFL = new THREE.TubeGeometry(
@@ -211,9 +218,9 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
     );
 
     return {
-      frontSubframeBeamX,
-      frontSubframeSideZ,
-      lowerControlArm,
+      frontSubframeLoop,
+      lowerWishboneRight,
+      lowerWishboneLeft,
       macPhersonDamper,
       macPhersonSpring,
       strutTopMount,
@@ -226,10 +233,11 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       steeringColumn,
       steeringWheelRim,
       pasPressureLine,
-      rearSubframeBeamX,
-      rearSubframeSideZ,
-      rearLowerArm,
-      rearUpperArm,
+      rearSubframeLoop,
+      rearLowerWishboneRight,
+      rearLowerWishboneLeft,
+      rearUpperWishboneRight,
+      rearUpperWishboneLeft,
       rearCoilSpring,
       rearShock,
       rearSwayBar,
@@ -271,14 +279,14 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
 
     return (
       <group position={pos}>
-        {/* Stationary Red Rear Brake Caliper */}
+        {/* Stationary Curved C-Shaped Red Rear Brake Caliper hugging rotor */}
         <WireMesh
           geometry={geos.rearBrakeCaliper}
-          position={[inwardSign * 0.42, 0.48, 0.92]}
-          rotation={[-0.45, 0, 0]}
+          position={[inwardSign * 0.42, 0, 0]}
+          rotation={[0.42, 0, 0]}
           edgeColor="#f87171"
           fillColor="#991b1b"
-          fillOpacity={0.72}
+          fillOpacity={0.76}
           clippingPlanes={clippingPlanes}
         />
 
@@ -346,19 +354,23 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
 
   return (
     <group>
-      {/* 1. FRONT STEEL SUBFRAME, MACPHERSON STRUTS, LOWER CONTROL ARMS & FRONT SWAY BAR */}
+      {/* 1. HYDROFORMED FRONT STEEL SUBFRAME, MACPHERSON STRUTS, V-SHAPED WISHBONES & FRONT SWAY BAR */}
       <PartGroup partId="front_suspension_subframe" badgeOffset={[0, -2.35, -0.85]}>
-        <WireMesh geometry={geos.frontSubframeBeamX} position={[0, -1.88, 1.35]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'front_suspension_subframe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.frontSubframeBeamX} position={[0, -1.88, -2.55]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'front_suspension_subframe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        {([-4.1, 4.1] as const).map((sx) => (
-          <WireMesh key={sx} geometry={geos.frontSubframeSideZ} position={[sx, -1.88, -0.6]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'front_suspension_subframe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        ))}
+        <WireMesh geometry={geos.frontSubframeLoop} position={[0, -1.88, -0.6]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.62} selected={selectedPartId === 'front_suspension_subframe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.frontSwayBar} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} selected={selectedPartId === 'front_suspension_subframe'} clippingPlanes={clippingPlanes} />
 
-        {/* Left (+X) & Right (-X) Front Lower Control Arms, Knuckles & MacPherson Coil-Over Struts */}
+        {/* Left (+X) & Right (-X) Front V-Shaped Lower Control Arms, Knuckles & MacPherson Coil-Over Struts */}
         {([-1, 1] as const).map((sign) => (
           <group key={sign}>
-            <WireMesh geometry={geos.lowerControlArm} position={[sign * 5.25, -1.55, FRONT_AXLE_Z]} rotation={[0, 0, sign * 0.14]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.65} selected={selectedPartId === 'front_suspension_subframe'} clippingPlanes={clippingPlanes} />
+            <WireMesh
+              geometry={sign === 1 ? geos.lowerWishboneLeft : geos.lowerWishboneRight}
+              position={[sign * 3.85, -1.62, FRONT_AXLE_Z]}
+              edgeColor="#94a3b8"
+              fillColor="#334155"
+              fillOpacity={0.68}
+              selected={selectedPartId === 'front_suspension_subframe'}
+              clippingPlanes={clippingPlanes}
+            />
             <WireMesh geometry={geos.steeringKnuckle} position={[sign * (TRACK_HALF - 0.85), AXLE_Y, FRONT_AXLE_Z]} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
             <group position={[sign * (TRACK_HALF - 1.15), 1.65, FRONT_AXLE_Z]} rotation={[0, 0, sign * 0.14]}>
               <WireMesh geometry={geos.macPhersonDamper} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.62} selected={selectedPartId === 'front_suspension_subframe'} clippingPlanes={clippingPlanes} />
@@ -384,25 +396,20 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
         <WireMesh geometry={geos.pasPressureLine} edgeColor="#f59e0b" fillColor="#78350f" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 3. REAR DOUBLE-WISHBONE INDEPENDENT SUSPENSION, SUBFRAME, HANDBRAKE CABLES & FREE-ROLLING FWD REAR WHEELS */}
+      {/* 3. HYDROFORMED REAR SUBFRAME, DOUBLE-WISHBONE SUSPENSION, HANDBRAKE CABLES & FREE-ROLLING FWD REAR WHEELS */}
       <PartGroup partId="rear_suspension_wheels" badgeOffset={[0, 1.55, REAR_AXLE_Z]}>
-        {/* Rear Steel Subframe at True 2,700 mm Wheelbase (Z = -27.55) */}
-        <WireMesh geometry={geos.rearSubframeBeamX} position={[0, -0.95, REAR_AXLE_Z + 1.55]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'rear_suspension_wheels'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.rearSubframeBeamX} position={[0, -0.95, REAR_AXLE_Z - 1.55]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'rear_suspension_wheels'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        {([-4.35, 4.35] as const).map((sx) => (
-          <WireMesh key={sx} geometry={geos.rearSubframeSideZ} position={[sx, -0.95, REAR_AXLE_Z]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'rear_suspension_wheels'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        ))}
+        <WireMesh geometry={geos.rearSubframeLoop} position={[0, -0.95, REAR_AXLE_Z]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.62} selected={selectedPartId === 'rear_suspension_wheels'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.rearSwayBar} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
 
         {/* Twin Parking-Brake (Handbrake) Cables from Cabin Tunnel to Rear Drum-in-Hat Hubs */}
         <WireMesh geometry={geos.handbrakeLeft} edgeColor="#f59e0b" fillColor="#78350f" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.handbrakeRight} edgeColor="#f59e0b" fillColor="#78350f" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
 
-        {/* Left & Right Double-Wishbone Upper/Lower Arms, Rear Coil Springs & Dampers */}
+        {/* Left & Right Curved Double-Wishbone Upper/Lower Arms, Rear Coil Springs & Dampers */}
         {([-1, 1] as const).map((sign) => (
           <group key={sign}>
-            <WireMesh geometry={geos.rearLowerArm} position={[sign * 5.45, -1.12, REAR_AXLE_Z]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.65} selected={selectedPartId === 'rear_suspension_wheels'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.rearUpperArm} position={[sign * 5.65, 0.12, REAR_AXLE_Z - 0.32]} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.62} selected={selectedPartId === 'rear_suspension_wheels'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={sign === 1 ? geos.rearLowerWishboneLeft : geos.rearLowerWishboneRight} position={[sign * 3.95, -1.08, REAR_AXLE_Z]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.68} selected={selectedPartId === 'rear_suspension_wheels'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={sign === 1 ? geos.rearUpperWishboneLeft : geos.rearUpperWishboneRight} position={[sign * 4.25, 0.12, REAR_AXLE_Z - 0.15]} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.65} selected={selectedPartId === 'rear_suspension_wheels'} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.rearCoilSpring} position={[sign * 5.55, 0.35, REAR_AXLE_Z + 0.35]} edgeColor="#38bdf8" fillColor="#0284c7" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.rearShock} position={[sign * 6.05, 0.82, REAR_AXLE_Z - 0.45]} rotation={[0, 0, sign * 0.12]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
           </group>

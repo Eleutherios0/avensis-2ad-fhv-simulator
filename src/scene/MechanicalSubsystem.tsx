@@ -26,6 +26,7 @@ import {
   createCamLobeGeometry,
   createCrankCounterweightGeometry,
   createCylinderHeadGeometry,
+  createRoundedBoxGeometry,
   createSculptedBlockGeometry,
   createValveCoverGeometry,
 } from './SculptedGeometries';
@@ -144,7 +145,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const altBody = new THREE.CylinderGeometry(0.42, 0.42, 0.62, 16);
     const altEndCap = new THREE.CylinderGeometry(0.34, 0.42, 0.14, 16);
     const altPulley = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 14);
-    const batteryBox = new THREE.BoxGeometry(0.95, 0.72, 0.64);
+    const batteryBox = createRoundedBoxGeometry(0.95, 0.72, 0.64, 0.09);
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
 

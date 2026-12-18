@@ -15,7 +15,12 @@ import {
   TIRE_WIDTH,
   TRACK_HALF,
 } from '../data/dimensions';
-import { createGearboxGeometry, createOilSumpGeometry } from './SculptedGeometries';
+import {
+  createBrakeCaliperGeometry,
+  createGearboxGeometry,
+  createOilSumpGeometry,
+  createRoundedBoxGeometry,
+} from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface LubricationAndDrivetrainSubsystemProps {
@@ -147,7 +152,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const rimSpoke = new THREE.BoxGeometry(0.18, RIM_RADIUS * 0.86, 0.18);
     const wheelHub = new THREE.CylinderGeometry(0.46, 0.46, TIRE_WIDTH * 0.85, 14);
     const brakeDisc = new THREE.CylinderGeometry(1.48, 1.48, 0.15, 24); // 295 mm front ventilated rotor!
-    const brakeCaliper = new THREE.BoxGeometry(0.42, 0.78, 0.56);
+    const brakeCaliper = createBrakeCaliperGeometry(1.48, 0.42);
 
     // 4. Auxiliaries & Split Electronics
     const starterBody = new THREE.CylinderGeometry(0.18, 0.18, 0.72, 12);
@@ -164,9 +169,9 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const brakeBoosterDrum = new THREE.CylinderGeometry(0.58, 0.58, 0.3, 18);
     const brakeFluidReservoir = new THREE.BoxGeometry(0.3, 0.28, 0.42);
     const brakeFluidCap = new THREE.CylinderGeometry(0.095, 0.095, 0.06, 12);
-    const fuseRelayBox = new THREE.BoxGeometry(0.52, 0.44, 0.92);
-    const ecuHousing = new THREE.BoxGeometry(0.26, 0.74, 0.66);
-    const eduHousing = new THREE.BoxGeometry(0.24, 0.56, 0.54);
+    const fuseRelayBox = createRoundedBoxGeometry(0.52, 0.44, 0.92, 0.09);
+    const ecuHousing = createRoundedBoxGeometry(0.26, 0.74, 0.66, 0.06);
+    const eduHousing = createRoundedBoxGeometry(0.24, 0.56, 0.54, 0.06);
 
     return {
       oilSump,
@@ -261,14 +266,14 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
 
     return (
       <group position={pos}>
-        {/* Stationary Red Front Brake Caliper */}
+        {/* Stationary Curved C-Shaped Red Front Brake Caliper hugging 295mm rotor */}
         <WireMesh
           geometry={geos.brakeCaliper}
-          position={[inwardSign * 0.42, 0.58, 1.02]}
-          rotation={[-0.45, 0, 0]}
+          position={[inwardSign * 0.42, 0, 0]}
+          rotation={[0.42, 0, 0]}
           edgeColor="#f87171"
           fillColor="#991b1b"
-          fillOpacity={0.72}
+          fillOpacity={0.76}
           clippingPlanes={clippingPlanes}
         />
 
