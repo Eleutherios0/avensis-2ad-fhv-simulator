@@ -1,22 +1,20 @@
 /**
- * Verified 3D coordinate & dimension constants for the LHD Toyota Avensis T25 (ADT251, 2006–2007) 2.2 D-CAT (2AD-FHV).
- * Cross-verified visually against official Toyota NCF288E / RM01N3E manuals and 41 real Avensis T25 open-hood photos.
+ * TRUE 1:100mm SCALE (1 scene unit = 100 mm = 0.1 m) coordinate & dimension constants for the
+ * LHD Toyota Avensis T25 (ADT251, 2006–2007) 2.2 D-CAT (2AD-FHV + EA60 6MT, FWD).
  *
- * Coordinate Convention: Right-handed Y-up, 1 scene unit = 100 mm (0.1 m).
- * Origin (0, 0, 0) = Crankshaft axis midpoint between Cylinder 2 and Cylinder 3.
+ * Factory Avensis T25 Dimensions (Verified):
+ * - Wheelbase:         2,700 mm = 27.00 units (Front Axle Z = -0.55 -> Rear Axle Z = -27.55)
+ * - Front/Rear Track:  1,515 mm = 15.15 units (Left Wheel X = +7.58, Right Wheel X = -7.58)
+ * - Tires (205/55R16): Outer Diameter 632 mm -> Radius = 3.16 units, Width = 2.05 units
+ * - Ground Plane:      Y = -0.55 - 3.16 = -3.71 (Subframe bottom Y = -2.18 -> ~153 mm factory ground clearance!)
+ * - Overall Length:    ~4,645 mm (Front Bumper Z = +7.8 .. Rear Tailpipe Exit Z = -35.8)
+ * - Engine Core:       86 mm bore (R=0.43), 96 mm stroke (CRANK_RADIUS=0.48), 405 mm aluminum block
  *
- * Transverse FWD Spatial Layout:
- * - +Z = Front of Car (Radiator, Intercooler, Intake Manifold, Diesel Throttle, EGR Valve, Glow Plug Busbar)
- * - -Z = Rear of Car / Firewall (Exhaust Manifold, EGR Cooler, VNT Turbo + Top Vacuum Actuator, #4 Port 5th Injector, NSR+DPNR, DOC, Tailpipe)
- * - +X = Left of Car / LHD Driver Side (RIGHT side when standing in front of open hood!):
- *        Cyl #4 (+1.44), LuK DMF/SAC Clutch, EA60 6-Speed Gearbox (+24mm right drain & front fill plugs),
- *        Cam-Driven HP3 Pump + SCV (+2.15, intake cam end), Cam-Driven Vacuum Pump (+2.08, exhaust cam end),
- *        12V Battery + B31 IB/THB Sensor (+3.85, front-driver corner), Airbox + MAF + Corrugated Turbo Duct + PCV Breather Hose,
- *        Engine-Room Fuse/Relay Box (+4.48), Fuel Filter + Primer + Sedimenter (+2.55, rear-driver corner), Brake Booster & Reservoir.
- * - -X = Right of Car / LHD Passenger Side (LEFT side when standing in front of open hood!):
- *        Cyl #1 (-1.44), Timing Chain (-2.08), Serpentine Belt, SE0 100A RLO Alternator, A/C Compressor, Water Pump,
- *        Thermostat Housing (-1.72, front-lower), Oil Cooler & Cartridge Filter, Coolant Expansion Tank (-2.75, radiator shroud),
- *        Power Steering (PAS) Fluid Reservoir & Yellow Oil Dipstick (-2.55), Piezo EDU (-3.65 fender) & Cabin ECM (-3.25 glovebox).
+ * Coordinate Convention (Right-handed Y-up, Origin = Crankshaft midpoint between Cyl 2 & Cyl 3):
+ * - +Z = Front of Car (A/C Condenser, Radiator, Intercooler, Intake Manifold, Throttle, EGR, Glow Busbar)
+ * - -Z = Rear of Car (Exhaust, VNT Turbo, 5th Injector, DPNR, DOC, Resonator, 60L Tank, Rear Double Wishbone, Tailpipe)
+ * - +X = Left of Car / LHD Driver Side (RIGHT side when standing in front of open hood!)
+ * - -X = Right of Car / LHD Passenger Side (LEFT side when standing in front of open hood!)
  */
 
 export const SCALE_M_TO_SCENE = 10;
@@ -27,6 +25,17 @@ export const CYLINDER_X: readonly [number, number, number, number] = [
   0.48,
   1.44,
 ];
+
+// True-Scale Avensis T25 Chassis Constants (1 unit = 100 mm)
+export const WHEELBASE = 27.0; // 2,700 mm
+export const TRACK_HALF = 7.58; // 1,516 mm track width
+export const TIRE_RADIUS = 3.16; // 205/55 R16 -> 632 mm OD
+export const TIRE_WIDTH = 2.05; // 205 mm tread width
+export const RIM_RADIUS = 2.03; // 16-inch alloy rim (~406 mm OD)
+export const FRONT_AXLE_Z = -0.55;
+export const REAR_AXLE_Z = FRONT_AXLE_Z - WHEELBASE; // -27.55
+export const AXLE_Y = -0.55;
+export const GROUND_Y = AXLE_Y - TIRE_RADIUS; // -3.71 (~153 mm clearance under subframe!)
 
 export const BORE_RADIUS = 0.43;
 export const CRANK_RADIUS = 0.48;
@@ -53,35 +62,63 @@ export const POS = {
   flywheelPos: [2.25, 0, 0] as [number, number, number],
   glowBusbarCenter: [0.09, 2.94, 0.52] as [number, number, number],
 
-  // EA60 6-Speed Transaxle, CV Driveshafts & Semi-Transparent Ghost Front Wheels
+  // Group A New Engine-Bay Mechanicals (Belt Tensioner, PAS Pump, A/C Condenser, Mounts, Shift Cables)
+  beltTensioner: [-2.34, 0.78, 0.95] as [number, number, number],
+  pasPump: [-2.35, 0.52, -0.78] as [number, number, number],
+  acCondenser: [0.0, 1.48, 4.92] as [number, number, number],
+  mountFront: [0.1, -1.35, 1.85] as [number, number, number],
+  mountRear: [0.2, -1.35, -1.95] as [number, number, number],
+  mountRight: [-2.65, 1.65, 0.0] as [number, number, number],
+  mountLeft: [4.35, 0.95, 0.0] as [number, number, number],
+
+  // Engine-Bay Sensors (Clean Bodies — NO messy wiring harnesses!)
+  ckpSensor: [-1.85, -0.22, -0.68] as [number, number, number],
+  cmpSensor: [1.52, 3.68, -0.58] as [number, number, number],
+  ectSensor: [-1.72, 2.25, 0.86] as [number, number, number],
+  mapSensor: [0.68, 3.05, 1.34] as [number, number, number],
+  iat2Sensor: [-1.35, 2.75, 1.56] as [number, number, number],
+  oilPressureSwitch: [-1.52, 0.18, -0.75] as [number, number, number],
+  evrvTurboSolenoid: [2.25, 3.35, -2.15] as [number, number, number],
+  ecbvEgrVsv: [-1.55, 2.78, -1.62] as [number, number, number],
+  fuelTempSensor: [2.22, 3.08, 0.12] as [number, number, number],
+
+  // EA60 6-Speed Transaxle, True-Scale CV Half-Shafts & All 4 Ghost Wheels (205/55 R16, Track 1,516 mm, Wheelbase 2,700 mm)
   gearbox: [3.35, -0.15, 0.0] as [number, number, number],
-  diffCenter: [3.0, -0.55, -0.55] as [number, number, number],
-  leftFrontWheel: [5.55, -0.55, -0.55] as [number, number, number],
-  rightFrontWheel: [-5.55, -0.55, -0.55] as [number, number, number],
+  diffCenter: [3.0, AXLE_Y, FRONT_AXLE_Z] as [number, number, number],
+  leftFrontWheel: [TRACK_HALF, AXLE_Y, FRONT_AXLE_Z] as [number, number, number],
+  rightFrontWheel: [-TRACK_HALF, AXLE_Y, FRONT_AXLE_Z] as [number, number, number],
+  leftRearWheel: [TRACK_HALF, AXLE_Y, REAR_AXLE_Z] as [number, number, number],
+  rightRearWheel: [-TRACK_HALF, AXLE_Y, REAR_AXLE_Z] as [number, number, number],
+
+  // Group B Chassis: Subframes, Steering Rack, ABS/VSC Hydraulic Block
+  frontSubframe: [0.0, -1.88, -0.85] as [number, number, number],
+  rearSubframe: [0.0, -0.95, REAR_AXLE_Z] as [number, number, number],
+  steeringRack: [0.0, -0.95, -2.05] as [number, number, number],
+  absHydraulicBlock: [4.25, 2.45, -2.25] as [number, number, number],
 
   // Auxiliaries, Hydraulics & Electronics (Verified LHD Avensis T25 positions)
   starterMotor: [1.65, -0.35, 1.28] as [number, number, number],
   acCompressor: [-2.35, -0.45, 1.42] as [number, number, number],
   alternator: [-2.42, 1.25, 1.48] as [number, number, number],
-  pasReservoir: [-2.55, 2.65, 2.22] as [number, number, number],
-  eduModule: [-3.65, 2.55, 0.45] as [number, number, number],
-  ecuBox: [-3.25, 2.45, -2.35] as [number, number, number],
-  fuseRelayBox: [4.48, 2.35, 0.65] as [number, number, number],
-  battery: [3.85, 1.82, 2.35] as [number, number, number],
+  pasReservoir: [-2.65, 2.65, 2.35] as [number, number, number],
+  eduModule: [-4.45, 2.55, 0.45] as [number, number, number],
+  ecuBox: [-3.85, 2.45, -2.45] as [number, number, number],
+  fuseRelayBox: [4.75, 2.35, 0.65] as [number, number, number],
+  battery: [3.95, 1.82, 2.45] as [number, number, number],
   vacuumPump: [2.08, 3.38, -0.36] as [number, number, number],
-  brakeBooster: [2.85, 2.85, -2.95] as [number, number, number],
+  brakeBooster: [3.15, 2.85, -3.15] as [number, number, number],
 
-  // Cooling System (Thermostat & Coolant Tank on -X Passenger / Water-Pump Side!)
+  // Cooling System (-X Passenger / Water-Pump Side)
   radiator: [0.0, 1.45, 4.35] as [number, number, number],
-  coolantTank: [-2.75, 2.78, 3.55] as [number, number, number],
+  coolantTank: [-2.95, 2.78, 3.55] as [number, number, number],
   waterPump: [-2.32, 0.35, 0.72] as [number, number, number],
   thermostat: [-1.72, 0.78, 1.32] as [number, number, number],
-  heaterCore: [0.35, 2.55, -3.55] as [number, number, number],
+  heaterCore: [0.35, 2.55, -3.75] as [number, number, number],
 
-  // Air Induction (+X Driver Side!) -> VNT Turbo Compressor (+X) -> Intercooler -> Cold Pipe (-X) -> Diesel Throttle (-X) -> Manifold
-  intakeSnorkel: [3.48, 2.48, 3.65] as [number, number, number],
-  airbox: [3.45, 2.38, 0.95] as [number, number, number],
-  mafSensor: [2.68, 2.52, -0.18] as [number, number, number],
+  // Air Induction (+X Driver Side) -> VNT Turbo -> Intercooler -> Cold Pipe (-X) -> Diesel Throttle -> Manifold
+  intakeSnorkel: [3.48, 2.48, 3.75] as [number, number, number],
+  airbox: [3.55, 2.38, 0.95] as [number, number, number],
+  mafSensor: [2.72, 2.52, -0.18] as [number, number, number],
   pcvBreatherPort: [1.82, 3.44, -0.48] as [number, number, number],
   turboDuctSeal: [1.18, 2.22, -1.86] as [number, number, number],
   turboCenter: [0.55, 2.15, -1.92] as [number, number, number],
@@ -89,27 +126,27 @@ export const POS = {
   dieselThrottle: [-1.58, 2.52, 1.92] as [number, number, number],
   intakeManifold: [0.0, 2.75, 1.18] as [number, number, number],
 
-  // Fuel System (+X Driver Side: Rear 60L Tank -> Rear-Driver Fuel Filter -> Intake-Cam HP3+SCV -> Common Rail -> 4x Piezo + Return Rail)
-  fuelTank: [-1.25, -0.25, -9.2] as [number, number, number],
+  // Fuel System (+X Driver Side: True-Scale 60L Tank under Rear Seats Z=-22.8 -> Fuel Filter -> HP3+SCV -> Common Rail)
+  fuelTank: [-1.45, -0.35, -22.8] as [number, number, number],
   fuelFilter: [2.55, 2.75, -1.55] as [number, number, number],
   hpPumpScv: [2.15, 3.22, 0.42] as [number, number, number],
   commonRail: [0.0, RAIL_Y, RAIL_Z] as [number, number, number],
 
-  // Exhaust, Dual-Valve EGR (-X Front Valve + Rear-Left Cooler) & D-CAT (NSR+DPNR + Underfloor DOC + Resonator + Muffler + Tailpipe)
+  // Exhaust, Dual-Valve EGR & True-Scale Full Underbody Exhaust (3.58 m from Engine to Rear Bumper Tailpipe!)
   exhaustManifold: [0.0, 2.68, -1.15] as [number, number, number],
   egrCooler: [-0.85, 2.18, -1.48] as [number, number, number],
   egrValve: [-1.22, 2.98, 1.52] as [number, number, number],
   fifthInjector: [1.55, 2.36, -1.48] as [number, number, number],
-  dpnrCenter: [0.55, 0.45, -3.85] as [number, number, number],
-  egtB1S1: [0.55, 0.85, -2.92] as [number, number, number],
-  egtB1S2: [0.55, 0.85, -4.78] as [number, number, number],
-  diffPressureSensor: [1.45, 3.55, -3.25] as [number, number, number],
-  pipe1Tap: [0.55, 0.92, -3.12] as [number, number, number],
-  pipe2Tap: [0.55, 0.92, -4.58] as [number, number, number],
-  docCatalyst: [0.55, -0.16, -5.85] as [number, number, number],
-  resonator: [0.55, -0.22, -7.65] as [number, number, number],
-  rearMuffler: [1.35, -0.08, -10.85] as [number, number, number],
-  tailpipeExit: [1.55, -0.18, -12.65] as [number, number, number],
+  dpnrCenter: [0.55, 0.45, -3.95] as [number, number, number],
+  egtB1S1: [0.55, 0.85, -3.02] as [number, number, number],
+  egtB1S2: [0.55, 0.85, -4.88] as [number, number, number],
+  diffPressureSensor: [1.45, 3.55, -3.35] as [number, number, number],
+  pipe1Tap: [0.55, 0.92, -3.22] as [number, number, number],
+  pipe2Tap: [0.55, 0.92, -4.68] as [number, number, number],
+  docCatalyst: [0.55, -0.85, -8.2] as [number, number, number],
+  resonator: [0.55, -0.95, -16.8] as [number, number, number],
+  rearMuffler: [2.45, -0.45, -32.4] as [number, number, number],
+  tailpipeExit: [2.95, -0.58, -35.6] as [number, number, number],
 };
 
 export interface CameraPreset {
@@ -124,63 +161,80 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'overview',
     label: 'Ümumi Görünüş',
-    position: [12.8, 7.4, 7.6],
-    target: [0.2, 1.0, -1.8],
+    position: [15.5, 8.2, 10.5],
+    target: [0.4, 0.8, -1.8],
   },
   {
     id: 'open_hood',
     label: 'Kapot Qarşısı (Real)',
-    position: [0.0, 6.2, 8.8],
-    target: [0.1, 2.1, 0.2],
+    position: [0.0, 6.8, 10.2],
+    target: [0.2, 2.1, 0.2],
+  },
+  {
+    id: 'full_vehicle',
+    label: 'Tam Avensis (1:1)',
+    position: [28.5, 13.5, 8.0],
+    target: [0.0, -0.4, -14.5],
+  },
+  {
+    id: 'underbody',
+    label: 'Alt Hissə (Şassi)',
+    position: [15.0, -9.5, -11.5],
+    target: [0.0, -1.1, -13.5],
+  },
+  {
+    id: 'rear_axle',
+    label: 'Arxa Asqı & Təkərlər',
+    position: [14.5, 4.2, -36.5],
+    target: [0.0, -0.8, -27.55],
   },
   {
     id: 'gearbox_wheels',
-    label: 'EA60 Qutu & Təkərlər',
-    position: [9.4, 4.4, 7.8],
-    target: [1.5, -0.2, -0.4],
+    label: 'EA60 Qutu & Ön Təkər',
+    position: [13.5, 4.8, 9.8],
+    target: [2.2, -0.4, -0.5],
+  },
+  {
+    id: 'sensors_bay',
+    label: 'Bütün Sensorlar',
+    position: [-6.5, 6.4, 7.2],
+    target: [0.2, 2.1, -0.2],
   },
   {
     id: 'cylinders',
     label: 'Porşenlэр (Kəsik)',
-    position: [0.0, 2.0, 4.9],
+    position: [0.0, 2.0, 5.2],
     target: [0.0, 1.75, 0.0],
   },
   {
     id: 'dpnr_diff',
     label: 'DPNR & Pipe No.1',
-    position: [4.8, 3.2, -6.2],
-    target: [0.85, 1.55, -3.55],
+    position: [5.2, 3.2, -6.5],
+    target: [0.85, 1.55, -3.75],
   },
   {
     id: 'intake_egr',
     label: 'EGR, Drossel & Şamlar',
-    position: [-3.8, 4.5, 5.6],
+    position: [-4.2, 4.6, 5.8],
     target: [-0.95, 2.65, 1.15],
   },
   {
     id: 'charging',
     label: 'Smart Şarj (Alt & B31)',
-    position: [0.4, 5.4, 8.4],
+    position: [0.4, 5.6, 9.2],
     target: [0.4, 1.65, 1.85],
   },
   {
     id: 'fuel_piezo',
     label: 'HP3, Filtr & Piezo',
-    position: [4.8, 5.4, 4.2],
+    position: [5.2, 5.4, 4.4],
     target: [0.85, 3.05, 0.1],
   },
   {
-    id: 'full_vehicle',
-    label: 'Tam Şassi',
-    position: [17.4, 8.8, 5.4],
-    target: [0.0, 0.6, -3.6],
-    advancedOnly: true,
-  },
-  {
     id: 'cooling',
-    label: 'Soyutma & Termostat',
-    position: [-5.2, 3.6, 8.4],
-    target: [-1.2, 1.4, 2.6],
+    label: 'Soyutma & A/C',
+    position: [-5.8, 3.8, 9.5],
+    target: [-1.0, 1.4, 3.0],
     advancedOnly: true,
   },
 ];

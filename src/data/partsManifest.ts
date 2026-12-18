@@ -672,6 +672,156 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     repairGuidance:
       'Check yellow dipstick regularly for rising oil level / diesel smell whenever P2002 occurs, and unclip PAS reservoir aside before pulling the intake manifold.',
   },
+
+  // --- GROUP A: MISSING ENGINE-BAY MECHANICALS & ALL ENGINE SENSORS ---
+  {
+    id: 'belt_tensioner_pas_pump',
+    name: '22mm Auto Belt Tensioner, Idler Pulley & Hydraulic PAS Pump (-X)',
+    subsystem: 'mechanical',
+    teardownOrder: 3,
+    explodeVector: [-2.8, 0.2, 0.4],
+    functionSummary:
+      'Spring-loaded 22mm serpentine belt auto-tensioner, grooved idler pulley, and belt-driven vane-type Power Steering (PAS) hydraulic pump mounted on the passenger (-X) front-accessory face of the 2AD-FHV block.',
+    faultSymptoms: [
+      'Worn tensioner damper or seized alternator OAD clutch causes belt chirp/rattle at idle',
+      'Low PAS fluid or worn vane pump whines when turning steering wheel at lock',
+    ],
+    relatedSensors: ['Power Steering Pressure Switch'],
+    repairGuidance:
+      'Release belt tension with a 22mm long wrench on the tensioner hex boss; inspect belt ribs and OAD pulley freewheel together.',
+  },
+  {
+    id: 'mls_head_gasket_rockers',
+    name: 'MLS Head Gasket, 16× Roller Rockers & Hydraulic Lash Adjusters (HLA)',
+    subsystem: 'mechanical',
+    teardownOrder: 9,
+    explodeVector: [0.0, 2.0, 0.0],
+    functionSummary:
+      'Multi-Layer Steel (MLS) head gasket sealing the open-deck aluminum 2AD-FHV block (famous weak point on early pre-2009 2AD engines) plus 16 low-friction needle-roller rocker arms and oil-pressurized HLAs.',
+    faultSymptoms: [
+      'Breached 2AD MLS head gasket pushes combustion gases into coolant (overflowing expansion tank, CO2 test turns green!)',
+      'Sludged HLA lifters cause cold valvetrain ticking',
+    ],
+    relatedSensors: ['Coolant Temp ECT (°C)', 'Cylinder Compression Balance'],
+    repairGuidance:
+      'Always pressure-test EGR cooler before condemning the 2AD MLS head gasket; verify zero CO2 in coolant reservoir.',
+    realCaseStatus: 'healthy',
+    realCaseNote: 'Coolant holds steady 89 °C under 70.5% load — head gasket seal verified healthy.',
+  },
+  {
+    id: 'engine_bay_sensors',
+    name: 'Engine-Bay Sensors (CKP, CMP, ECT, MAP, IAT2, Oil Press, E-VRV, ECBV VSV, Fuel Temp)',
+    subsystem: 'mechanical',
+    teardownOrder: 2,
+    explodeVector: [0.0, 2.6, 0.0],
+    functionSummary:
+      'All 9 core engine-operation sensors & vacuum solenoids at exact 2AD-FHV locations (clean sensor bodies without wiring clutter): CKP (lower -X crank), CMP (+X rear cam), ECT (-X coolant outlet), MAP & IAT2 (intake manifold), Oil Pressure Switch (-X lower block), Fuel Temp (HP3), E-VRV VNT solenoid (+X rear), and ECBV EGR bypass VSV (-X rear).',
+    faultSymptoms: [
+      'Failed CKP/CMP prevents injection sync (crank no-start, P0335/P0340)',
+      'Faulty E-VRV solenoid (11.1–12.5 Ω) kills VNT turbo vacuum below 3,000 RPM',
+    ],
+    relatedSensors: ['CKP', 'CMP', 'ECT', 'MAP', 'IAT2', 'Oil Press', 'E-VRV', 'ECBV VSV', 'Fuel Temp'],
+    repairGuidance:
+      'Check live readings in Techstream Data List: cold-soaked ECT/IAT/Fuel Temp should all match ambient within ±3 °C.',
+  },
+  {
+    id: 'ac_condenser_lines',
+    name: 'Front A/C Condenser Radiator & Aluminum Refrigerant Lines',
+    subsystem: 'cooling',
+    teardownOrder: 1,
+    explodeVector: [0.0, 0.5, 3.6],
+    functionSummary:
+      'Parallel-flow aluminum A/C condenser mounted directly ahead of the engine coolant radiator (Z = +4.92), paired with high/low-pressure hard lines running to the belt-driven -X A/C compressor.',
+    faultSymptoms: [
+      'Stone damage on front condenser fins leaks R134a refrigerant',
+      'Clogged condenser/radiator sandwich restricts airflow and raises coolant temp in summer traffic',
+    ],
+    relatedSensors: ['A/C Refrigerant Pressure Sensor'],
+    repairGuidance:
+      'Rinse debris gently between condenser and coolant radiator fins whenever servicing the front cooling stack.',
+  },
+  {
+    id: 'engine_mounts_shift_cables',
+    name: '4× Engine/EA60 Mounts, Hydraulic Clutch Slave (CSC) & Shift Cables',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 5,
+    explodeVector: [1.4, -1.2, 0.8],
+    functionSummary:
+      '4-point rubber-hydraulic powertrain mounts (front/rear torque mounts on subframe + right timing mount + left EA60 gearbox mount), concentric hydraulic clutch slave cylinder (CSC) inside the bellhousing, and twin mechanical gearshift selector cables.',
+    faultSymptoms: [
+      'Torn front/rear subframe torque mounts cause cabin diesel vibration and gearshift clunk on throttle',
+      'Leaking concentric CSC drops clutch pedal to floor and drips brake fluid from bellhousing seam',
+    ],
+    relatedSensors: ['Clutch Pedal Switch', 'Neutral Position Switch'],
+    repairGuidance:
+      'Inspect front and rear torque mounts from underneath; replace concentric CSC whenever servicing the LuK DMF/SAC clutch.',
+  },
+
+  // --- GROUP B: TRUE 1:1 SCALE AVENSIS T25 CHASSIS (STEERING, SUSPENSION, REAR WHEELS & BRAKES) ---
+  {
+    id: 'steering_system',
+    name: 'Steering Column, Hydraulic Rack & Pinion & Tie Rods',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 4,
+    explodeVector: [0.0, -1.6, -1.6],
+    functionSummary:
+      'Driver-side (+X) steering column shaft linked to the subframe-mounted hydraulic Rack & Pinion steering gear (fed by the -X belt-driven PAS pump), driving left and right inner/outer tie rods connected to both front steering knuckles.',
+    faultSymptoms: [
+      'Worn inner tie-rod ends or rack bushings cause steering play and front-end clunk over bumps',
+      'Torn rack bellows boots let dirt destroy hydraulic pinion seals',
+    ],
+    relatedSensors: ['Steering Angle Sensor (VSC)'],
+    repairGuidance:
+      'Inspect rubber rack bellows and outer tie-rod ball joints during wheel alignment.',
+  },
+  {
+    id: 'front_suspension_subframe',
+    name: 'Front Steel Subframe, MacPherson Struts, Control Arms & Sway Bar',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 4,
+    explodeVector: [0.0, -2.0, 1.4],
+    functionSummary:
+      'True 1:1 scale (1,516 mm front track, 153 mm clearance) front steel subframe (подрамник) supporting the engine torque mounts, steering rack, lower wishbone control arms, front anti-roll sway bar, and MacPherson coil-over struts.',
+    faultSymptoms: [
+      'Worn sway bar end-links or lower ball joints knock over sharp potholes',
+      'Leaking MacPherson damper oil causes front-end bounce and uneven tire wear',
+    ],
+    relatedSensors: ['Front Left/Right ABS Wheel Speed Sensors'],
+    repairGuidance:
+      'Check lower arm rear compliance bushings and sway-bar drop links whenever front wheels are off.',
+  },
+  {
+    id: 'rear_suspension_wheels',
+    name: 'Rear Double-Wishbone Suspension, Subframe & Free-Rolling FWD Rear Wheels (205/55 R16)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 3,
+    explodeVector: [0.0, -1.4, -3.2],
+    functionSummary:
+      'Signature Avensis T25 independent Double-Wishbone rear suspension mounted on a rear steel subframe at true 2,700 mm wheelbase (Z = -27.55, 1,516 mm track). IMPORTANT: Avensis 2.2 D-CAT is Front-Wheel Drive (FWD) — there is NO rear driveshaft; the front wheels pull the chassis forward and road friction rolls the rear wheels at identical speed, while twin parking-brake cables actuate the rear drum-in-hat shoes.',
+    faultSymptoms: [
+      'Seized rear camber/toe eccentric bolts prevent 4-wheel alignment',
+      'Sticking rear drum-in-hat handbrake shoes overheat rear hubs (as seen in MB channel videos)',
+    ],
+    relatedSensors: ['Rear Left/Right ABS/VSC Wheel Speed Sensors'],
+    repairGuidance:
+      'Inspect rear wishbone bushings, rear shock absorbers, and clean/adjust the internal drum-in-hat parking brake shoes.',
+  },
+  {
+    id: 'hydraulic_brake_system',
+    name: 'Master Cylinder, ABS/VSC Hydraulic Actuator Block & 4-Wheel Brake Lines',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 3,
+    explodeVector: [2.4, 1.4, -2.2],
+    functionSummary:
+      'Tandem brake master cylinder on the driver-side (+X) vacuum booster feeding the nearby ABS/VSC Hydraulic Actuator Block (+X rear engine bay), which distributes independent modulated hydraulic pressure through rigid steel lines to all 4 front and rear disc brake calipers.',
+    faultSymptoms: [
+      'Air in hydraulic lines or worn master cylinder seals cause spongy brake pedal',
+      'Rusted rear underbody brake hard-lines risk sudden pressure loss',
+    ],
+    relatedSensors: ['Brake Fluid Level Switch', 'ABS/VSC Pressure & 4× Wheel Speed Sensors'],
+    repairGuidance:
+      'Flush DOT 4 brake fluid every 2 years and inspect rear underbody brake hard-lines for corrosion.',
+  },
 ];
 
 export const PARTS_BY_ID: Record<string, PartManifestEntry> = Object.fromEntries(

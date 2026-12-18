@@ -90,12 +90,38 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const glowPlugTip = new THREE.CylinderGeometry(0.024, 0.018, 0.18, 8);
     const glowNut = new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6);
     const glowBusbar = new THREE.BoxGeometry(3.08, 0.065, 0.028);
-    const glowFeedCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(CYLINDER_X[3] + 0.24, DECK_Y + 0.56, 0.42),
-      new THREE.Vector3(2.45, 2.95, 0.68),
-      new THREE.Vector3(POS.fuseRelayBox[0] - 0.22, POS.fuseRelayBox[1] + 0.18, POS.fuseRelayBox[2]),
-    ]);
-    const glowFeedWire = new THREE.TubeGeometry(glowFeedCurve, 14, 0.024, 6, false);
+
+    // Group A: MLS Multi-Layer Steel Head Gasket + 16x Roller Rockers + 16x Hydraulic Lash Adjusters (HLA)
+    const mlsGasketPlate = new THREE.BoxGeometry(4.06, 0.032, 1.66);
+    const mlsFireRing = new THREE.TorusGeometry(BORE_RADIUS + 0.02, 0.022, 6, 20);
+    const rockerArm = new THREE.BoxGeometry(0.065, 0.055, 0.24);
+    const hlaLifter = new THREE.CylinderGeometry(0.042, 0.042, 0.16, 8);
+
+    // Group A: 2nd Lower Timing Chain, Hydraulic Tensioner, Nylon Guides & Translucent Timing Cover
+    const lowerChainCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(POS.timingChainX - 0.12, 0.18, 0.0),
+        new THREE.Vector3(POS.timingChainX - 0.12, -0.82, 0.44),
+        new THREE.Vector3(POS.timingChainX - 0.12, -0.82, -0.44),
+      ],
+      true
+    );
+    const lowerTimingChain = new THREE.TubeGeometry(lowerChainCurve, 24, 0.036, 6, true);
+    const chainGuideBar = new THREE.BoxGeometry(0.07, 2.35, 0.12);
+    const chainTensioner = new THREE.CylinderGeometry(0.085, 0.085, 0.34, 10);
+    const timingCoverPlate = new THREE.BoxGeometry(0.14, 4.1, 1.56);
+
+    // Group A: 22mm Auto Belt Tensioner, Idler Pulley & Belt-Driven Hydraulic PAS Pump (-X side)
+    const tensionerBody = new THREE.CylinderGeometry(0.16, 0.16, 0.22, 12);
+    const tensionerPulley = new THREE.CylinderGeometry(0.18, 0.18, 0.11, 14);
+    const pasPumpBody = new THREE.CylinderGeometry(0.24, 0.22, 0.44, 14);
+    const pasPumpPulley = new THREE.CylinderGeometry(0.26, 0.26, 0.11, 14);
+
+    // Group A: Clean Engine-Bay Sensor Bodies (CKP, CMP, ECT, MAP, IAT2, Oil Press, E-VRV, ECBV VSV, Fuel Temp — ZERO loose cables!)
+    const sensorCylBody = new THREE.CylinderGeometry(0.065, 0.055, 0.22, 10);
+    const sensorHexFlange = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 6);
+    const sensorBoxBody = new THREE.BoxGeometry(0.18, 0.14, 0.22);
+    const vsvSolenoidBody = new THREE.CylinderGeometry(0.1, 0.1, 0.28, 10);
 
     const rodBigEnd = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 12);
     const sprocketBig = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16);
@@ -122,28 +148,22 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
 
-    // 140A Charging Bus Harness routed realistically along front radiator apron from -X Alternator to +X Battery & Fuse Box!
-    const busCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.alternator[0], POS.alternator[1] + 0.18, POS.alternator[2]),
-      new THREE.Vector3(-2.15, 1.35, 3.25),
-      new THREE.Vector3(0.0, 1.32, 3.45),
-      new THREE.Vector3(2.45, 1.55, 3.15),
-      new THREE.Vector3(POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]),
-      new THREE.Vector3(POS.fuseRelayBox[0], POS.fuseRelayBox[1] + 0.22, POS.fuseRelayBox[2]),
-    ]);
-    const busCable = new THREE.TubeGeometry(busCurve, 34, 0.042, 6, false);
-
+    // Complete Serpentine Belt Loop: Crank -> Alternator -> Tensioner -> Water Pump -> PAS Pump -> A/C Compressor!
     const beltCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-2.22, 0.22, 0.0),
-        new THREE.Vector3(-2.22, POS.alternator[1] + 0.18, POS.alternator[2]),
-        new THREE.Vector3(-2.22, POS.alternator[1] - 0.18, POS.alternator[2]),
-        new THREE.Vector3(-2.22, -0.45, 1.42),
-        new THREE.Vector3(-2.22, -0.22, 0.0),
+        new THREE.Vector3(-2.36, 0.26, 0.0),
+        new THREE.Vector3(-2.36, POS.alternator[1] + 0.2, POS.alternator[2]),
+        new THREE.Vector3(-2.36, POS.beltTensioner[1], POS.beltTensioner[2]),
+        new THREE.Vector3(-2.36, POS.waterPump[1] + 0.18, POS.waterPump[2]),
+        new THREE.Vector3(-2.36, POS.pasPump[1] + 0.22, POS.pasPump[2]),
+        new THREE.Vector3(-2.36, POS.pasPump[1] - 0.22, POS.pasPump[2]),
+        new THREE.Vector3(-2.36, -0.26, 0.0),
+        new THREE.Vector3(-2.36, POS.acCompressor[1] - 0.18, POS.acCompressor[2]),
+        new THREE.Vector3(-2.36, POS.acCompressor[1] + 0.18, POS.acCompressor[2]),
       ],
       true
     );
-    const driveBelt = new THREE.TubeGeometry(beltCurve, 30, 0.032, 6, true);
+    const driveBelt = new THREE.TubeGeometry(beltCurve, 44, 0.032, 6, true);
 
     return {
       blockOuter,
@@ -169,7 +189,22 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       glowPlugTip,
       glowNut,
       glowBusbar,
-      glowFeedWire,
+      mlsGasketPlate,
+      mlsFireRing,
+      rockerArm,
+      hlaLifter,
+      lowerTimingChain,
+      chainGuideBar,
+      chainTensioner,
+      timingCoverPlate,
+      tensionerBody,
+      tensionerPulley,
+      pasPumpBody,
+      pasPumpPulley,
+      sensorCylBody,
+      sensorHexFlange,
+      sensorBoxBody,
+      vsvSolenoidBody,
       rodBigEnd,
       sprocketBig,
       sprocketSmall,
@@ -181,7 +216,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       batteryBox,
       battPost,
       b31CurrentSensor,
-      busCable,
       driveBelt,
     };
   }, []);
@@ -554,7 +588,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             </mesh>
           </group>
         ))}
-        {/* Single Flat Copper/Steel Power Busbar linking all 4 Glow Plug Terminals */}
+        {/* Single Flat Copper/Steel Power Busbar linking all 4 Glow Plug Terminals (no messy cables!) */}
         <WireMesh
           geometry={geos.glowBusbar}
           position={[0.18, DECK_Y + 0.56, 0.44]}
@@ -564,14 +598,43 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           selected={selectedPartId === 'glow_plugs_busbar'}
           clippingPlanes={clippingPlanes}
         />
+      </PartGroup>
+
+      {/* 3C. GROUP A: MLS MULTI-LAYER STEEL HEAD GASKET + 16x ROLLER ROCKERS + 16x HLAs */}
+      <PartGroup partId="mls_head_gasket_rockers" badgeOffset={[0, DECK_Y + 0.18, 0.92]} showBadgeWhenRealCase>
         <WireMesh
-          geometry={geos.glowFeedWire}
-          edgeColor="#fbbf24"
-          fillColor="#78350f"
-          fillOpacity={0.45}
-          selected={selectedPartId === 'glow_plugs_busbar'}
+          geometry={geos.mlsGasketPlate}
+          position={[0, DECK_Y, 0]}
+          edgeColor="#fb923c"
+          fillColor="#9a3412"
+          fillOpacity={0.48}
+          verifiedHealthy={realCaseMode}
+          selected={selectedPartId === 'mls_head_gasket_rockers'}
+          xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
+        {CYLINDER_X.map((cx, i) => (
+          <group key={i}>
+            <WireMesh
+              geometry={geos.mlsFireRing}
+              position={[cx, DECK_Y + 0.015, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              edgeColor="#fde047"
+              fillColor="#b45309"
+              fillOpacity={0.68}
+              clippingPlanes={clippingPlanes}
+            />
+            {[-0.16, 0.16].map((dx) => (
+              <group key={dx}>
+                {/* Intake & Exhaust Needle-Roller Rockers + HLAs */}
+                <WireMesh geometry={geos.rockerArm} position={[cx + dx, CAM_Y - 0.18, INTAKE_CAM_Z * 0.85]} edgeColor="#93c5fd" fillColor="#1e3a8a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+                <WireMesh geometry={geos.hlaLifter} position={[cx + dx, CAM_Y - 0.3, INTAKE_CAM_Z * 1.15]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+                <WireMesh geometry={geos.rockerArm} position={[cx + dx, CAM_Y - 0.18, EXHAUST_CAM_Z * 0.85]} edgeColor="#fdba74" fillColor="#7c2d12" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+                <WireMesh geometry={geos.hlaLifter} position={[cx + dx, CAM_Y - 0.3, EXHAUST_CAM_Z * 1.15]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+              </group>
+            ))}
+          </group>
+        ))}
       </PartGroup>
 
       {/* 4. TWIN CAMSHAFTS & 16 VALVES */}
@@ -658,20 +721,75 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         ))}
       </PartGroup>
 
-      {/* 5. TIMING CHAIN LOOP & SPROCKETS (-X PASSENGER SIDE) */}
+      {/* 5. DUAL TIMING CHAINS, HYDRAULIC TENSIONER, GUIDES & TRANSLUCENT FRONT COVER (-X PASSENGER SIDE) */}
       <PartGroup partId="timing_chain" badgeOffset={[POS.timingChainX, 3.8, 0]}>
         <WireMesh
           geometry={geos.timingChain}
           edgeColor="#facc15"
           fillColor="#422006"
-          fillOpacity={0.28}
+          fillOpacity={0.45}
           selected={selectedPartId === 'timing_chain'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
-        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, INTAKE_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, EXHAUST_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
+        <WireMesh
+          geometry={geos.lowerTimingChain}
+          edgeColor="#fbbf24"
+          fillColor="#713f12"
+          fillOpacity={0.48}
+          selected={selectedPartId === 'timing_chain'}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh geometry={geos.chainGuideBar} position={[POS.timingChainX, 1.72, 0.48]} rotation={[0.08, 0, 0]} edgeColor="#e2e8f0" fillColor="#475569" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.chainGuideBar} position={[POS.timingChainX, 1.72, -0.48]} rotation={[-0.08, 0, 0]} edgeColor="#e2e8f0" fillColor="#475569" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.chainTensioner} position={[POS.timingChainX, 1.95, -0.68]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.timingCoverPlate} position={[POS.timingChainX - 0.22, 1.45, 0]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.1} selected={selectedPartId === 'timing_chain'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, INTAKE_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, EXHAUST_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 5B. GROUP A: 22mm AUTO BELT TENSIONER, IDLER PULLEY & BELT-DRIVEN HYDRAULIC PAS PUMP (-X) */}
+      <PartGroup partId="belt_tensioner_pas_pump" badgeOffset={[POS.pasPump[0] - 0.3, POS.pasPump[1] + 0.55, POS.pasPump[2]]}>
+        <group position={POS.beltTensioner}>
+          <WireMesh geometry={geos.tensionerBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} selected={selectedPartId === 'belt_tensioner_pas_pump'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.tensionerPulley} position={[-0.1, 0.22, 0.14]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#1e293b" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+        </group>
+        <group position={POS.pasPump}>
+          <WireMesh geometry={geos.pasPumpBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0f172a" fillOpacity={0.55} selected={selectedPartId === 'belt_tensioner_pas_pump'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.pasPumpPulley} position={[-0.26, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+        </group>
+      </PartGroup>
+
+      {/* 5C. GROUP A: ALL 9 ENGINE-BAY OPERATION SENSORS & VACUUM SOLENOIDS (CLEAN BODIES, ZERO WIRING CLUTTER!) */}
+      <PartGroup partId="engine_bay_sensors" badgeOffset={[POS.mapSensor[0], POS.mapSensor[1] + 0.45, POS.mapSensor[2]]}>
+        {/* 1. CKP (Crankshaft Position Sensor — lower -X block near crank pulsar gear) */}
+        <group position={POS.ckpSensor} rotation={[Math.PI / 2, 0, 0]}>
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+        </group>
+        {/* 2. CMP (Camshaft Position Sensor — +X rear cylinder head) */}
+        <group position={POS.cmpSensor}>
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+        </group>
+        {/* 3. ECT (Engine Coolant Temperature Sensor — -X water outlet) */}
+        <group position={POS.ectSensor} rotation={[0, 0, Math.PI / 2]}>
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+        </group>
+        {/* 4. MAP (Manifold Absolute Pressure / Boost Sensor — top of intake manifold) */}
+        <WireMesh geometry={geos.sensorBoxBody} position={POS.mapSensor} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 5. IAT #2 (Post-Intercooler Intake Air Temp Sensor — intake manifold inlet) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.iat2Sensor} edgeColor="#7dd3fc" fillColor="#0284c7" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 6. Oil Pressure Switch (lower -X oil gallery near oil cooler) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.oilPressureSwitch} rotation={[Math.PI / 2, 0, 0]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 7. Fuel Temperature Sensor (on HP3 pump body) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.fuelTempSensor} edgeColor="#4ade80" fillColor="#15803d" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 8. E-VRV VNT Turbo Vacuum Control Solenoid (+X rear strut tower) */}
+        <WireMesh geometry={geos.vsvSolenoidBody} position={POS.evrvTurboSolenoid} edgeColor="#fb923c" fillColor="#9a3412" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 9. ECBV EGR Cooler Bypass Vacuum Solenoid VSV (-X rear near EGR cooler) */}
+        <WireMesh geometry={geos.vsvSolenoidBody} position={POS.ecbvEgrVsv} edgeColor="#c084fc" fillColor="#6b21a8" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 6. ALTERNATOR (-X PASSENGER BELT SIDE) & 12V BATTERY + B31 (+X DRIVER CORNER!) */}
@@ -744,9 +862,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               clippingPlanes={clippingPlanes}
             />
             <WireMesh geometry={geos.battPost} position={[POS.battery[0] + 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
-            <mesh ref={busPulseRef} geometry={geos.busCable}>
-              <meshBasicMaterial color="#22d3ee" transparent opacity={0.82} clippingPlanes={clippingPlanes} />
-            </mesh>
           </PartGroup>
         </>
       )}

@@ -117,15 +117,15 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
         new THREE.Vector3(0.36, 1.12, -2.42),
         new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] + 0.8),
         new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] - 0.8),
-        new THREE.Vector3(POS.dpnrCenter[0], -0.15, -5.6),
+        new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2]),
         new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2]),
-        new THREE.Vector3(0.75, 0.22, -9.1),
+        new THREE.Vector3(1.15, -0.18, -27.55),
         new THREE.Vector3(POS.rearMuffler[0], POS.rearMuffler[1], POS.rearMuffler[2]),
         new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2]),
-        new THREE.Vector3(POS.tailpipeExit[0] + 0.1, POS.tailpipeExit[1] + 0.18, POS.tailpipeExit[2] - 1.35),
+        new THREE.Vector3(POS.tailpipeExit[0] + 0.15, POS.tailpipeExit[1] + 0.25, POS.tailpipeExit[2] - 2.2),
       ]),
-      count: 64,
-      baseSize: 0.062,
+      count: 72,
+      baseSize: 0.072,
     };
 
     const coolant: StreamDef = {
@@ -180,7 +180,7 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
   useFrame((_, dt) => {
     const state = useSimulatorStore.getState();
     const { telemetry } = liveSim;
-    const { faults, visibleSubsystems, teardownProgress, uiMode, realCaseMode } = state;
+    const { faults, visibleSubsystems, teardownProgress } = state;
     const hideBecauseTeardown = teardownProgress > 0.35;
     const running = telemetry.rpm > 100 && !hideBecauseTeardown;
 
@@ -331,11 +331,7 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.02
     );
 
-    const showElec =
-      !hideBecauseTeardown &&
-      visibleSubsystems.mechanical &&
-      (uiMode === 'advanced' || telemetry.chargingFaultActive || realCaseMode) &&
-      (running || telemetry.chargingFaultActive);
+    const showElec = false; // Zero loose electrical cable clutter per user request
     updateStream(
       elecRef.current,
       streams.elec,

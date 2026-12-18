@@ -78,6 +78,16 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
     const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 12);
     const heaterCore = new THREE.BoxGeometry(1.05, 0.55, 0.24);
 
+    // Group A: Front A/C Condenser Radiator (ahead of Coolant Radiator) + Aluminum Refrigerant Hard-Lines to -X A/C Compressor
+    const acCondenserCore = new THREE.BoxGeometry(3.42, 1.38, 0.12);
+    const acDryerCan = new THREE.CylinderGeometry(0.11, 0.11, 0.85, 12);
+    const acLineHighCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.acCompressor[0], POS.acCompressor[1] + 0.24, POS.acCompressor[2] + 0.15),
+      new THREE.Vector3(-2.55, 0.45, 3.25),
+      new THREE.Vector3(-1.72, 1.15, POS.acCondenser[2] - 0.08),
+    ]);
+    const acLineHigh = new THREE.TubeGeometry(acLineHighCurve, 18, 0.036, 6, false);
+
     return {
       radCore,
       radEndTank,
@@ -95,6 +105,9 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       waterPump,
       thermostat,
       heaterCore,
+      acCondenserCore,
+      acDryerCan,
+      acLineHigh,
     };
   }, []);
 
@@ -177,6 +190,23 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
         <WireMesh geometry={geos.waterPump} position={POS.waterPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.thermostat} position={POS.thermostat} rotation={[Math.PI / 3, 0, 0]} edgeColor="#fb7185" fillColor="#4c0519" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.heaterCore} position={POS.heaterCore} edgeColor="#2dd4bf" fillColor="#134e4a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
+      </PartGroup>
+
+      {/* 3. GROUP A: FRONT A/C CONDENSER RADIATOR & ALUMINUM REFRIGERANT LINES */}
+      <PartGroup partId="ac_condenser_lines" badgeOffset={[POS.acCondenser[0], POS.acCondenser[1] + 0.92, POS.acCondenser[2]]}>
+        <group position={POS.acCondenser}>
+          <WireMesh
+            geometry={geos.acCondenserCore}
+            edgeColor="#7dd3fc"
+            fillColor="#0c4a6e"
+            fillOpacity={0.18}
+            selected={selectedPartId === 'ac_condenser_lines'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh geometry={geos.acDryerCan} position={[-1.78, -0.1, 0]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+        </group>
+        <WireMesh geometry={geos.acLineHigh} edgeColor="#bae6fd" fillColor="#0e7490" fillOpacity={0.45} selected={selectedPartId === 'ac_condenser_lines'} clippingPlanes={clippingPlanes} />
       </PartGroup>
     </group>
   );

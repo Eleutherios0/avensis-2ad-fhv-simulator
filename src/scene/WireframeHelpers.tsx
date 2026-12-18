@@ -5,7 +5,15 @@ import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { computePartExplodeOffset, PARTS_BY_ID } from '../data/partsManifest';
 
-const PartDimContext = createContext<boolean>(false);
+interface PartVisualContextValue {
+  dimmed: boolean;
+  hovered: boolean;
+}
+
+const PartVisualContext = createContext<PartVisualContextValue>({
+  dimmed: false,
+  hovered: false,
+});
 
 interface WireMeshProps {
   geometry: THREE.BufferGeometry;
@@ -29,9 +37,12 @@ const HEALTHY_COLOR = new THREE.Color('#22c55e');
 const SELECTED_COLOR = new THREE.Color('#fde047');
 
 /**
- * High-performance CAD wireframe mesh with automatic Ghost-Dim Isolation:
- * - When another part or subsystem is isolated, non-focused parts fade smoothly to an 8% ghost outline
- *   so the isolated component is 100% unobstructed while spatial context remains clear.
+ * Clean Translucent 3D Shaded CAD Mesh (replaces cluttered neon wireframe):
+ * - Normal mode: Rich translucent shaded 3D surfaces with subtle 16% contour lines so overlapping parts are effortless to distinguish.
+ * - Outer housings (block, head, gearbox, tires) stay semi-transparent so pistons, shafts, gears & brakes are clearly visible inside.
+ * - Hover / Select / Fault cleanly illuminates the part contour and emissive sheen.
+ * - X-Ray mode: Ultra-clear glass (10% fill, 38% crisp contour).
+ * - Ghost-Dim Isolation: Non-focused parts fade smoothly to 2.5% glass + 7% contour.
  */
 export const WireMesh: React.FC<WireMeshProps> = ({
   geometry,
@@ -40,16 +51,16 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   scale = [1, 1, 1],
   edgeColor = '#64b5f6',
   fillColor = '#1e293b',
-  fillOpacity = 0.26,
+  fillOpacity = 0.28,
   edgeOpacity,
   faultLevel = 0,
   verifiedHealthy = false,
   selected = false,
   xrayMode = false,
   clippingPlanes = [],
-  thresholdAngle = 22,
+  thresholdAngle = 28,
 }) => {
-  const isGhostDimmed = useContext(PartDimContext);
+  const { dimmed: isGhostDimmed, hovered: isPartHovered } = useContext(PartVisualContext);
   const lineMatRef = useRef<THREE.LineBasicMaterial>(null);
   const meshMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -59,16 +70,38 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   );
 
   const baseEdgeColor = useMemo(() => new THREE.Color(edgeColor), [edgeColor]);
+  // Blend fillColor toward edgeColor (46%) so translucent 3D surfaces have clear, rich subsystem color separation
+  const shadedSurfaceColor = useMemo(() => {
+    const fc = new THREE.Color(fillColor);
+    const ec = new THREE.Color(edgeColor);
+    return fc.lerp(ec, 0.46);
+  }, [fillColor, edgeColor]);
+
+  // Boost solid-shaded opacity cleanly while keeping outer shells (fillOpacity <= 0.16) translucent!
+  const cleanShadedOpacity = useMemo(() => {
+    if (fillOpacity <= 0.14) return Math.min(0.24, fillOpacity * 1.45);
+    if (fillOpacity <= 0.24) return Math.min(0.46, fillOpacity * 1.85);
+    return Math.min(0.84, fillOpacity * 1.55);
+  }, [fillOpacity]);
 
   const effectiveFillOpacity = isGhostDimmed
-    ? 0.015
+    ? 0.025
     : xrayMode
-    ? Math.min(0.06, fillOpacity * 0.28)
-    : fillOpacity;
+    ? Math.min(0.12, fillOpacity * 0.42)
+    : cleanShadedOpacity;
 
+  // Keep contour edges ultra-subtle (0.16) in normal 3D shaded mode so there is ZERO wireframe clutter!
   const effectiveEdgeOpacity = isGhostDimmed
-    ? 0.09
-    : edgeOpacity ?? (xrayMode ? 0.92 : 0.88);
+    ? 0.06
+    : selected
+    ? 0.96
+    : isPartHovered
+    ? 0.72
+    : faultLevel > 0.2
+    ? 0.85
+    : xrayMode
+    ? Math.min(0.44, edgeOpacity ?? 0.36)
+    : Math.min(0.26, (edgeOpacity ?? 0.22) * 0.72);
 
   useEffect(() => {
     if (lineMatRef.current) {
@@ -78,16 +111,20 @@ export const WireMesh: React.FC<WireMeshProps> = ({
       } else if (faultLevel > 0.2 && !isGhostDimmed) {
         lineMatRef.current.color.lerpColors(baseEdgeColor, FAULT_COLOR, Math.min(1, faultLevel));
       } else if (verifiedHealthy && !isGhostDimmed) {
-        lineMatRef.current.color.lerpColors(baseEdgeColor, HEALTHY_COLOR, 0.52);
+        lineMatRef.current.color.lerpColors(baseEdgeColor, HEALTHY_COLOR, 0.55);
       } else {
         lineMatRef.current.color.copy(baseEdgeColor);
       }
     }
     if (meshMatRef.current) {
       meshMatRef.current.opacity = effectiveFillOpacity;
+      meshMatRef.current.color.copy(shadedSurfaceColor);
       if (selected) {
         meshMatRef.current.emissive.set('#eab308');
-        meshMatRef.current.emissiveIntensity = 0.25;
+        meshMatRef.current.emissiveIntensity = 0.28;
+      } else if (isPartHovered && !isGhostDimmed) {
+        meshMatRef.current.emissive.copy(baseEdgeColor);
+        meshMatRef.current.emissiveIntensity = 0.22;
       } else if (verifiedHealthy && faultLevel <= 0.2 && !isGhostDimmed) {
         meshMatRef.current.emissive.set('#16a34a');
         meshMatRef.current.emissiveIntensity = 0.14;
@@ -98,9 +135,11 @@ export const WireMesh: React.FC<WireMeshProps> = ({
     }
   }, [
     baseEdgeColor,
+    shadedSurfaceColor,
     faultLevel,
     verifiedHealthy,
     selected,
+    isPartHovered,
     isGhostDimmed,
     effectiveFillOpacity,
     effectiveEdgeOpacity,
@@ -119,22 +158,24 @@ export const WireMesh: React.FC<WireMeshProps> = ({
     }
     if (meshMatRef.current) {
       meshMatRef.current.emissive.set('#ef4444');
-      meshMatRef.current.emissiveIntensity = faultLevel * (0.2 + 0.35 * pulse);
+      meshMatRef.current.emissiveIntensity = faultLevel * (0.22 + 0.35 * pulse);
     }
   });
+
+  const needsDepthWrite = effectiveFillOpacity >= 0.72 && !xrayMode && !isGhostDimmed;
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
       <mesh geometry={geometry}>
         <meshStandardMaterial
           ref={meshMatRef}
-          color={fillColor}
+          color={shadedSurfaceColor}
           transparent
           opacity={effectiveFillOpacity}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-          roughness={0.48}
-          metalness={0.35}
+          depthWrite={needsDepthWrite}
+          side={needsDepthWrite ? THREE.FrontSide : THREE.DoubleSide}
+          roughness={0.34}
+          metalness={0.44}
           clippingPlanes={clippingPlanes}
         />
       </mesh>
@@ -239,8 +280,13 @@ export const PartGroup: React.FC<PartGroupProps> = ({
   const showGeneralLabel =
     !isGhostDimmed && show3DBadges && !realCaseMode && part !== undefined;
 
+  const ctxVal = useMemo(
+    () => ({ dimmed: isGhostDimmed, hovered }),
+    [isGhostDimmed, hovered]
+  );
+
   return (
-    <PartDimContext.Provider value={isGhostDimmed}>
+    <PartVisualContext.Provider value={ctxVal}>
       <group
         ref={groupRef}
         position={basePosition}
@@ -261,8 +307,8 @@ export const PartGroup: React.FC<PartGroupProps> = ({
             >
               <div
                 style={{
-                  padding: '2px 6px',
-                  borderRadius: '4px',
+                  padding: '2px 7px',
+                  borderRadius: '5px',
                   fontSize: '9.5px',
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
@@ -275,18 +321,18 @@ export const PartGroup: React.FC<PartGroupProps> = ({
                     ? '1px solid #fde047'
                     : '1px solid #38bdf8',
                   background: showFaultBadge
-                    ? 'rgba(127, 29, 29, 0.92)'
+                    ? 'rgba(127, 29, 29, 0.94)'
                     : showHealthyBadge
-                    ? 'rgba(20, 83, 45, 0.9)'
-                    : 'rgba(15, 23, 42, 0.92)',
+                    ? 'rgba(20, 83, 45, 0.92)'
+                    : 'rgba(11, 18, 30, 0.94)',
                   color: showFaultBadge
                     ? '#fecdd3'
                     : showHealthyBadge
                     ? '#bbf7d0'
                     : isSelected
                     ? '#fef08a'
-                    : '#bae6fd',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.55)',
+                    : '#e0f2fe',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.65)',
                 }}
               >
                 {showFaultBadge
@@ -298,6 +344,6 @@ export const PartGroup: React.FC<PartGroupProps> = ({
             </Html>
           )}
       </group>
-    </PartDimContext.Provider>
+    </PartVisualContext.Provider>
   );
 };

@@ -79,32 +79,34 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 16, 0.82);
     docCan.rotateX(Math.PI / 2);
 
-    // Complete Underbody Exhaust System: DPNR -> Mid-Pipe -> Center Resonator -> Over-Axle -> Rear Muffler -> Tailpipe!
+    // True 1:100mm Scale Underbody Exhaust System (3.56 m): DPNR -> DOC (-8.2) -> Center Resonator (-16.8) -> Over Rear Subframe (-27.55) -> Rear Muffler (-32.4) -> Tailpipe (-35.6)!
     const midPipeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] - 1.25),
-      new THREE.Vector3(POS.dpnrCenter[0], -0.15, -5.6),
-      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] + 0.95),
+      new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2] + 0.75),
+      new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2] - 0.75),
+      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] + 1.05),
     ]);
-    const midPipe = new THREE.TubeGeometry(midPipeCurve, 18, 0.145, 8, false);
+    const midPipe = new THREE.TubeGeometry(midPipeCurve, 28, 0.16, 8, false);
 
-    const resonatorCan = createTaperedCanisterGeometry(0.32, 0.15, 1.15, 0.35, 14, 0.72);
+    const resonatorCan = createTaperedCanisterGeometry(0.36, 0.16, 1.85, 0.42, 14, 0.72);
     resonatorCan.rotateX(Math.PI / 2);
 
     const overAxleCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] - 0.92),
-      new THREE.Vector3(0.75, 0.22, -9.1),
-      new THREE.Vector3(POS.rearMuffler[0] - 0.15, POS.rearMuffler[1], POS.rearMuffler[2] + 0.85),
+      new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] - 1.3),
+      new THREE.Vector3(0.65, -0.92, -23.5),
+      new THREE.Vector3(1.15, -0.18, -27.55), // Clears cleanly over Rear Double-Wishbone Subframe!
+      new THREE.Vector3(POS.rearMuffler[0] - 0.15, POS.rearMuffler[1], POS.rearMuffler[2] + 1.15),
     ]);
-    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 20, 0.14, 8, false);
+    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 28, 0.155, 8, false);
 
-    const rearMuffler = createOvalMufflerGeometry(0.95, 0.56, 1.65);
+    const rearMuffler = createOvalMufflerGeometry(1.25, 0.72, 2.35);
     const tailpipeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.rearMuffler[0] + 0.1, POS.rearMuffler[1] - 0.05, POS.rearMuffler[2] - 0.82),
-      new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2] + 0.45),
+      new THREE.Vector3(POS.rearMuffler[0] + 0.15, POS.rearMuffler[1] - 0.05, POS.rearMuffler[2] - 1.18),
+      new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2] + 0.85),
       new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2]),
     ]);
-    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 12, 0.155, 10, false);
-    const tailpipeTip = new THREE.CylinderGeometry(0.185, 0.165, 0.38, 14, 1, true);
+    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 12, 0.17, 10, false);
+    const tailpipeTip = new THREE.CylinderGeometry(0.21, 0.18, 0.45, 14, 1, true);
     tailpipeTip.rotateX(Math.PI / 2);
 
     // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler (ad_cooling.png #1) + Corrugated Pipe wrapping -X side to Front-Left EGR Valve!

@@ -35,22 +35,22 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     const fillerNeck = new THREE.TubeGeometry(fillerNeckCurve, 14, 0.085, 8, false);
 
     const underbodySupplyCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.fuelTank[0] + 0.45, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.65),
-      new THREE.Vector3(1.85, -0.45, -6.8),
-      new THREE.Vector3(2.35, -0.42, -3.2),
-      new THREE.Vector3(2.55, 1.35, -2.05),
+      new THREE.Vector3(POS.fuelTank[0] + 0.45, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.75),
+      new THREE.Vector3(2.25, -0.85, -16.5),
+      new THREE.Vector3(2.35, -0.85, -8.5),
+      new THREE.Vector3(2.55, 1.25, -2.25),
       new THREE.Vector3(POS.fuelFilter[0] + 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] - 0.08),
     ]);
-    const underbodySupply = new THREE.TubeGeometry(underbodySupplyCurve, 32, 0.036, 6, false);
+    const underbodySupply = new THREE.TubeGeometry(underbodySupplyCurve, 36, 0.04, 6, false);
 
     const underbodyReturnCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.fuelFilter[0] - 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] - 0.08),
-      new THREE.Vector3(2.35, 1.25, -2.15),
-      new THREE.Vector3(2.15, -0.48, -3.4),
-      new THREE.Vector3(1.65, -0.5, -6.8),
-      new THREE.Vector3(POS.fuelTank[0] + 0.22, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.65),
+      new THREE.Vector3(2.35, 1.15, -2.35),
+      new THREE.Vector3(2.15, -0.92, -8.5),
+      new THREE.Vector3(2.05, -0.92, -16.5),
+      new THREE.Vector3(POS.fuelTank[0] + 0.22, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.75),
     ]);
-    const underbodyReturn = new THREE.TubeGeometry(underbodyReturnCurve, 30, 0.028, 6, false);
+    const underbodyReturn = new THREE.TubeGeometry(underbodyReturnCurve, 34, 0.032, 6, false);
 
     // 1. Driver-Rear (+X, -Z) Cylindrical Fuel Filter + Hand Primer Cap ("лягушка") + 4 Top Hose Barbs + Bottom Water Sedimenter Plug
     const filterCan = new THREE.CylinderGeometry(0.22, 0.2, 0.62, 14);

@@ -6,13 +6,14 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { engineAudio } from '../engine/engineAudio';
-import { CAMERA_PRESETS } from '../data/dimensions';
+import { CAMERA_PRESETS, GROUND_Y } from '../data/dimensions';
 import { MechanicalSubsystem } from './MechanicalSubsystem';
 import { IntakeTurboSubsystem } from './IntakeTurboSubsystem';
 import { FuelSubsystem } from './FuelSubsystem';
 import { ExhaustDCATSubsystem } from './ExhaustDCATSubsystem';
 import { CoolingSubsystem } from './CoolingSubsystem';
 import { LubricationAndDrivetrainSubsystem } from './LubricationAndDrivetrainSubsystem';
+import { ChassisSubsystem } from './ChassisSubsystem';
 import { FlowEffects } from './FlowEffects';
 
 const SimulationDriver: React.FC = () => {
@@ -39,8 +40,8 @@ const CameraRig: React.FC = () => {
   const cameraPresetId = useSimulatorStore((s) => s.cameraPresetId);
   const cameraRequestCounter = useSimulatorStore((s) => s.cameraRequestCounter);
 
-  const desiredPos = useRef(new THREE.Vector3(13.2, 6.8, 5.2));
-  const desiredTarget = useRef(new THREE.Vector3(0.2, 1.0, -3.6));
+  const desiredPos = useRef(new THREE.Vector3(15.5, 8.2, 10.5));
+  const desiredTarget = useRef(new THREE.Vector3(0.4, 0.8, -1.8));
   const lerping = useRef(false);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ const CameraRig: React.FC = () => {
       enableDamping
       dampingFactor={0.08}
       minDistance={2.2}
-      maxDistance={28}
+      maxDistance={78}
       onStart={() => {
         lerping.current = false;
       }}
@@ -116,11 +117,12 @@ const EngineAssembly: React.FC = () => {
       <ExhaustDCATSubsystem clippingPlanes={clippingPlanes} />
       <CoolingSubsystem clippingPlanes={clippingPlanes} />
       <LubricationAndDrivetrainSubsystem clippingPlanes={clippingPlanes} />
+      <ChassisSubsystem clippingPlanes={clippingPlanes} />
       <FlowEffects clippingPlanes={clippingPlanes} />
 
       {cutawayAxis !== 'none' && (
         <mesh position={slicePos} rotation={sliceRot}>
-          <planeGeometry args={[10, 6.2]} />
+          <planeGeometry args={[18, 8.2]} />
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}
@@ -132,7 +134,7 @@ export const EngineScene: React.FC = () => {
   return (
     <div className="viewport-canvas-wrap">
       <Canvas
-        camera={{ position: [13.2, 6.8, 5.2], fov: 42, near: 0.1, far: 120 }}
+        camera={{ position: [15.5, 8.2, 10.5], fov: 42, near: 0.1, far: 220 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -140,15 +142,17 @@ export const EngineScene: React.FC = () => {
         }}
         dpr={[1, 1.75]}
       >
-        <color attach="background" args={['#0b0f14']} />
-        <fog attach="fog" args={['#0b0f14', 22, 52]} />
+        <color attach="background" args={['#0b111a']} />
+        <fog attach="fog" args={['#0b111a', 58, 138]} />
 
-        <ambientLight intensity={0.8} />
-        <directionalLight position={[10, 14, 10]} intensity={1.1} color="#e0f2fe" />
-        <directionalLight position={[-8, 6, -12]} intensity={0.65} color="#fed7aa" />
+        {/* Clean 4-Point Automotive Studio Lighting (including bright underbody upward fill!) */}
+        <hemisphereLight args={['#dbeafe', '#1e293b', 0.95]} />
+        <directionalLight position={[14, 22, 16]} intensity={1.35} color="#f0f9ff" />
+        <directionalLight position={[-16, 12, -20]} intensity={0.85} color="#fed7aa" />
+        <directionalLight position={[0, -18, -14]} intensity={0.68} color="#bae6fd" />
 
-        {/* Ultra-lightweight native gridHelper (zero fragment shader overhead for smooth Chrome FPS!) */}
-        <gridHelper args={[32, 32, '#223247', '#131d2b']} position={[0, -1.65, -3.5]} />
+        {/* Subtle Ground Plane Reference Grid at Exact Avensis T25 Ride Height (Y = -3.71 -> 153 mm clearance!) */}
+        <gridHelper args={[72, 36, '#1e334a', '#111d2c']} position={[0, GROUND_Y, -14.5]} />
 
         <SimulationDriver />
         <CameraRig />
