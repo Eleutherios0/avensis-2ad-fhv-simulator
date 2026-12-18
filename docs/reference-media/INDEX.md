@@ -1,12 +1,13 @@
 # Toyota `2AD-FHV` (2.2 D-CAT) — Rəsmi Zavod Diaqramları, Elektrik Sxemləri (EWD) və Osiloskop Dalğaları İndeksi
 
-Cəmi **122 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
+Cəmi **134 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı toplanıb və kateqoriyalaşdırılıb:
 - **12 ədəd** — Rəsmi **Toyota Avensis T25 (`ADT251`) `NCF288E`** zavod bülleteni səhifələri (`toyota-ncf288e-avensis/`)
 - **26 ədəd PNG + 3 ədəd rəngli vektor PDF (`26` səhifə)** — Rəsmi **`RM01N3E`** ECM Pinout, 12 Etalon Osiloskop Dalğası və Tam Rəngli Elektrik Sxemləri (`toyota-ewd-and-waveforms/`)
 - **7 ədəd** — Rəsmi **`RM01N3E`** `P2002 / P1425–P1428` DPNR diaqnostika sxemləri (`toyota-rm01n3e/`)
 - **33 ədəd** — `toyota-club.net` AD-seriyası kəsik və konstruksiya sxemləri (`toyota-club/`)
 - **22 ədəd** — YouTube real usta sökülmə və diaqnostika videolarından çıxarılmış real foto-kadrlar (`youtube-real-photos/`)
 - **19 ədəd** — `MB`, `TrisFix`, `Bildeler.no`, `bustler garage`, `golf Wagen`, `ModS.lv`, `MARVAL21` & `Auto Challenge` videolarından real **Avensis T25 `2.2 D-CAT` kapot-altı parça yerləri** foto-kadrları (`avensis-t25-dcat-bay/`)
+- **12 ədəd** — Geniş YouTube (`213` video) taramasından çıxarılmış `UwsfrwwVKFk`, `HP3/SCV`, `E-VRV`, `P0400`, `P0093`, `B2799` və `5-ci injektor` foto-kadrları (`youtube-exhaustive/`)
 
 ---
 
@@ -194,3 +195,22 @@ Cəmi **122 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 | [`yt_avensis_dpf_diff_sensor_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_dpf_diff_sensor_location.jpg) | `2LqRFpemprQ` | **Arxa divar (`-Z`):** Avensis DPNR diferensial təzyiq sensorunun yerləşməsi |
 | [`yt_avensis_22_turbo_location.jpg`](./avensis-t25-dcat-bay/yt_avensis_22_turbo_location.jpg) | `sgR_Cdg9BV0` | **Arxa (`-Z`):** Avensis `2.2` VNT turbonun alt/arxa sökülmə görünüşü |
 | [`yt_22_dcat_dpnr_5th_egr_overview.jpg`](./avensis-t25-dcat-bay/yt_22_dcat_dpnr_5th_egr_overview.jpg) | `K6MgGLlVvmQ` | **Alt şassi:** `2.2 D-CAT` alt egzoz xətti (`DPNR → DOC → Rezonator`) |
+
+---
+
+## 9. Geniş YouTube Taraması (`213` Video) — Əlavə Real Diaqnostika & Kapot-Altı Kadrları (`youtube-exhaustive/` — 12 ədəd)
+
+| Fayl | Mənbə Video | Təsvir |
+|---|---|---|
+| [`yt_UwsfrwwVKFk_frame1.jpg`](./youtube-exhaustive/yt_UwsfrwwVKFk_frame1.jpg) | `UwsfrwwVKFk` | `2AD-FHV` (`2.2 D-CAT`) üst panorama: qanadlı `EDU`, göbələk `E-VRV`, akkumulyator, qofra boru, `EGR` |
+| [`yt_UwsfrwwVKFk_frame2.jpg`](./youtube-exhaustive/yt_UwsfrwwVKFk_frame2.jpg) | `UwsfrwwVKFk` | `2AD-FHV` ön-sol (`-X`): antifriz çəni, A/C servis portları/sensoru, sarı yağ çubuğu, `EGR` |
+| [`yt_UwsfrwwVKFk_frame3.jpg`](./youtube-exhaustive/yt_UwsfrwwVKFk_frame3.jpg) | `UwsfrwwVKFk` | `2AD-FHV` klapan qapağı, `Common Rail`, 4 Piezo injektor və `HP3` boru xətləri |
+| [`yt_avensis_p0400_sda_diag.jpg`](./youtube-exhaustive/yt_avensis_p0400_sda_diag.jpg) | `hgf1TPH8XZw` | 2007 Avensis `P0400`: sökülmüş EGR klapanında açıq ilişmiş ştok |
+| [`yt_avensis_22_dcat_mods_smoke_jerk.jpg`](./youtube-exhaustive/yt_avensis_22_dcat_mods_smoke_jerk.jpg) | `htt7o7oKKAI` | *ModS.lv*: Avensis `2.2 D-CAT` tüstüləmə və titrəmə diaqnostikası |
+| [`yt_avensis_d4d_p0400_egr_sandy.jpg`](./youtube-exhaustive/yt_avensis_d4d_p0400_egr_sandy.jpg) | `G_JYEwWmjFk` | Avensis `D-4D` `P0400`: canlı `MAF` (`12 g/s → 5 g/s`) EGR açılma testi |
+| [`yt_avensis_p0093_p1601_deise.jpg`](./youtube-exhaustive/yt_avensis_p0093_p1601_deise.jpg) | `k6kQfnOuApI` | Avensis `P0093/P1601`: `HP3` nasosu, qızılı `SCV` və yanacaq temperatur sensoru makro planı |
+| [`yt_2ad_fhv_5th_injector_tcameca.jpg`](./youtube-exhaustive/yt_2ad_fhv_5th_injector_tcameca.jpg) | `SmKJIHax1vY` | `2AD-FHV` 5-ci injektor dəyişilməsi: `+X` `HP3`, qofra girişi və `E-VRV` aktüatoru |
+| [`yt_2ad_fhv_piezo_23670_0r040_test.jpg`](./youtube-exhaustive/yt_2ad_fhv_piezo_23670_0r040_test.jpg) | `HUPmE1wa5x8` | `2AD-FHV` `23670-0R040` Piezo injektorunun stendsiz (`M8×1.0`) yoxlanılması |
+| [`yt_toyota_b2799_intermittent_diag.jpg`](./youtube-exhaustive/yt_toyota_b2799_intermittent_diag.jpg) | `mEsRpyfxAtk` | Toyota dövri `B2799` immobilayzer xətasının elektrik diaqnostikası |
+| [`yt_avensis_dpf_stevodiag.jpg`](./youtube-exhaustive/yt_avensis_dpf_stevodiag.jpg) | `4owK4GE4pJo` | Toyota Avensis `DPF / P2002` canlı diaqnostika ekranı |
+| [`yt_avensis_egr_boost_solenoid_maf.jpg`](./youtube-exhaustive/yt_avensis_egr_boost_solenoid_maf.jpg) | `TGoSxVU-nSk` | Qəhvəyi Denso **`E-VRV` VNT vakuum klapanı** və `MAP` sensoru yaxın planı |
