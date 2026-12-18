@@ -467,7 +467,8 @@ export function stepEngineSimulation(
     vehicleSpeedKmh,
   };
 
-  const wheelRadPerSec = ((signedWheelRpm * 2 * Math.PI) / 60) * Math.max(0.22, timeScale * 3.5);
+  // Exact 1:1 real-time wheel angular velocity when timeScale === 1.0, smoothly scaled in slow-motion
+  const wheelRadPerSec = ((signedWheelRpm * 2 * Math.PI) / 60) * timeScale;
   const nextWheelAngleRad = paused
     ? runtime.wheelAngleRad
     : (runtime.wheelAngleRad + wheelRadPerSec * dt) % (Math.PI * 200);

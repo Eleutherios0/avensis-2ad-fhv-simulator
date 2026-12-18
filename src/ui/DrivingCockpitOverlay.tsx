@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  Camera,
   Car,
+  Clock,
   Eye,
   Flame,
   Layers,
@@ -46,6 +46,13 @@ const QUICK_CAMERAS = [
   { id: 'charging_alt', label: 'Şarj/Alt' },
 ];
 
+const TIME_PRESETS = [
+  { val: 0.02, lbl: '0.02×' },
+  { val: 0.08, lbl: '0.08×' },
+  { val: 0.25, lbl: '0.25×' },
+  { val: 1.0, lbl: '1.0× Real' },
+];
+
 interface AnalogPedalProps {
   label: string;
   sublabel: string;
@@ -53,13 +60,13 @@ interface AnalogPedalProps {
   onChange: (val: number) => void;
   variant: 'gas' | 'brake' | 'clutch';
   locked?: boolean;
-  biteZone?: [number, number]; // e.g., [0.22, 0.78] for clutch
+  biteZone?: [number, number];
 }
 
 /**
  * Multi-touch proportional analog automotive pedal with Pointer Capture.
  * Slide finger vertically (bottom = light, top = 100% floor) for smooth analog modulation;
- * lifts cleanly back to 0% when finger is released (unless cruise-locked).
+ * lifts cleanly back to 0% when finger is released (unless locked).
  */
 const AnalogPedal: React.FC<AnalogPedalProps> = ({
   label,
@@ -78,7 +85,6 @@ const AnalogPedal: React.FC<AnalogPedalProps> = ({
     const el = padRef.current;
     if (!el) return 0;
     const rect = el.getBoundingClientRect();
-    // Bottom of pedal pad = 12% light touch, Top of pedal pad = 100% full push!
     const norm = 1 - (clientY - rect.top) / rect.height;
     return Math.max(0.05, Math.min(1, Number(norm.toFixed(2))));
   }, []);
@@ -128,10 +134,8 @@ const AnalogPedal: React.FC<AnalogPedalProps> = ({
           transform: `perspective(260px) rotateX(${tiltDeg}deg) scaleY(${scaleY})`,
         }}
       >
-        {/* Proportional fill bar */}
         <div className="analog-pedal-fill" style={{ height: `${pct}%` }} />
 
-        {/* LuK SAC Clutch Bite Zone band */}
         {biteZone && (
           <div
             className="clutch-bite-band"
@@ -144,7 +148,6 @@ const AnalogPedal: React.FC<AnalogPedalProps> = ({
           </div>
         )}
 
-        {/* Metallic automotive rubber grip ribs */}
         <div className="pedal-ribs" aria-hidden="true">
           <span />
           <span />
@@ -165,6 +168,7 @@ const AnalogPedal: React.FC<AnalogPedalProps> = ({
 export const DrivingCockpitOverlay: React.FC = () => {
   const telemetry = useSimulatorStore((s) => s.telemetry);
   const controls = useSimulatorStore((s) => s.controls);
+  const timeScale = useSimulatorStore((s) => s.timeScale);
   const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
@@ -174,6 +178,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
   const activePresetId = useSimulatorStore((s) => s.activePresetId);
 
   const setControl = useSimulatorStore((s) => s.setControl);
+  const setTimeScale = useSimulatorStore((s) => s.setTimeScale);
   const startEngine = useSimulatorStore((s) => s.startEngine);
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
   const triggerColdStartDemo = useSimulatorStore((s) => s.triggerColdStartDemo);
@@ -188,13 +193,13 @@ export const DrivingCockpitOverlay: React.FC = () => {
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
 
   const [gasHoldLocked, setGasHoldLocked] = useState(false);
+  const [clutchHoldLocked, setClutchHoldLocked] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPortrait, setIsPortrait] = useState(
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth && window.innerWidth < 760 : false
   );
   const [drawerOpen, setDrawerOpen] = useState<'none' | 'quick' | 'diag'>('none');
 
-  // Track fullscreen & portrait state
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     const onResize = () => {
@@ -266,7 +271,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
         s.setControl('brakePedalPct', 0);
       } else if (e.key === 'Shift') {
         keys.clutch = false;
-        s.setControl('clutchPedalPct', 0);
+        if (!clutchHoldLocked) s.setControl('clutchPedalPct', 0);
       }
     };
 
@@ -277,7 +282,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
       window.removeEventListener('keyup', onUp);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [gasHoldLocked]);
+  }, [gasHoldLocked, clutchHoldLocked]);
 
   const toggleFullscreenLandscape = async () => {
     try {
@@ -288,7 +293,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
           try {
             await orient.lock('landscape');
           } catch {
-            // Some browsers ignore lock without PWA install; fullscreen still succeeds!
+            // Fullscreen still active even if orientation lock is unsupported
           }
         }
       } else {
@@ -299,131 +304,172 @@ export const DrivingCockpitOverlay: React.FC = () => {
     }
   };
 
-  const cycleCamera = () => {
-    const idx = QUICK_CAMERAS.findIndex((c) => c.id === cameraPresetId);
-    const next = QUICK_CAMERAS[(idx + 1) % QUICK_CAMERAS.length];
-    requestCameraPreset(next.id);
-  };
-
   const shiftGearBy = (delta: -1 | 1) => {
     const idx = GEARS.findIndex((x) => x.g === controls.selectedGear);
     const nextIdx = Math.max(0, Math.min(GEARS.length - 1, idx + delta));
     setControl('selectedGear', GEARS[nextIdx].g);
   };
 
-  // Analog Tachometer SVG geometry (225° sweep from -202.5° to +22.5°)
+  const toggleClutchLock = () => {
+    const next = !clutchHoldLocked;
+    setClutchHoldLocked(next);
+    if (next) {
+      // One tap locks clutch fully depressed (100%) if not already held, so you can shift gears effortlessly!
+      if (controls.clutchPedalPct < 0.25) {
+        setControl('clutchPedalPct', 1);
+      }
+    } else {
+      setControl('clutchPedalPct', 0);
+    }
+  };
+
   const maxRpm = 5000;
   const rpmClamped = Math.max(0, Math.min(maxRpm, telemetry.rpm));
   const needleAngleDeg = -135 + (rpmClamped / maxRpm) * 270;
   const coolantPct = Math.max(0, Math.min(100, ((telemetry.coolantTempC - 15) / 85) * 100));
 
-  const currentCamLabel =
-    QUICK_CAMERAS.find((c) => c.id === cameraPresetId)?.label ?? 'Kamera';
-
   return (
     <div className="cockpit-hud">
-      {/* TOP-LEFT: ANALOG TACHOMETER & COMPACT INSTRUMENT CLUSTER */}
-      <div className="cockpit-cluster">
-        <div className="tacho-dial-wrap">
-          <svg viewBox="0 0 120 120" className="tacho-svg">
-            <defs>
-              <linearGradient id="tachoArc" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#38bdf8" />
-                <stop offset="68%" stopColor="#4ade80" />
-                <stop offset="86%" stopColor="#f59e0b" />
-                <stop offset="100%" stopColor="#ef4444" />
-              </linearGradient>
-            </defs>
-            <circle cx="60" cy="60" r="54" fill="rgba(7, 12, 20, 0.84)" stroke="rgba(56, 189, 248, 0.32)" strokeWidth="2" />
-            {/* Scale ticks 0..5 (x1000 RPM) */}
-            {[0, 1, 2, 3, 4, 5].map((n) => {
-              const deg = -135 + (n / 5) * 270;
-              const rad = ((deg - 90) * Math.PI) / 180;
-              const x1 = 60 + Math.cos(rad) * 41;
-              const y1 = 60 + Math.sin(rad) * 41;
-              const x2 = 60 + Math.cos(rad) * 49;
-              const y2 = 60 + Math.sin(rad) * 49;
-              const tx = 60 + Math.cos(rad) * 32;
-              const ty = 60 + Math.sin(rad) * 32;
-              return (
-                <g key={n}>
-                  <line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke={n >= 4 ? '#ef4444' : '#94a3b8'}
-                    strokeWidth={n >= 4 ? '2.4' : '1.8'}
-                  />
-                  <text
-                    x={tx}
-                    y={ty + 3}
-                    textAnchor="middle"
-                    fontSize="9"
-                    fontWeight="800"
-                    fill={n >= 4 ? '#f87171' : '#cbd5e1'}
-                  >
-                    {n}
-                  </text>
-                </g>
-              );
-            })}
-            {/* Glowing Analog Needle */}
-            <g transform={`rotate(${needleAngleDeg} 60 60)`}>
-              <line x1="60" y1="64" x2="60" y2="16" stroke={telemetry.rpm > 4200 ? '#ef4444' : '#38bdf8'} strokeWidth="2.8" strokeLinecap="round" />
-            </g>
-            <circle cx="60" cy="60" r="6" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.8" />
-            <text x="60" y="84" textAnchor="middle" fontSize="14" fontWeight="900" fill="#f8fafc" fontFamily="Consolas, monospace">
-              {telemetry.rpm}
-            </text>
-            <text x="60" y="95" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#94a3b8">
-              RPM ×1000
-            </text>
-          </svg>
+      {/* CLEAN NON-OVERLAPPING TOP ROW: LEFT CLUSTER + ONLY 3 ESSENTIAL RIGHT BUTTONS */}
+      <div className="cockpit-top-row">
+        <div className="cockpit-cluster">
+          <div className="tacho-dial-wrap">
+            <svg viewBox="0 0 120 120" className="tacho-svg">
+              <circle cx="60" cy="60" r="54" fill="rgba(7, 12, 20, 0.84)" stroke="rgba(56, 189, 248, 0.32)" strokeWidth="2" />
+              {[0, 1, 2, 3, 4, 5].map((n) => {
+                const deg = -135 + (n / 5) * 270;
+                const rad = ((deg - 90) * Math.PI) / 180;
+                const x1 = 60 + Math.cos(rad) * 41;
+                const y1 = 60 + Math.sin(rad) * 41;
+                const x2 = 60 + Math.cos(rad) * 49;
+                const y2 = 60 + Math.sin(rad) * 49;
+                const tx = 60 + Math.cos(rad) * 32;
+                const ty = 60 + Math.sin(rad) * 32;
+                return (
+                  <g key={n}>
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={n >= 4 ? '#ef4444' : '#94a3b8'}
+                      strokeWidth={n >= 4 ? '2.4' : '1.8'}
+                    />
+                    <text
+                      x={tx}
+                      y={ty + 3}
+                      textAnchor="middle"
+                      fontSize="9"
+                      fontWeight="800"
+                      fill={n >= 4 ? '#f87171' : '#cbd5e1'}
+                    >
+                      {n}
+                    </text>
+                  </g>
+                );
+              })}
+              <g transform={`rotate(${needleAngleDeg} 60 60)`}>
+                <line x1="60" y1="64" x2="60" y2="16" stroke={telemetry.rpm > 4200 ? '#ef4444' : '#38bdf8'} strokeWidth="2.8" strokeLinecap="round" />
+              </g>
+              <circle cx="60" cy="60" r="6" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.8" />
+              <text x="60" y="84" textAnchor="middle" fontSize="14" fontWeight="900" fill="#f8fafc" fontFamily="Consolas, monospace">
+                {telemetry.rpm}
+              </text>
+              <text x="60" y="95" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#94a3b8">
+                RPM ×1000
+              </text>
+            </svg>
+          </div>
+
+          <div className="cluster-digital">
+            <div className="cluster-speed-row">
+              <span className="cluster-speed">{telemetry.vehicleSpeedKmh.toFixed(0)}</span>
+              <span className="cluster-unit">km/h</span>
+              <span className={`cluster-gear-badge ${controls.selectedGear === -1 ? 'rev' : controls.selectedGear === 0 ? 'neu' : ''}`}>
+                {telemetry.gearLabel}
+              </span>
+            </div>
+
+            <div className="cluster-temp-row">
+              <span className="cluster-lbl">ECT</span>
+              <div className="cluster-temp-track">
+                <div
+                  className="cluster-temp-fill"
+                  style={{
+                    width: `${coolantPct}%`,
+                    background:
+                      telemetry.coolantTempC < 50
+                        ? '#38bdf8'
+                        : telemetry.coolantTempC < 82
+                        ? '#4ade80'
+                        : '#f59e0b',
+                  }}
+                />
+              </div>
+              <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
+            </div>
+
+            <div className="cluster-leds">
+              <span className={`led-pill ${timeScale >= 0.95 ? 'on-green' : ''}`}>
+                {timeScale >= 0.95 ? '1.0× REAL' : `${timeScale.toFixed(2)}×`}
+              </span>
+              <span className={`led-pill ${telemetry.ignitionState === 'glow_preheat' ? 'on-amber' : ''}`}>
+                <Flame size={9} /> {telemetry.glowPlugTipTempC > 200 ? `${telemetry.glowPlugTipTempC}°` : 'Şam'}
+              </span>
+              <span className={`led-pill ${telemetry.chargingFaultActive ? 'on-red' : ''}`}>
+                {telemetry.batteryVoltageV.toFixed(1)}V
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="cluster-digital">
-          <div className="cluster-speed-row">
-            <span className="cluster-speed">{telemetry.vehicleSpeedKmh.toFixed(0)}</span>
-            <span className="cluster-unit">km/h</span>
-            <span className={`cluster-gear-badge ${controls.selectedGear === -1 ? 'rev' : controls.selectedGear === 0 ? 'neu' : ''}`}>
-              {telemetry.gearLabel}
+        {/* ULTRA-CLEAN TOP-RIGHT: ONLY START/STOP, FULLSCREEN & SETTINGS (ALL EXTRAS INSIDE SETTINGS!) */}
+        <div className="cockpit-top-actions">
+          <button
+            className={`start-stop-btn ${
+              telemetry.stalled
+                ? 'is-stall'
+                : telemetry.ignitionState === 'glow_preheat' || telemetry.crankingActive
+                ? 'is-crank'
+                : telemetry.ignitionState === 'running'
+                ? 'is-running'
+                : 'is-off'
+            }`}
+            onClick={() => (telemetry.ignitionState === 'running' ? turnIgnitionOff() : startEngine())}
+            title="Mühərriki İşə Sal / Söndür"
+          >
+            <Power size={15} />
+            <span>
+              {telemetry.ignitionState === 'glow_preheat'
+                ? 'ŞAM'
+                : telemetry.crankingActive
+                ? 'START'
+                : telemetry.ignitionState === 'running'
+                ? 'STOP'
+                : 'START'}
             </span>
-          </div>
+          </button>
 
-          <div className="cluster-temp-row">
-            <span className="cluster-lbl">ECT</span>
-            <div className="cluster-temp-track">
-              <div
-                className="cluster-temp-fill"
-                style={{
-                  width: `${coolantPct}%`,
-                  background:
-                    telemetry.coolantTempC < 50
-                      ? '#38bdf8'
-                      : telemetry.coolantTempC < 82
-                      ? '#4ade80'
-                      : '#f59e0b',
-                }}
-              />
-            </div>
-            <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
-          </div>
+          <button
+            className={`cockpit-pill-btn ${isFullscreen ? 'is-on' : ''}`}
+            onClick={toggleFullscreenLandscape}
+            title="Tam Ekran Landscape"
+          >
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
 
-          <div className="cluster-leds">
-            <span className={`led-pill ${telemetry.ignitionState === 'glow_preheat' ? 'on-amber' : ''}`}>
-              <Flame size={10} /> {telemetry.glowPlugTipTempC > 200 ? `${telemetry.glowPlugTipTempC}°` : 'Şam'}
-            </span>
-            <span className={`led-pill ${telemetry.chargingFaultActive ? 'on-red' : ''}`}>
-              {telemetry.batteryVoltageV.toFixed(1)}V
-            </span>
-            <span className="led-pill">{telemetry.engineTorqueNm}Nm</span>
-          </div>
+          <button
+            className={`cockpit-pill-btn ${drawerOpen !== 'none' ? 'is-on' : ''}`}
+            onClick={() => setDrawerOpen(drawerOpen === 'none' ? 'quick' : 'none')}
+            title="Ayarlar, Zaman Sürəti & Görünüş"
+          >
+            <Settings size={15} />
+          </button>
         </div>
       </div>
 
-      {/* TOP-CENTER: CONTEXTUAL LIVE STATUS (Startup / Stall / Thermal Scale / Portrait Rotate Hint) */}
-      <div className="cockpit-center-banners">
+      {/* CONTEXTUAL STATUS BANNERS — STRICTLY BELOW TOP ROW, ZERO OVERLAP! */}
+      <div className="cockpit-banner-stack">
         {isPortrait && !isFullscreen && (
           <button className="cockpit-banner banner-rotate" onClick={toggleFullscreenLandscape}>
             <RotateCw size={12} />
@@ -440,6 +486,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
             <button
               className="banner-action-btn"
               onClick={() => {
+                setClutchHoldLocked(false);
                 setControl('selectedGear', 0);
                 setControl('throttle', 0);
                 setControl('clutchPedalPct', 0);
@@ -469,106 +516,27 @@ export const DrivingCockpitOverlay: React.FC = () => {
         )}
       </div>
 
-      {/* TOP-RIGHT: 1-TAP AUTOMOTIVE ACTION STRIP (ZERO NESTED MENUS!) */}
-      <div className="cockpit-top-actions">
-        <button
-          className={`start-stop-btn ${
-            telemetry.stalled
-              ? 'is-stall'
-              : telemetry.ignitionState === 'glow_preheat' || telemetry.crankingActive
-              ? 'is-crank'
-              : telemetry.ignitionState === 'running'
-              ? 'is-running'
-              : 'is-off'
-          }`}
-          onClick={() => (telemetry.ignitionState === 'running' ? turnIgnitionOff() : startEngine())}
-          title="Mühərriki İşə Sal / Söndür"
-        >
-          <Power size={15} />
-          <span>
-            {telemetry.ignitionState === 'glow_preheat'
-              ? 'ŞAM'
-              : telemetry.crankingActive
-              ? 'START'
-              : telemetry.ignitionState === 'running'
-              ? 'STOP'
-              : 'START'}
-          </span>
-        </button>
-
-        <button className="cockpit-pill-btn" onClick={() => triggerColdStartDemo()} title="20°C Soyuqdan İşə Sal & Qızma">
-          <Snowflake size={14} />
-          <span className="pill-lbl">20°C</span>
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${thermalViewMode ? 'is-hot' : ''}`}
-          onClick={() => setThermalViewMode(!thermalViewMode)}
-          title="3D İstilik Rəngləri"
-        >
-          <Thermometer size={14} />
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${showWagonBody ? 'is-on' : ''}`}
-          onClick={() => setShowWagonBody(!showWagonBody)}
-          title="Avensis Kuzov Göstər/Gizlət"
-        >
-          <Car size={14} />
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${xrayMode ? 'is-on' : ''}`}
-          onClick={() => setXrayMode(!xrayMode)}
-          title="Şəffaf X-Ray"
-        >
-          <Eye size={14} />
-        </button>
-
-        <button className="cockpit-pill-btn" onClick={cycleCamera} title="Kamera Bucağını Dəyiş">
-          <Camera size={14} />
-          <span className="pill-lbl">{currentCamLabel}</span>
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${soundEnabled ? 'is-on' : ''}`}
-          onClick={() => {
-            const next = !soundEnabled;
-            engineAudio.setEnabled(next);
-            setSoundEnabled(next);
-          }}
-          title="Mühərrik Səsi"
-        >
-          {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${isFullscreen ? 'is-on' : ''}`}
-          onClick={toggleFullscreenLandscape}
-          title="Tam Ekran Landscape"
-        >
-          {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-        </button>
-
-        <button
-          className={`cockpit-pill-btn ${drawerOpen !== 'none' ? 'is-on' : ''}`}
-          onClick={() => setDrawerOpen(drawerOpen === 'none' ? 'quick' : 'none')}
-          title="Sürətli Ayarlar & Diaqnostika"
-        >
-          <Settings size={14} />
-        </button>
-      </div>
-
-      {/* BOTTOM-LEFT: ANALOG CLUTCH PEDAL + INSTANT GEAR SHIFTER */}
+      {/* BOTTOM-LEFT: ANALOG CLUTCH (WITH LOCK BUTTON!) + INSTANT GEAR SHIFTER */}
       <div className="cockpit-bottom-left">
-        <AnalogPedal
-          label="MUFTA"
-          sublabel="CLUTCH"
-          value={controls.clutchPedalPct}
-          onChange={(v) => setControl('clutchPedalPct', v)}
-          variant="clutch"
-          biteZone={[0.22, 0.78]}
-        />
+        <div className="pedal-col">
+          <button
+            className={`pedal-lock-btn clutch-lock ${clutchHoldLocked ? 'is-locked' : ''}`}
+            onClick={toggleClutchLock}
+            title="Muftanı basılı kilidlə (ötürməni rahat dəyişmək üçün)"
+          >
+            {clutchHoldLocked ? <Lock size={11} /> : <Unlock size={11} />}
+            <span>{clutchHoldLocked ? 'Basılı' : 'Kilid'}</span>
+          </button>
+          <AnalogPedal
+            label="MUFTA"
+            sublabel="CLUTCH"
+            value={controls.clutchPedalPct}
+            onChange={(v) => setControl('clutchPedalPct', v)}
+            variant="clutch"
+            locked={clutchHoldLocked}
+            biteZone={[0.22, 0.78]}
+          />
+        </div>
 
         <div className="cockpit-gearbox">
           <div className="gear-seq-row">
@@ -596,7 +564,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
         </div>
       </div>
 
-      {/* BOTTOM-RIGHT: ANALOG BRAKE + ANALOG ACCELERATOR (GAS) PEDALS */}
+      {/* BOTTOM-RIGHT: ANALOG BRAKE + ANALOG ACCELERATOR (WITH LOCK BUTTON!) */}
       <div className="cockpit-bottom-right">
         <AnalogPedal
           label="ƏYLƏC"
@@ -606,9 +574,9 @@ export const DrivingCockpitOverlay: React.FC = () => {
           variant="brake"
         />
 
-        <div className="gas-pedal-col">
+        <div className="pedal-col">
           <button
-            className={`gas-lock-btn ${gasHoldLocked ? 'is-locked' : ''}`}
+            className={`pedal-lock-btn ${gasHoldLocked ? 'is-locked' : ''}`}
             onClick={() => {
               const next = !gasHoldLocked;
               setGasHoldLocked(next);
@@ -617,7 +585,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
             title="Qazı sabit saxla (3D-ni iki əllə çevirmək üçün)"
           >
             {gasHoldLocked ? <Lock size={11} /> : <Unlock size={11} />}
-            <span>{gasHoldLocked ? 'Sabit' : 'Qaz'}</span>
+            <span>{gasHoldLocked ? 'Sabit' : 'Kilid'}</span>
           </button>
           <AnalogPedal
             label="QAZ"
@@ -630,7 +598,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
         </div>
       </div>
 
-      {/* OPTIONAL SLIDE-OVER DRAWER (ONLY WHEN USER TAPS GEAR ICON!) */}
+      {/* SETTINGS & DIAGNOSTICS SLIDE-OVER DRAWER (ALL EXTRA BUTTONS LIVE CLEANLY HERE!) */}
       {drawerOpen !== 'none' && (
         <div className="cockpit-drawer">
           <div className="cockpit-drawer-header">
@@ -639,7 +607,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
                 className={drawerOpen === 'quick' ? 'active' : ''}
                 onClick={() => setDrawerOpen('quick')}
               >
-                <Layers size={12} /> Sürətli
+                <Layers size={12} /> Ayarlar
               </button>
               <button
                 className={drawerOpen === 'diag' ? 'active' : ''}
@@ -658,54 +626,95 @@ export const DrivingCockpitOverlay: React.FC = () => {
 
           {drawerOpen === 'quick' ? (
             <div className="cockpit-drawer-body">
-              <div className="drawer-card">
-                <div className="drawer-card-title">Ssenari Seçimi</div>
-                <div className="drawer-btn-row">
-                  <button
-                    className={`btn-mini ${activePresetId === 'my-avensis-real-case' ? 'active-cyan' : ''}`}
-                    onClick={() => applyPreset('my-avensis-real-case')}
-                  >
-                    My Avensis Real Case
-                  </button>
-                  <button
-                    className={`btn-mini ${activePresetId === 'healthy-baseline' ? 'active-cyan' : ''}`}
-                    onClick={() => applyPreset('healthy-baseline')}
-                  >
-                    Sağlam Mühərrik
-                  </button>
-                </div>
-              </div>
-
+              {/* REAL-TIME (1.0x) vs SLOW-MOTION TIME SPEED CONTROL */}
               <div className="drawer-card">
                 <div className="drawer-card-title">
-                  <span>Parçaları Ayır (Part Spread)</span>
-                  <strong className="mono-val">{Math.round(partSpreadFactor * 100)}%</strong>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <Clock size={12} /> Zaman Sürəti (Real-Time / Slow-Mo)
+                  </span>
+                  <strong className="mono-val" style={{ color: timeScale >= 0.95 ? '#4ade80' : '#38bdf8' }}>
+                    {timeScale >= 0.95 ? '1.00× REAL-TIME' : `${timeScale.toFixed(2)}×`}
+                  </strong>
+                </div>
+                <div className="drawer-time-grid">
+                  {TIME_PRESETS.map((p) => (
+                    <button
+                      key={p.val}
+                      className={`btn-mini ${Math.abs(timeScale - p.val) < 0.015 ? 'active-cyan' : ''}`}
+                      onClick={() => setTimeScale(p.val)}
+                    >
+                      {p.lbl}
+                    </button>
+                  ))}
                 </div>
                 <input
                   type="range"
-                  min={0}
-                  max={1}
+                  min={0.01}
+                  max={1.0}
                   step={0.01}
-                  value={partSpreadFactor}
-                  onChange={(e) => setPartSpreadFactor(parseFloat(e.target.value))}
+                  value={timeScale}
+                  onChange={(e) => setTimeScale(parseFloat(e.target.value))}
                 />
-              </div>
-
-              <div className="drawer-card">
-                <div className="drawer-card-title">
-                  <span>Coolant Temp (Antifriz)</span>
-                  <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
+                <div style={{ fontSize: 9.5, color: '#94a3b8' }}>
+                  1.00× = Real-time (800 RPM = saniyədə 13.3 dövr) • 0.08× = Yavaş izləmə
                 </div>
-                <input
-                  type="range"
-                  min={15}
-                  max={98}
-                  step={1}
-                  value={Math.round(telemetry.coolantTempC)}
-                  onChange={(e) => setControl('engineTempC', Number(e.target.value))}
-                />
               </div>
 
+              {/* VIEW & SIMULATION TOGGLES (MOVED OFF SCREEN TO KEEP VIEWPORT CLEAN!) */}
+              <div className="drawer-card">
+                <div className="drawer-card-title">Görünüş &amp; Nümayiş</div>
+                <div className="drawer-toggle-grid">
+                  <button
+                    className="btn-mini"
+                    onClick={() => {
+                      triggerColdStartDemo();
+                      setDrawerOpen('none');
+                    }}
+                  >
+                    <Snowflake size={12} /> 20°C Soyuq Start
+                  </button>
+                  <button
+                    className={`btn-mini ${thermalViewMode ? 'active-orange' : ''}`}
+                    onClick={() => setThermalViewMode(!thermalViewMode)}
+                  >
+                    <Thermometer size={12} /> İstilik Rəngi
+                  </button>
+                  <button
+                    className={`btn-mini ${showWagonBody ? 'active-cyan' : ''}`}
+                    onClick={() => setShowWagonBody(!showWagonBody)}
+                  >
+                    <Car size={12} /> Kuzov
+                  </button>
+                  <button
+                    className={`btn-mini ${xrayMode ? 'active-cyan' : ''}`}
+                    onClick={() => setXrayMode(!xrayMode)}
+                  >
+                    <Eye size={12} /> Şəffaf X-Ray
+                  </button>
+                  <button
+                    className={`btn-mini ${soundEnabled ? 'active-cyan' : ''}`}
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      engineAudio.setEnabled(next);
+                      setSoundEnabled(next);
+                    }}
+                  >
+                    {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />} Mühərrik Səsi
+                  </button>
+                  <button
+                    className={`btn-mini ${activePresetId === 'my-avensis-real-case' ? 'active-orange' : ''}`}
+                    onClick={() =>
+                      applyPreset(
+                        activePresetId === 'my-avensis-real-case' ? 'healthy-baseline' : 'my-avensis-real-case'
+                      )
+                    }
+                  >
+                    {activePresetId === 'my-avensis-real-case' ? 'Sağlam Rejim' : 'My Avensis Case'}
+                  </button>
+                </div>
+              </div>
+
+              {/* CAMERA ANGLES */}
               <div className="drawer-card">
                 <div className="drawer-card-title">Kamera Bucaqları</div>
                 <div className="drawer-cam-grid">
@@ -719,6 +728,35 @@ export const DrivingCockpitOverlay: React.FC = () => {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* PART SPREAD & COOLANT TEMP */}
+              <div className="drawer-card">
+                <div className="drawer-card-title">
+                  <span>Parçaları Ayır (Spread)</span>
+                  <strong className="mono-val">{Math.round(partSpreadFactor * 100)}%</strong>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={partSpreadFactor}
+                  onChange={(e) => setPartSpreadFactor(parseFloat(e.target.value))}
+                />
+
+                <div className="drawer-card-title" style={{ marginTop: 4 }}>
+                  <span>Coolant Temp (Antifriz)</span>
+                  <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
+                </div>
+                <input
+                  type="range"
+                  min={15}
+                  max={98}
+                  step={1}
+                  value={Math.round(telemetry.coolantTempC)}
+                  onChange={(e) => setControl('engineTempC', Number(e.target.value))}
+                />
               </div>
 
               <button
