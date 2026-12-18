@@ -30,11 +30,38 @@ interface WireMeshProps {
   xrayMode?: boolean;
   clippingPlanes?: THREE.Plane[];
   thresholdAngle?: number;
+  tempC?: number;
 }
 
 const FAULT_COLOR = new THREE.Color('#ff2e4c');
 const HEALTHY_COLOR = new THREE.Color('#22c55e');
 const SELECTED_COLOR = new THREE.Color('#fde047');
+
+// Scientific FLIR / Infrared Thermal Color Scale Stops (20°C Cold Ice-Blue -> 88°C Yellow -> 250°C Orange -> 500°C Crimson -> 900°C White-Hot!)
+const THERMAL_STOPS: Array<{ t: number; c: THREE.Color }> = [
+  { t: 18, c: new THREE.Color('#1d4ed8') },  // Deep Cold Blue
+  { t: 38, c: new THREE.Color('#06b6d4') },  // Cool Cyan
+  { t: 62, c: new THREE.Color('#10b981') },  // Warming Emerald
+  { t: 82, c: new THREE.Color('#84cc16') },  // Thermostat Opening Lime-Yellow
+  { t: 92, c: new THREE.Color('#eab308') },  // Nominal Operating Gold (88-90°C)
+  { t: 165, c: new THREE.Color('#f97316') }, // Hot Cylinder / Oil / Boost Orange
+  { t: 340, c: new THREE.Color('#ef4444') }, // Hot Exhaust / Brake Rotor Red
+  { t: 580, c: new THREE.Color('#f43f5e') }, // DPNR Regen / Compression Magma
+  { t: 920, c: new THREE.Color('#fef08a') }, // Incandescent Ceramic Glow Plug (950°C)
+];
+
+export function sampleThermalColor(tempC: number, out: THREE.Color = new THREE.Color()): THREE.Color {
+  if (tempC <= THERMAL_STOPS[0].t) return out.copy(THERMAL_STOPS[0].c);
+  for (let i = 0; i < THERMAL_STOPS.length - 1; i++) {
+    const a = THERMAL_STOPS[i];
+    const b = THERMAL_STOPS[i + 1];
+    if (tempC <= b.t) {
+      const f = (tempC - a.t) / (b.t - a.t);
+      return out.lerpColors(a.c, b.c, f);
+    }
+  }
+  return out.copy(THERMAL_STOPS[THERMAL_STOPS.length - 1].c);
+}
 
 /**
  * Clean Translucent 3D Shaded CAD Mesh (replaces cluttered neon wireframe):
@@ -59,8 +86,10 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   xrayMode = false,
   clippingPlanes = [],
   thresholdAngle = 28,
+  tempC,
 }) => {
   const { dimmed: isGhostDimmed, hovered: isPartHovered } = useContext(PartVisualContext);
+  const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
   const lineMatRef = useRef<THREE.LineBasicMaterial>(null);
   const meshMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -104,10 +133,15 @@ export const WireMesh: React.FC<WireMeshProps> = ({
     : Math.min(0.26, (edgeOpacity ?? 0.22) * 0.72);
 
   useEffect(() => {
+    const useThermal = thermalViewMode && tempC !== undefined && !isGhostDimmed;
+    const thermCol = useThermal && tempC !== undefined ? sampleThermalColor(tempC) : null;
+
     if (lineMatRef.current) {
-      lineMatRef.current.opacity = effectiveEdgeOpacity;
+      lineMatRef.current.opacity = useThermal ? Math.max(effectiveEdgeOpacity, 0.36) : effectiveEdgeOpacity;
       if (selected) {
         lineMatRef.current.color.copy(SELECTED_COLOR);
+      } else if (thermCol) {
+        lineMatRef.current.color.copy(thermCol);
       } else if (faultLevel > 0.2 && !isGhostDimmed) {
         lineMatRef.current.color.lerpColors(baseEdgeColor, FAULT_COLOR, Math.min(1, faultLevel));
       } else if (verifiedHealthy && !isGhostDimmed) {
@@ -117,11 +151,21 @@ export const WireMesh: React.FC<WireMeshProps> = ({
       }
     }
     if (meshMatRef.current) {
-      meshMatRef.current.opacity = effectiveFillOpacity;
-      meshMatRef.current.color.copy(shadedSurfaceColor);
+      meshMatRef.current.opacity = useThermal
+        ? Math.min(0.86, Math.max(effectiveFillOpacity, 0.32))
+        : effectiveFillOpacity;
+      meshMatRef.current.color.copy(thermCol ?? shadedSurfaceColor);
       if (selected) {
         meshMatRef.current.emissive.set('#eab308');
         meshMatRef.current.emissiveIntensity = 0.28;
+      } else if (thermCol && tempC !== undefined) {
+        meshMatRef.current.emissive.copy(thermCol);
+        meshMatRef.current.emissiveIntensity = tempC > 300 ? 0.42 : tempC > 85 ? 0.22 : 0.12;
+      } else if (!isGhostDimmed && tempC !== undefined && tempC >= 360) {
+        // Subtle real-world red/orange incandescence on very hot exhaust/glow parts even in normal mode!
+        const hotGlow = sampleThermalColor(tempC);
+        meshMatRef.current.emissive.copy(hotGlow);
+        meshMatRef.current.emissiveIntensity = Math.min(0.55, (tempC - 340) / 700);
       } else if (isPartHovered && !isGhostDimmed) {
         meshMatRef.current.emissive.copy(baseEdgeColor);
         meshMatRef.current.emissiveIntensity = 0.22;
@@ -143,6 +187,8 @@ export const WireMesh: React.FC<WireMeshProps> = ({
     isGhostDimmed,
     effectiveFillOpacity,
     effectiveEdgeOpacity,
+    thermalViewMode,
+    tempC,
   ]);
 
   useFrame(({ clock }) => {

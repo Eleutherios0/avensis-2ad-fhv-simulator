@@ -97,7 +97,8 @@ export const POS = {
   absHydraulicBlock: [4.25, 2.45, -2.25] as [number, number, number],
 
   // Auxiliaries, Hydraulics & Electronics (Verified LHD Avensis T25 positions)
-  starterMotor: [1.65, -0.35, 1.28] as [number, number, number],
+  // Starter pinion shaft at (Y=-0.32, Z=+1.084) sits at exact 1.13u pitch-tangency to Flywheel (R=0.96 + Pinion R=0.17)!
+  starterMotor: [1.62, -0.32, 1.084] as [number, number, number],
   acCompressor: [-2.35, -0.45, 1.42] as [number, number, number],
   alternator: [-2.42, 1.25, 1.48] as [number, number, number],
   pasReservoir: [-2.65, 2.65, 2.35] as [number, number, number],
@@ -163,6 +164,12 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     label: 'Ümumi Görünüş',
     position: [15.5, 8.2, 10.5],
     target: [0.4, 0.8, -1.8],
+  },
+  {
+    id: 'starter_startup',
+    label: 'Starter & İşə Düşmə',
+    position: [5.6, 2.4, 6.2],
+    target: [1.35, 0.65, 0.35],
   },
   {
     id: 'open_hood',

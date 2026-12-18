@@ -23,6 +23,8 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
   const faults = useSimulatorStore((s) => s.faults);
   const actualThrottlePct = useSimulatorStore((s) => s.telemetry.actualThrottlePct);
   const mapKpa = useSimulatorStore((s) => s.telemetry.mapKpa);
+  const preIcTempC = useSimulatorStore((s) => s.telemetry.intakePreIcTempC);
+  const postIcTempC = useSimulatorStore((s) => s.telemetry.intakePostIcTempC);
 
   const compressorWheelRef = useRef<THREE.Group>(null);
   const throttleButterflyRef = useRef<THREE.Group>(null);
@@ -183,19 +185,20 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
     <group>
       {/* 1. DRIVER-SIDE (+X) COLD-AIR SNORKEL, SCULPTED AIRBOX & PLEATED FILTER */}
       <PartGroup partId="airbox_filter" badgeOffset={[POS.airbox[0], POS.airbox[1] + 0.68, POS.airbox[2]]}>
-        <WireMesh geometry={geos.snorkelTube} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.2} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.snorkelTube} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.2} tempC={21} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh
           geometry={geos.airbox}
           position={POS.airbox}
           edgeColor="#38bdf8"
           fillColor="#0c4a6e"
           fillOpacity={0.18}
+          tempC={21}
           selected={selectedPartId === 'airbox_filter'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
-        <WireMesh geometry={geos.filterElement} position={[POS.airbox[0], POS.airbox[1] + 0.04, POS.airbox[2]]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.airboxToMafPipe} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.16} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.filterElement} position={[POS.airbox[0], POS.airbox[1] + 0.04, POS.airbox[2]]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.32} tempC={21} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.airboxToMafPipe} edgeColor="#7dd3fc" fillColor="#0c4a6e" fillOpacity={0.16} tempC={21} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.snorkelCurve} pipeRadius={0.14} style="clamp" color="#94a3b8" clippingPlanes={clippingPlanes} endOnly />
         <PipeEndFittings curve={geos.airboxToMafCurve} pipeRadius={0.16} style="clamp" color="#94a3b8" clippingPlanes={clippingPlanes} />
       </PartGroup>
@@ -223,6 +226,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           edgeColor="#38bdf8"
           fillColor="#0f172a"
           fillOpacity={0.22}
+          tempC={22}
           selected={selectedPartId === 'pcv_turbo_duct'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
@@ -280,6 +284,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
             edgeColor="#f59e0b"
             fillColor="#78350f"
             fillOpacity={0.24}
+            tempC={preIcTempC}
             faultLevel={vntFault}
             verifiedHealthy={realCaseMode && vntFault === 0}
             selected={selectedPartId === 'vnt_turbo'}
@@ -287,7 +292,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           <group ref={compressorWheelRef}>
-            <WireMesh geometry={geos.compWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.compWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.48} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
           </group>
         </group>
       </PartGroup>
@@ -299,14 +304,14 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         showBadgeWhenRealCase
         overrideFaultActive={faults.boostLeakRatio > 0.25}
       >
-        <WireMesh geometry={geos.hotChargePipe} edgeColor="#f97316" fillColor="#7c2d12" fillOpacity={0.18} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
-        <WireMesh geometry={geos.icCore} position={POS.intercooler} edgeColor="#fb923c" fillColor="#431407" fillOpacity={0.2} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.hotChargePipe} edgeColor="#f97316" fillColor="#7c2d12" fillOpacity={0.18} tempC={preIcTempC} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
+        <WireMesh geometry={geos.icCore} position={POS.intercooler} edgeColor="#fb923c" fillColor="#431407" fillOpacity={0.2} tempC={(preIcTempC + postIcTempC) * 0.5} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         {[-0.2, -0.06, 0.08, 0.22].map((dy) => (
-          <WireMesh key={dy} geometry={geos.icFinBar} position={[POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]]} edgeColor="#fdba74" fillOpacity={0.16} clippingPlanes={clippingPlanes} />
+          <WireMesh key={dy} geometry={geos.icFinBar} position={[POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]]} edgeColor="#fdba74" fillOpacity={0.16} tempC={(preIcTempC + postIcTempC) * 0.5} clippingPlanes={clippingPlanes} />
         ))}
-        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.16} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
+        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} tempC={postIcTempC} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.16} tempC={postIcTempC} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
         <PipeEndFittings curve={geos.hotChargeCurve} pipeRadius={0.135} style="clamp" color="#f97316" clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.coldChargeCurve} pipeRadius={0.135} style="clamp" color="#38bdf8" clippingPlanes={clippingPlanes} />
         {!activeMicroCutaway && faults.boostLeakRatio > 0.25 && (
@@ -321,7 +326,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       {/* 5. DIESEL THROTTLE SHUTTER (-X FRONT-LEFT INLET + SIDE PLUG + HIDDEN BOTTOM P0488 PLUG!) */}
       <PartGroup partId="diesel_throttle" badgeOffset={[POS.dieselThrottle[0], POS.dieselThrottle[1] + 0.56, POS.dieselThrottle[2]]}>
         <group position={POS.dieselThrottle}>
-          <WireMesh geometry={geos.throttleHousing} rotation={[Math.PI / 2, 0, 0]} edgeColor={isThrottleChoking ? '#f59e0b' : '#38bdf8'} fillColor={isThrottleChoking ? '#78350f' : '#0f172a'} fillOpacity={0.28} faultLevel={isThrottleChoking ? 0.65 : 0} selected={selectedPartId === 'diesel_throttle'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.throttleHousing} rotation={[Math.PI / 2, 0, 0]} edgeColor={isThrottleChoking ? '#f59e0b' : '#38bdf8'} fillColor={isThrottleChoking ? '#78350f' : '#0f172a'} fillOpacity={0.28} tempC={postIcTempC} faultLevel={isThrottleChoking ? 0.65 : 0} selected={selectedPartId === 'diesel_throttle'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.throttleActuator} position={[-0.26, 0.12, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
           {/* Plug #1: Visible Side Actuator Plug */}
           <WireMesh geometry={geos.throttlePlug} position={[-0.36, 0.16, 0.08]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
@@ -354,6 +359,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           edgeColor={sootHeavy ? '#ef4444' : '#fbbf24'}
           fillColor={sootHeavy ? '#1c1917' : '#1e293b'}
           fillOpacity={sootHeavy ? 0.36 : 0.2}
+          tempC={postIcTempC + 6}
           faultLevel={sootHeavy ? 0.78 : 0}
           selected={selectedPartId === 'intake_manifold'}
           xrayMode={xrayMode}
@@ -361,7 +367,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         />
         {geos.runners.map((rGeo, i) => (
           <group key={i}>
-            <WireMesh geometry={rGeo} edgeColor={sootHeavy ? '#f87171' : '#fbbf24'} fillOpacity={0.18} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={rGeo} edgeColor={sootHeavy ? '#f87171' : '#fbbf24'} fillOpacity={0.18} tempC={postIcTempC + 10} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
             {sootScale > 0.1 && (
               <mesh
                 geometry={geos.sootCrust}

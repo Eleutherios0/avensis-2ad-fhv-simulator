@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { POS } from '../data/dimensions';
@@ -23,6 +24,8 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
+  const telemetry = useSimulatorStore((s) => s.telemetry);
 
   const fanLeftRef = useRef<THREE.Group>(null);
   const fanRightRef = useRef<THREE.Group>(null);
@@ -144,16 +147,17 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
             edgeColor="#2dd4bf"
             fillColor="#0f2f2e"
             fillOpacity={0.2}
+            tempC={telemetry.radiatorTempC}
             verifiedHealthy={realCaseMode}
             selected={selectedPartId === 'radiator_fans'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
           {[-0.55, -0.25, 0.05, 0.35, 0.62].map((dy) => (
-            <WireMesh key={dy} geometry={geos.radFinLine} position={[0, dy, 0]} edgeColor="#5eead4" fillOpacity={0.14} clippingPlanes={clippingPlanes} />
+            <WireMesh key={dy} geometry={geos.radFinLine} position={[0, dy, 0]} edgeColor="#5eead4" fillOpacity={0.14} tempC={telemetry.radiatorTempC} clippingPlanes={clippingPlanes} />
           ))}
-          <WireMesh geometry={geos.radEndTank} position={[-1.82, 0, 0]} edgeColor="#f43f5e" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.radEndTank} position={[1.82, 0, 0]} edgeColor="#06b6d4" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.radEndTank} position={[-1.82, 0, 0]} edgeColor="#f43f5e" fillOpacity={0.34} tempC={telemetry.thermostatOpenPct > 5 ? (telemetry.coolantTempC + telemetry.radiatorTempC) * 0.5 : telemetry.radiatorTempC + 2} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.radEndTank} position={[1.82, 0, 0]} edgeColor="#06b6d4" fillOpacity={0.34} tempC={telemetry.radiatorTempC} clippingPlanes={clippingPlanes} />
 
           {([-0.86, 0.86] as const).map((fx, fi) => (
             <group key={fi} position={[fx, 0, -0.2]}>
@@ -180,26 +184,35 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
         badgeOffset={[POS.coolantTank[0], POS.coolantTank[1] + 0.55, POS.coolantTank[2]]}
         showBadgeWhenRealCase
       >
-        <WireMesh geometry={geos.upperHose} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.28} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.upperHose} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.28} tempC={telemetry.thermostatOpenPct > 5 ? telemetry.coolantTempC : telemetry.radiatorTempC + 4} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.upperHoseCurve} pipeRadius={0.095} style="clamp" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.lowerHose} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.28} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.lowerHose} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.28} tempC={telemetry.radiatorTempC} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.lowerHoseCurve} pipeRadius={0.095} style="clamp" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.heaterLoop} edgeColor="#2dd4bf" fillOpacity={0.24} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.heaterLoop} edgeColor="#2dd4bf" fillOpacity={0.24} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
 
         {/* Expansion Tank + Yellow-Label Denso Cap + Pink Toyota Super Long Life Coolant */}
         <group position={POS.coolantTank}>
-          <WireMesh geometry={geos.tankBottle} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.2} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.tankBottle} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.2} tempC={telemetry.coolantTempC * 0.85} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.tankCap} position={[0, 0.3, 0]} edgeColor="#facc15" fillColor="#422006" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
           <mesh geometry={geos.tankFluid} position={[0, -0.08, 0]}>
             <meshBasicMaterial color="#f43f5e" transparent opacity={0.45} depthWrite={false} clippingPlanes={clippingPlanes} />
           </mesh>
         </group>
-        <WireMesh geometry={geos.overflowHose} edgeColor="#fda4af" fillOpacity={0.25} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.overflowHose} edgeColor="#fda4af" fillOpacity={0.25} tempC={telemetry.radiatorTempC} clippingPlanes={clippingPlanes} />
 
         {/* Water Pump (-X), Thermostat Housing (-X front-lower per ad_cooling.png #8) & Cabin Heater Core */}
-        <WireMesh geometry={geos.waterPump} position={POS.waterPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.thermostat} position={POS.thermostat} rotation={[Math.PI / 3, 0, 0]} edgeColor="#fb7185" fillColor="#4c0519" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.heaterCore} position={POS.heaterCore} edgeColor="#2dd4bf" fillColor="#134e4a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.waterPump} position={POS.waterPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.38} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.thermostat} position={POS.thermostat} rotation={[Math.PI / 3, 0, 0]} edgeColor="#fb7185" fillColor="#4c0519" fillOpacity={0.42} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.heaterCore} position={POS.heaterCore} edgeColor="#2dd4bf" fillColor="#134e4a" fillOpacity={0.26} tempC={telemetry.coolantTempC - 4} clippingPlanes={clippingPlanes} />
+        {thermalViewMode && (
+          <Html position={[POS.thermostat[0] - 0.35, POS.thermostat[1] + 0.42, POS.thermostat[2] + 0.2]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: telemetry.thermostatOpenPct > 3 ? 'rgba(133, 77, 14, 0.94)' : 'rgba(15, 23, 42, 0.92)', border: telemetry.thermostatOpenPct > 3 ? '1px solid #facc15' : '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: 4, fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+              {telemetry.thermostatOpenPct > 3
+                ? `🌡 TERMOSTAT AÇIQ ${telemetry.thermostatOpenPct.toFixed(0)}% (RAD ${telemetry.radiatorTempC.toFixed(0)}°C)`
+                : `❄ TERMOSTAT BAĞLI <82°C (BLOK ${telemetry.coolantTempC.toFixed(0)}°C | RAD ${telemetry.radiatorTempC.toFixed(0)}°C)`}
+            </div>
+          </Html>
+        )}
       </PartGroup>
 
       {/* 3. GROUP A: FRONT A/C CONDENSER RADIATOR & ALUMINUM REFRIGERANT LINES */}
@@ -210,6 +223,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
             edgeColor="#7dd3fc"
             fillColor="#0c4a6e"
             fillOpacity={0.18}
+            tempC={25}
             selected={selectedPartId === 'ac_condenser_lines'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}

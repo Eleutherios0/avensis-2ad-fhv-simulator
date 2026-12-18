@@ -623,3 +623,58 @@ export function createAlternatorHousingGeometry(): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
+
+/**
+ * Sculpted Toothed Spur Gear / Flywheel Ring Gear (extruded along X axis!):
+ * Used for both the 48-tooth LuK Dual-Mass Flywheel Ring Gear (R=0.96) and the 10-tooth Starter Bendix Pinion Gear (R=0.17)
+ * so the user can visibly watch the Starter Bendix slide into mesh and turn the flywheel teeth!
+ */
+export function createToothedGearGeometry(
+  pitchRadius: number,
+  toothHeight: number,
+  numTeeth: number,
+  thicknessX: number,
+  boreRadius: number = 0
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const rInner = pitchRadius - toothHeight * 0.45;
+  const rOuter = pitchRadius + toothHeight * 0.55;
+  const step = (Math.PI * 2) / numTeeth;
+
+  for (let i = 0; i < numTeeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.22;
+    const a2 = a0 + step * 0.34;
+    const a3 = a0 + step * 0.66;
+    const a4 = a0 + step * 0.78;
+
+    const p0x = Math.cos(a0) * rInner;
+    const p0y = Math.sin(a0) * rInner;
+    if (i === 0) shape.moveTo(p0x, p0y);
+    else shape.lineTo(p0x, p0y);
+
+    shape.lineTo(Math.cos(a1) * rInner, Math.sin(a1) * rInner);
+    shape.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+    shape.lineTo(Math.cos(a3) * rOuter, Math.sin(a3) * rOuter);
+    shape.lineTo(Math.cos(a4) * rInner, Math.sin(a4) * rInner);
+  }
+  shape.closePath();
+
+  if (boreRadius > 0.01) {
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, boreRadius, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thicknessX,
+    bevelEnabled: true,
+    bevelThickness: Math.min(0.015, thicknessX * 0.15),
+    bevelSize: Math.min(0.012, toothHeight * 0.18),
+    bevelSegments: 1,
+  });
+  geo.translate(0, 0, -thicknessX * 0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}

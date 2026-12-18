@@ -99,6 +99,23 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     microCutaway: 'alternator_charging',
   },
   {
+    id: 'starter_motor',
+    name: 'Denso 2.2 kW Starter Motor, Solenoid & Bendix Pinion Gear (28100-26010)',
+    subsystem: 'mechanical',
+    teardownOrder: 3,
+    explodeVector: [1.8, -0.9, 2.1],
+    functionSummary:
+      'Maşını ilk hərəkətə gətirən əsas elektrik mühərrikidir! Açarı START-a çevirəndə 12V akkumulyatordan ~185 A cərəyan alır: üstündəki Solenoid Bendix dişlisini (10 diş) irəli (+X) itələyib Nazimçarxın (Flywheel, 48 diş) halqasına keçirir və dirsəkli valı ~245 RPM sürətlə fırladır. Mühərrik öz-özünə alışan kimi (800+ RPM) Bendix dişlisi avtomatik geri çəkilib nazimçarxdan ayrılır!',
+    faultSymptoms: [
+      'Zəif akkumulyator (<10V) starteri yavaş fırladır (<160 RPM) → HP3 28 MPa yığa bilmir və B2799 xətası düşür',
+      'Yeyilmiş Bendix muftası boşa fırlanır (vızıltı gəlir, amma nazimçarx və porşenlər fırlanmır)',
+      'Solenoid kontaktlarının yanması START vuranda tək "şıqqıltı" səsi verir',
+    ],
+    relatedSensors: ['Starter Signal (STA)', 'Battery Voltage (V)', 'Engine Speed (CKP RPM)'],
+    repairGuidance:
+      'START vuranda Battery Voltage 9.6V-dan aşağı düşməməli, starter mühərriki ən azı 200–250 RPM fırlatmalıdır.',
+  },
+  {
     id: 'alternator',
     name: 'Denso SE0 100A Smart Alternator (RLO + OAD Clutch Pulley)',
     subsystem: 'mechanical',

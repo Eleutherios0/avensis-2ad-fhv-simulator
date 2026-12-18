@@ -62,6 +62,7 @@ interface SimulatorStore {
   cutawayAxis: CutawayAxis;
   cutawayOffset: number;
   xrayMode: boolean;
+  thermalViewMode: boolean;
   show3DBadges: boolean;
   visibleSubsystems: Record<SubsystemId, boolean>;
 
@@ -104,6 +105,8 @@ interface SimulatorStore {
   turnIgnitionOff: () => void;
   turnIgnitionOn: () => void;
   startEngine: () => void;
+  triggerColdStartDemo: () => void;
+  setThermalViewMode: (thermal: boolean) => void;
   setFault: <K extends keyof FaultState>(key: K, value: FaultState[K]) => void;
   setInjectorFault: (cylIndex: number, value: number) => void;
   setCompressionLoss: (cylIndex: number, value: number) => void;
@@ -192,6 +195,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   cutawayAxis: 'none',
   cutawayOffset: 0.1,
   xrayMode: false,
+  thermalViewMode: false,
   show3DBadges: false,
   visibleSubsystems: { ...BASIC_VISIBILITY },
 
@@ -463,6 +467,67 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
         ignitionKey: 'start',
         keyOnEngineOff: false,
       },
+    })),
+
+  triggerColdStartDemo: () => {
+    // Reset entire engine thermal state to 20°C ambient cold, show cooling/lubrication + thermal colors, and trigger full startup!
+    liveSim.runtime.ignitionState = 'ig_on';
+    liveSim.runtime.currentRpm = 0;
+    liveSim.runtime.vehicleSpeedMps = 0;
+    liveSim.runtime.preheatTimerSec = 0;
+    liveSim.runtime.crankTimerSec = 0;
+    liveSim.runtime.starterBendixEngagement = 0;
+    liveSim.runtime.currentCoolantC = 20;
+    liveSim.runtime.lastControlTempC = 20;
+    liveSim.runtime.currentRadiatorC = 20;
+    liveSim.runtime.currentOilC = 20;
+    liveSim.runtime.currentCylWallC = 20;
+    liveSim.runtime.currentExhManifoldC = 20;
+    liveSim.runtime.currentGlowTipC = 20;
+    liveSim.runtime.currentBrakeRotorC = 20;
+    liveSim.runtime.currentB1S1C = 20;
+    liveSim.runtime.currentB1S2C = 20;
+    liveSim.runtime.currentRailMpa = 0.39;
+    liveSim.runtime.stallReason = null;
+
+    set((s) => ({
+      paused: false,
+      thermalViewMode: true,
+      showWagonBody: false, // Clear unobstructed view of Starter Bendix, Glow Plugs, Pistons & Thermostat Warm-up!
+      visibleSubsystems: {
+        ...s.visibleSubsystems,
+        mechanical: true,
+        fuel: true,
+        intake_turbo: true,
+        exhaust_dcat: true,
+        cooling: true,
+        lubrication: true,
+        drivetrain_aux: true,
+      },
+      cameraPresetId: 'starter_startup',
+      cameraRequestCounter: s.cameraRequestCounter + 1,
+      controls: {
+        ...s.controls,
+        driveMode: 'realistic',
+        autoWarmupEnabled: true,
+        engineTempC: 20,
+        coldStartMode: true,
+        selectedGear: 0,
+        throttle: 0,
+        brakePedalPct: 0,
+        clutchPedalPct: 0,
+        ignitionKey: 'start',
+        keyOnEngineOff: false,
+      },
+    }));
+  },
+
+  setThermalViewMode: (thermal) =>
+    set((s) => ({
+      thermalViewMode: thermal,
+      visibleSubsystems: thermal
+        ? { ...s.visibleSubsystems, cooling: true, lubrication: true }
+        : s.visibleSubsystems,
     })),
 
   setFault: (key, value) =>

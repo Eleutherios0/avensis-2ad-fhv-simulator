@@ -371,8 +371,8 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
           })}
 
           {/* 280mm Rear Disc + Internal Drum-in-Hat Parking Brake Hub */}
-          <WireMesh geometry={geos.rearBrakeDisc} position={[inwardSign * 0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.44} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.rearDrumHat} position={[inwardSign * 0.52, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fbbf24" fillColor="#78350f" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.rearBrakeDisc} position={[inwardSign * 0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.44} tempC={telemetry.brakeRotorTempC} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.rearDrumHat} position={[inwardSign * 0.52, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fbbf24" fillColor="#78350f" fillOpacity={0.52} tempC={telemetry.brakeRotorTempC * 0.85} clippingPlanes={clippingPlanes} />
         </group>
       </group>
     );

@@ -31,6 +31,7 @@ import {
   createForgedConnectingRodGeometry,
   createRoundedBoxGeometry,
   createSculptedBlockGeometry,
+  createToothedGearGeometry,
   createValveCoverGeometry,
 } from './SculptedGeometries';
 import { PartGroup, WireMesh } from './WireframeHelpers';
@@ -48,14 +49,16 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
   const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
   const faults = useSimulatorStore((s) => s.faults);
-  const uiMode = useSimulatorStore((s) => s.uiMode);
   const chargingFaultActive = useSimulatorStore((s) => s.telemetry.chargingFaultActive);
   const batteryVoltageV = useSimulatorStore((s) => s.telemetry.batteryVoltageV);
+  const telemetry = useSimulatorStore((s) => s.telemetry);
 
   const crankRef = useRef<THREE.Group>(null);
   const balLeftRef = useRef<THREE.Group>(null);
   const balRightRef = useRef<THREE.Group>(null);
   const flywheelRef = useRef<THREE.Group>(null);
+  const starterBendixSlideRef = useRef<THREE.Group>(null);
+  const starterPinionSpinRef = useRef<THREE.Group>(null);
   const intakeCamRef = useRef<THREE.Group>(null);
   const exhaustCamRef = useRef<THREE.Group>(null);
   const altPulleyRef = useRef<THREE.Group>(null);
@@ -83,7 +86,26 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const crankWeb = createCrankCounterweightGeometry(0.1);
     const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.16, 18);
     const balShaft = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10);
-    const flywheel = new THREE.CylinderGeometry(0.96, 0.96, 0.22, 24);
+    // 48-Tooth LuK Dual-Mass Flywheel Ring Gear (R=0.96) + Inner Hub Disc!
+    const flywheel = createToothedGearGeometry(0.96, 0.068, 48, 0.15, 0.72);
+    const flywheelHubDisc = new THREE.CylinderGeometry(0.75, 0.75, 0.18, 24);
+    // Denso 2.2 kW Starter Motor + Top Solenoid + Animated 10-Tooth Bendix Pinion Gear (R=0.17 -> exact mesh with R=0.96 Flywheel!)
+    const starterBody = new THREE.CylinderGeometry(0.22, 0.22, 0.68, 16);
+    const starterNoseCone = new THREE.CylinderGeometry(0.12, 0.21, 0.28, 14);
+    const starterSolenoid = new THREE.CylinderGeometry(0.125, 0.125, 0.46, 14);
+    const starterBendixShaft = new THREE.CylinderGeometry(0.055, 0.055, 0.56, 10);
+    const starterPinionGear = createToothedGearGeometry(0.17, 0.068, 10, 0.16, 0.045);
+    const starterPowerBus = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]),
+        new THREE.Vector3(3.15, 1.45, 2.05),
+        new THREE.Vector3(POS.starterMotor[0] + 0.05, POS.starterMotor[1] + 0.26, POS.starterMotor[2] + 0.08),
+      ]),
+      20,
+      0.036,
+      8,
+      false
+    );
     const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 12);
     const camLobe = createCamLobeGeometry(0.1, 0.09, 0.085);
     const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 8);
@@ -185,6 +207,13 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       crankPulley,
       balShaft,
       flywheel,
+      flywheelHubDisc,
+      starterBody,
+      starterNoseCone,
+      starterSolenoid,
+      starterBendixShaft,
+      starterPinionGear,
+      starterPowerBus,
       camShaft,
       camLobe,
       valveStem,
@@ -229,16 +258,26 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const t = clock.getElapsedTime();
     const { runtime, telemetry } = liveSim;
     const compLoss = useSimulatorStore.getState().faults.compressionLoss;
-    const engineRunning = telemetry.rpm > 100;
+    const isSpinning = telemetry.rpm > 80;
+    const isCombustionFiring = telemetry.ignitionState === 'running' && telemetry.rpm > 140;
     const kin = computeEngineKinematics(
       runtime.crankAngleDeg,
       telemetry.cylinderCombustionQuality,
       compLoss,
-      engineRunning
+      isSpinning
     );
 
     if (crankRef.current) crankRef.current.rotation.x = kin.crankAngleRad;
     if (flywheelRef.current) flywheelRef.current.rotation.x = kin.crankAngleRad;
+    // Animate Starter Bendix Pinion: slides +X from X=2.00 (retracted) into X=2.25 (meshed with Flywheel teeth!) during cranking!
+    const bendixEng = telemetry.starterBendixEngagement ?? 0;
+    if (starterBendixSlideRef.current) {
+      starterBendixSlideRef.current.position.x = 2.00 + bendixEng * 0.25;
+    }
+    if (starterPinionSpinRef.current && bendixEng > 0.05) {
+      // 48 / 10 = 4.8:1 reduction ratio in opposite rotation direction!
+      starterPinionSpinRef.current.rotation.x = -kin.crankAngleRad * 4.8;
+    }
     if (balLeftRef.current) balLeftRef.current.rotation.x = kin.balanceShaftAngleRad;
     if (balRightRef.current) balRightRef.current.rotation.x = -kin.balanceShaftAngleRad;
     if (intakeCamRef.current) intakeCamRef.current.rotation.x = kin.camAngleRad;
@@ -266,34 +305,43 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       const cMesh = combustionMeshRefs.current[idx];
       if (cMesh) {
         const mat = cMesh.material as THREE.MeshBasicMaterial;
-        const glow = Math.max(c.compressionGlow * 0.55, c.combustionIntensity);
+        const combIntensity = isCombustionFiring ? c.combustionIntensity : 0;
+        const glow = Math.max(c.compressionGlow * 0.64, combIntensity);
         cMesh.visible = glow > 0.04;
-        if (c.combustionIntensity > 0.05) {
+        if (combIntensity > 0.05) {
           const quality = telemetry.cylinderCombustionQuality[idx];
           mat.color.setRGB(
             1.0,
-            0.3 + 0.68 * quality * c.combustionIntensity,
-            0.1 + 0.72 * quality * Math.pow(c.combustionIntensity, 1.5)
+            0.3 + 0.68 * quality * combIntensity,
+            0.1 + 0.72 * quality * Math.pow(combIntensity, 1.5)
           );
-          mat.opacity = Math.min(0.85, c.combustionIntensity * 0.85);
+          mat.opacity = Math.min(0.88, combIntensity * 0.88);
           cMesh.position.y = Math.min(DECK_Y - 0.14, yScene + PISTON_HEIGHT * 0.5 + 0.14);
         } else {
-          mat.color.setRGB(1.0, 0.78, 0.18);
-          mat.opacity = c.compressionGlow * 0.42;
+          // 15.8:1 Diesel Compression Heating (~580°C hot golden-orange compressed air at TDC even during starter cranking!)
+          mat.color.setRGB(1.0, 0.72, 0.16);
+          mat.opacity = c.compressionGlow * 0.54;
           cMesh.position.y = DECK_Y - 0.15;
         }
       }
       const glowTip = glowTipRefs.current[idx];
       if (glowTip) {
         const gMat = glowTip.material as THREE.MeshBasicMaterial;
-        const gpPct = telemetry.glowPlugPowerPct / 100;
-        if (gpPct > 0.05) {
-          const pulse = 0.85 + 0.15 * Math.sin(t * 7 + idx);
-          gMat.color.setRGB(1.0, 0.42 + 0.4 * gpPct * pulse, 0.12 * gpPct);
-          gMat.opacity = 0.45 + 0.52 * gpPct;
+        const tipTemp = telemetry.glowPlugTipTempC ?? 25;
+        const tipHeat = Math.max(0, Math.min(1, (tipTemp - 140) / 800));
+        if (tipHeat > 0.02) {
+          const pulse = 0.88 + 0.12 * Math.sin(t * 7 + idx);
+          gMat.color.setRGB(
+            1.0,
+            0.32 + 0.62 * tipHeat * pulse,
+            0.08 + 0.48 * Math.pow(tipHeat, 2)
+          );
+          gMat.opacity = 0.52 + 0.46 * tipHeat;
+          glowTip.scale.setScalar(1 + tipHeat * 0.35);
         } else {
           gMat.color.setRGB(0.38, 0.45, 0.55);
           gMat.opacity = 0.35;
+          glowTip.scale.setScalar(1);
         }
       }
     });
@@ -316,7 +364,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
 
   const altFaultLevel = chargingFaultActive ? 1.0 : faults.alternatorFailure;
   const maxCompLoss = Math.max(...faults.compressionLoss);
-  const showChargingParts = uiMode === 'advanced' || chargingFaultActive || realCaseMode;
+  // Always show Battery, Starter & Alternator in BOTH Basic & Advanced modes so the user clearly sees what starts & powers the engine!
+  const showChargingParts = true;
 
   return (
     <group>
@@ -328,6 +377,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           edgeColor="#475569"
           fillColor="#0f172a"
           fillOpacity={0.14}
+          tempC={telemetry.coolantTempC}
           selected={selectedPartId === 'engine_block'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
@@ -340,6 +390,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               edgeColor={faults.compressionLoss[i] > 0.35 ? '#ef4444' : '#38bdf8'}
               fillColor="#1e293b"
               fillOpacity={0.08}
+              tempC={telemetry.cylinderWallTempC}
               faultLevel={faults.compressionLoss[i]}
               selected={selectedPartId === 'engine_block'}
               xrayMode={xrayMode}
@@ -442,6 +493,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
                 edgeColor={faults.compressionLoss[i] > 0.35 ? '#f87171' : '#e2e8f0'}
                 fillColor="#475569"
                 fillOpacity={0.38}
+                tempC={telemetry.cylinderWallTempC}
                 faultLevel={faults.compressionLoss[i]}
                 selected={selectedPartId === 'rotating_assembly'}
                 xrayMode={xrayMode}
@@ -512,14 +564,121 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         <group ref={flywheelRef} position={POS.flywheelPos}>
           <WireMesh
             geometry={geos.flywheel}
+            edgeColor={telemetry.crankingActive ? '#fbbf24' : '#cbd5e1'}
+            fillColor={telemetry.crankingActive ? '#78350f' : '#334155'}
+            fillOpacity={0.55}
+            tempC={telemetry.coolantTempC + 10}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.flywheelHubDisc}
             rotation={[0, 0, Math.PI / 2]}
             edgeColor="#94a3b8"
             fillColor="#1e293b"
-            fillOpacity={0.28}
+            fillOpacity={0.34}
+            tempC={telemetry.coolantTempC + 10}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
         </group>
+      </PartGroup>
+
+      {/* 2B. DENSO 2.2 kW STARTER MOTOR, SOLENOID & ANIMATED 10-TOOTH BENDIX PINION GEAR (ALWAYS VISIBLE!) */}
+      <PartGroup partId="starter_motor" badgeOffset={[POS.starterMotor[0], POS.starterMotor[1] + 0.65, POS.starterMotor[2] + 0.35]}>
+        <group position={POS.starterMotor}>
+          <WireMesh
+            geometry={geos.starterBody}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor={telemetry.crankingActive ? '#fde047' : '#94a3b8'}
+            fillColor={telemetry.crankingActive ? '#854d0e' : '#334155'}
+            fillOpacity={0.58}
+            tempC={telemetry.crankingActive ? 75 : 32}
+            selected={selectedPartId === 'starter_motor'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.starterNoseCone}
+            position={[0.45, 0, 0]}
+            rotation={[0, 0, -Math.PI / 2]}
+            edgeColor="#cbd5e1"
+            fillColor="#475569"
+            fillOpacity={0.46}
+            selected={selectedPartId === 'starter_motor'}
+            clippingPlanes={clippingPlanes}
+          />
+          {/* Top Electromagnetic Starter Solenoid (pulls Bendix fork forward when START is pressed!) */}
+          <WireMesh
+            geometry={geos.starterSolenoid}
+            position={[0.06, 0.27, 0.08]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor={telemetry.crankingActive ? '#22d3ee' : '#facc15'}
+            fillColor={telemetry.crankingActive ? '#0284c7' : '#713f12'}
+            fillOpacity={telemetry.crankingActive ? 0.88 : 0.62}
+            selected={selectedPartId === 'starter_motor'}
+            clippingPlanes={clippingPlanes}
+          />
+        </group>
+
+        {/* Sliding Bendix Pinion Shaft & 10-Tooth Spur Gear: X = 2.00 (Retracted) -> X = 2.25 (Meshed into Flywheel teeth!) */}
+        <group ref={starterBendixSlideRef} position={[2.0, POS.starterMotor[1], POS.starterMotor[2]]}>
+          <WireMesh
+            geometry={geos.starterBendixShaft}
+            position={[-0.18, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#e2e8f0"
+            fillColor="#64748b"
+            fillOpacity={0.72}
+            clippingPlanes={clippingPlanes}
+          />
+          <group ref={starterPinionSpinRef}>
+            <WireMesh
+              geometry={geos.starterPinionGear}
+              edgeColor={telemetry.crankingActive ? '#fde047' : '#38bdf8'}
+              fillColor={telemetry.crankingActive ? '#eab308' : '#0284c7'}
+              fillOpacity={0.86}
+              selected={selectedPartId === 'starter_motor'}
+              clippingPlanes={clippingPlanes}
+            />
+          </group>
+        </group>
+
+        {/* Heavy 12V Battery (+) to Starter Solenoid Power Bus (lights up bright cyan/amber at 185A during cranking!) */}
+        <WireMesh
+          geometry={geos.starterPowerBus}
+          edgeColor={telemetry.crankingActive ? '#fde047' : '#ef4444'}
+          fillColor={telemetry.crankingActive ? '#f59e0b' : '#7f1d1d'}
+          fillOpacity={telemetry.crankingActive ? 0.92 : 0.36}
+          clippingPlanes={clippingPlanes}
+        />
+
+        {!activeMicroCutaway && (telemetry.crankingActive || telemetry.ignitionState === 'glow_preheat') && (
+          <Html
+            position={[2.25, -0.32, 1.48]}
+            center
+            zIndexRange={[6, 0]}
+            style={{ pointerEvents: 'none', userSelect: 'none' }}
+          >
+            <div
+              style={{
+                background: telemetry.crankingActive ? 'rgba(120, 53, 15, 0.95)' : 'rgba(154, 52, 18, 0.95)',
+                border: '1px solid #fbbf24',
+                color: '#fef3c7',
+                padding: '3px 8px',
+                borderRadius: 5,
+                fontSize: 10,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.7)',
+              }}
+            >
+              {telemetry.crankingActive
+                ? `⚡ STARTER BENDİX → NAZİMÇARX (${telemetry.rpm} RPM • ${telemetry.starterCurrentA}A)`
+                : `🔥 ŞAMLAR KÖZƏRİR: ${telemetry.glowPlugTipTempC}°C`}
+            </div>
+          </Html>
+        )}
       </PartGroup>
 
       {/* 3. SCULPTED 16V DOHC CYLINDER HEAD & TWIN-CAM VALVE COVER (Oil Filler Cap on Front-Left -X!) */}
@@ -530,6 +689,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           edgeColor="#60a5fa"
           fillColor="#1e293b"
           fillOpacity={0.14}
+          tempC={telemetry.coolantTempC + 6}
           verifiedHealthy={realCaseMode}
           selected={selectedPartId === 'cylinder_head'}
           xrayMode={xrayMode}
@@ -541,6 +701,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           edgeColor="#38bdf8"
           fillColor="#0f172a"
           fillOpacity={0.12}
+          tempC={telemetry.coolantTempC}
           selected={selectedPartId === 'cylinder_head'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}

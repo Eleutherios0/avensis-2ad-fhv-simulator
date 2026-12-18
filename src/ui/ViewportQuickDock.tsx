@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Car, Disc, Eye, Focus, Layers, Power, Tag, X } from 'lucide-react';
+import { AlertTriangle, Car, Disc, Eye, Flame, Focus, Layers, Power, Snowflake, Tag, Thermometer, X } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { GearSelection } from '../engine/types';
 import { PARTS_BY_ID } from '../data/partsManifest';
@@ -20,6 +20,7 @@ export const ViewportQuickDock: React.FC = () => {
   const controls = useSimulatorStore((s) => s.controls);
   const partSpreadFactor = useSimulatorStore((s) => s.partSpreadFactor);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
+  const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
@@ -30,6 +31,8 @@ export const ViewportQuickDock: React.FC = () => {
   const setControl = useSimulatorStore((s) => s.setControl);
   const startEngine = useSimulatorStore((s) => s.startEngine);
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
+  const triggerColdStartDemo = useSimulatorStore((s) => s.triggerColdStartDemo);
+  const setThermalViewMode = useSimulatorStore((s) => s.setThermalViewMode);
   const setPartSpreadFactor = useSimulatorStore((s) => s.setPartSpreadFactor);
   const setTeardownProgress = useSimulatorStore((s) => s.setTeardownProgress);
   const setXrayMode = useSimulatorStore((s) => s.setXrayMode);
@@ -77,18 +80,68 @@ export const ViewportQuickDock: React.FC = () => {
         </div>
       )}
 
+      {telemetry.ignitionState === 'glow_preheat' && (
+        <div
+          className="isolation-active-pill"
+          style={{
+            background: 'rgba(154, 52, 18, 0.94)',
+            borderColor: '#fb923c',
+            color: '#ffedd5',
+          }}
+        >
+          <Flame size={13} color="#fdba74" />
+          <span>
+            <strong>MƏRHƏLƏ 1/2 — ŞAMLAR QIZIR:</strong> 12V Batareya 4× közərmə şamını{' '}
+            <strong>{telemetry.glowPlugTipTempC}°C</strong> qızdırır (Battery Voltage: {telemetry.batteryVoltageV}V)
+          </span>
+        </div>
+      )}
+
       {telemetry.crankingActive && (
         <div
           className="isolation-active-pill"
           style={{
-            background: 'rgba(120, 53, 15, 0.92)',
+            background: 'rgba(120, 53, 15, 0.94)',
             borderColor: '#f59e0b',
             color: '#fef3c7',
           }}
         >
           <Power size={13} color="#fbbf24" />
           <span>
-            <strong>STARTER FIRLADIR...</strong> {telemetry.rpm} RPM • Rail: {telemetry.actualRailPressureMpa} MPa • Batareya: {telemetry.batteryVoltageV}V
+            <strong>MƏRHƏLƏ 2/2 — STARTER BENDİX → NAZİMÇARX:</strong> {telemetry.rpm} RPM ({telemetry.starterCurrentA}A) • Fuel Press:{' '}
+            {(telemetry.actualRailPressureMpa * 1000).toFixed(0)} kPa ({telemetry.actualRailPressureMpa} MPa) • Sıxılma ~580°C
+          </span>
+        </div>
+      )}
+
+      {thermalViewMode && (
+        <div
+          className="isolation-active-pill"
+          style={{
+            background: 'rgba(15, 23, 42, 0.93)',
+            borderColor: '#fb923c',
+            color: '#f8fafc',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Thermometer size={13} color="#fb923c" />
+          <span style={{ fontWeight: 800, fontSize: 10.5, color: '#fed7aa' }}>3D İSTİLİK ŞKALASI:</span>
+          <div
+            style={{
+              width: 155,
+              height: 10,
+              borderRadius: 999,
+              background:
+                'linear-gradient(90deg, #1d4ed8 0%, #06b6d4 18%, #10b981 34%, #84cc16 48%, #eab308 60%, #f97316 74%, #ef4444 88%, #fef08a 100%)',
+              border: '1px solid rgba(255,255,255,0.28)',
+            }}
+          />
+          <span style={{ fontSize: 10, color: '#cbd5e1' }}>
+            20°C Göy → 65°C Yaşıl → 88°C Sarı → 250°C Narıncı → 550°C+ Qırmızı → 950°C Közərmə
+          </span>
+          <span style={{ fontSize: 10, color: '#7dd3fc', fontWeight: 700 }}>
+            | Blok {telemetry.coolantTempC.toFixed(0)}°C • Rad {telemetry.radiatorTempC.toFixed(0)}°C • Egzoz {telemetry.exhaustTempB1S1C.toFixed(0)}°C
           </span>
         </div>
       )}
@@ -110,25 +163,48 @@ export const ViewportQuickDock: React.FC = () => {
       )}
 
       <div className="quick-dock-bar">
-        {/* 0. Quick Engine Start / Stop Toggle */}
+        {/* 0. Quick Engine Start / Stop + 20°C Cold Start Demo Toggle */}
         <div className="dock-group">
           <button
             className={`dock-toggle ${telemetry.ignitionState === 'running' ? 'on' : ''}`}
             style={{
-              borderColor: telemetry.stalled ? '#ef4444' : telemetry.ignitionState === 'running' ? '#22c55e' : '#f59e0b',
-              color: telemetry.stalled ? '#fca5a5' : telemetry.ignitionState === 'running' ? '#86efac' : '#fde68a',
+              borderColor: telemetry.stalled
+                ? '#ef4444'
+                : telemetry.ignitionState === 'glow_preheat'
+                ? '#fb923c'
+                : telemetry.ignitionState === 'running'
+                ? '#22c55e'
+                : '#f59e0b',
+              color: telemetry.stalled
+                ? '#fca5a5'
+                : telemetry.ignitionState === 'glow_preheat'
+                ? '#fed7aa'
+                : telemetry.ignitionState === 'running'
+                ? '#86efac'
+                : '#fde68a',
             }}
             onClick={() => (telemetry.ignitionState === 'running' ? turnIgnitionOff() : startEngine())}
             title="Mühərriki İşə Sal (START) və ya Söndür (OFF)"
           >
             <Power size={12} />
             <span>
-              {telemetry.crankingActive
-                ? 'Start...'
+              {telemetry.ignitionState === 'glow_preheat'
+                ? 'Şamlar...'
+                : telemetry.crankingActive
+                ? 'Starter...'
                 : telemetry.ignitionState === 'running'
                 ? 'Söndür'
                 : 'İşə Sal'}
             </span>
+          </button>
+          <button
+            className="dock-toggle"
+            style={{ borderColor: '#38bdf8', color: '#bae6fd' }}
+            onClick={() => triggerColdStartDemo()}
+            title="20°C Soyuqdan İşə Salma və Qızma Nümayişi (Starter Bendix + Şamlar + Termostat 82°C)"
+          >
+            <Snowflake size={12} />
+            <span className="hide-xs">20°C Start</span>
           </button>
         </div>
 
@@ -194,6 +270,15 @@ export const ViewportQuickDock: React.FC = () => {
               Yığ
             </button>
           )}
+          <button
+            className={`dock-toggle ${thermalViewMode ? 'on' : ''}`}
+            style={thermalViewMode ? { borderColor: '#fb923c', color: '#fed7aa', background: 'rgba(234, 88, 12, 0.28)' } : undefined}
+            onClick={() => setThermalViewMode(!thermalViewMode)}
+            title="3D FLIR İstilik Rəngləri (T): Mühərrikin soyuqdan qızmasını rənglərlə göstər"
+          >
+            <Thermometer size={12} />
+            <span className="hide-xs">İstilik</span>
+          </button>
           <button
             className={`dock-toggle ${xrayMode ? 'on' : ''}`}
             onClick={() => setXrayMode(!xrayMode)}

@@ -63,6 +63,8 @@ export const App: React.FC = () => {
         s.resetHealthy();
       } else if (e.key === 'x' || e.key === 'X') {
         s.setXrayMode(!s.xrayMode);
+      } else if (e.key === 't' || e.key === 'T') {
+        s.setThermalViewMode(!s.thermalViewMode);
       } else if (e.key === 'Escape') {
         if (s.showPhoneModal) s.setShowPhoneModal(false);
         else if (s.activeMicroCutaway) s.setActiveMicroCutaway(null);
@@ -115,7 +117,7 @@ export const App: React.FC = () => {
               </span>
             ))}
             <span className="flow-legend-hint">
-              Parçaya kliklə: İnspektor &amp; &ldquo;Tək Göstər&rdquo; • Space: Saxla • X: Şəffaf
+              Parçaya kliklə: İnspektor &amp; &ldquo;Tək Göstər&rdquo; • Space: Saxla • T: İstilik Rəngləri • X: Şəffaf
             </span>
           </div>
         </section>

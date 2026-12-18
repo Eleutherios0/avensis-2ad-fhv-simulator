@@ -33,12 +33,23 @@ export interface SimulationRuntimeState {
   wheelAngleRad: number;
   currentRpm: number;
   vehicleSpeedMps: number;      // Signed road speed (m/s: + forward, - reverse)
-  ignitionState: IgnitionState; // 'off' | 'ig_on' | 'cranking' | 'running' | 'stalled'
-  crankTimerSec: number;        // Counts starter crank duration (~1.05s)
+  ignitionState: IgnitionState; // 'off' | 'ig_on' | 'glow_preheat' | 'cranking' | 'running' | 'stalled'
+  preheatTimerSec: number;      // Glow-plug ceramic pre-heating timer before starter engages
+  crankTimerSec: number;        // Counts starter crank duration (~1.35s)
   startupFlareSec: number;      // Brief post-start idle flare (~0.7s)
+  starterBendixEngagement: number; // 0 (retracted) .. 1 (meshed into flywheel teeth!)
   prevClutchEngagement: number; // Tracks clutch release speed for realistic fast-dump stall detection
   stallReason: string | null;
   stallShudder: number;         // 0..1 physical 3D engine-mount vibration on stall/lug/crank
+  // Live Multi-Zone Thermal State (°C)
+  currentCoolantC: number;
+  lastControlTempC: number;
+  currentRadiatorC: number;
+  currentOilC: number;
+  currentCylWallC: number;
+  currentExhManifoldC: number;
+  currentGlowTipC: number;
+  currentBrakeRotorC: number;
   currentRailMpa: number;
   currentB1S1C: number;
   currentB1S2C: number;
@@ -53,17 +64,27 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
     simTimeSec: 0,
     crankAngleDeg: 0,
     wheelAngleRad: 0,
-    currentRpm: 800,
+    currentRpm: 980,
     vehicleSpeedMps: 0,
     ignitionState: 'running',
+    preheatTimerSec: 0,
     crankTimerSec: 0,
     startupFlareSec: 0,
+    starterBendixEngagement: 0,
     prevClutchEngagement: 1,
     stallReason: null,
     stallShudder: 0,
+    currentCoolantC: 24,
+    lastControlTempC: 24,
+    currentRadiatorC: 21,
+    currentOilC: 23,
+    currentCylWallC: 85,
+    currentExhManifoldC: 165,
+    currentGlowTipC: 420,
+    currentBrakeRotorC: 22,
     currentRailMpa: 38.5,
-    currentB1S1C: 220,
-    currentB1S2C: 205,
+    currentB1S1C: 155,
+    currentB1S2C: 135,
     currentMapKpa: 91.5,
     currentVntPct: 78,
     regenThermalProgress: 0,
@@ -101,10 +122,17 @@ export function stepEngineSimulation(
   const isKeyOff = controls.ignitionKey === 'off';
   const isKoeoForced = controls.keyOnEngineOff || (isDynoLock && controls.targetRpm <= 0);
 
-  // --- 1. Ignition State Machine, Starter Cranking, Realistic Throttle/Gear/Clutch & Stall Physics ---
-  const coldFactor = controls.coldStartMode
+  // Sync live coolant temperature if user manually dragged ECT slider or switched preset
+  let liveCoolantC = runtime.currentCoolantC;
+  if (Math.abs(controls.engineTempC - runtime.lastControlTempC) > 0.25 || !controls.autoWarmupEnabled || isDynoLock) {
+    liveCoolantC = controls.engineTempC;
+  }
+
+  // --- 1. Ignition State Machine, Glow Pre-Heat, Starter Bendix Cranking & Stall Physics ---
+  const forceColdOverride = controls.coldStartMode && !controls.autoWarmupEnabled;
+  const coldFactor = forceColdOverride
     ? 1.0
-    : clamp((65 - controls.engineTempC) / 55, 0, 1);
+    : clamp((65 - liveCoolantC) / 55, 0, 1);
 
   const scvOsc =
     faults.scvSticking *
@@ -145,6 +173,7 @@ export function stepEngineSimulation(
   const clutchReleaseRate = (clutchEngagement - runtime.prevClutchEngagement) / dt;
 
   let ignitionState: IgnitionState = runtime.ignitionState;
+  let preheatTimerSec = runtime.preheatTimerSec;
   let crankTimerSec = runtime.crankTimerSec;
   let startupFlareSec = Math.max(0, runtime.startupFlareSec - (paused ? 0 : dt));
   let stallReason: string | null = runtime.stallReason;
@@ -158,60 +187,76 @@ export function stepEngineSimulation(
   // Handle key transitions
   if (isKeyOff) {
     ignitionState = 'off';
+    preheatTimerSec = 0;
     crankTimerSec = 0;
     stallReason = null;
   } else if (isKoeoForced) {
     ignitionState = 'ig_on';
+    preheatTimerSec = 0;
     crankTimerSec = 0;
     stallReason = null;
   } else if (controls.ignitionKey === 'start') {
-    if (ignitionState !== 'running') {
-      // Safety check: cranking in gear without pressing clutch lurches and fails to start!
+    if (ignitionState !== 'running' && ignitionState !== 'glow_preheat' && ignitionState !== 'cranking') {
       if (inGear && clutchEngagement > 0.35 && !isDynoLock) {
         ignitionState = 'stalled';
         stallReason = `Ötürmədə (${gearSpec.label}) muftanı basmadan işə salmaq olmaz! Neytrala (N) atın və ya Muftanı basın.`;
         stallShudder = 0.85;
+        preheatTimerSec = 0;
         crankTimerSec = 0;
       } else {
-        ignitionState = 'cranking';
+        // Step 1 of Diesel Start: Ceramic Glow-Plug Pre-Heat (longer when cold <55°C so user sees glow tips heat to 950°C!)
+        ignitionState = 'glow_preheat';
+        preheatTimerSec = 0;
+        crankTimerSec = 0;
         stallReason = null;
       }
     }
   } else if (isDynoLock && (ignitionState === 'off' || ignitionState === 'ig_on' || ignitionState === 'stalled')) {
-    // Freeze-frame / TSB presets auto-run the engine
     ignitionState = 'running';
     stallReason = null;
   }
 
+  // Smooth idle governor ramp from 1,000 RPM cold (<30°C) down to 800 RPM warm (>=72°C)!
+  const coldIdleAdd = Math.round(clamp((72 - liveCoolantC) / 48, 0, 1) * 210);
   const minIdleRpm =
     controls.tsbPluggedHoseRegenTest || controls.soxSulfurRegenActive
       ? 1150
       : controls.dpnrRegenActive && controls.throttle > 0.22
       ? 1150
-      : controls.coldStartMode || controls.engineTempC < 65
-      ? 1000
-      : 800; // Exact RM01N3E 2AD-FHV warm idle = 800 RPM (spec 750–850)
+      : forceColdOverride
+      ? Math.max(800 + coldIdleAdd, 1000)
+      : 800 + coldIdleAdd;
 
   const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : clamp(controls.throttle, 0, 1);
   const brakePedal = clamp(controls.brakePedalPct ?? 0, 0, 1);
   const roadGradeRad = Math.atan((controls.roadGradePct ?? 0) / 100);
 
-  if (ignitionState === 'cranking') {
-    // Starter motor cranks flywheel at ~245 RPM with realistic 4-cyl compression pulses!
+  const requiredPreheatSec = liveCoolantC < 50 || controls.coldStartMode ? 1.15 : 0.35;
+  const requiredCrankSec = liveCoolantC < 50 || controls.coldStartMode ? 1.55 : 1.15;
+
+  if (ignitionState === 'glow_preheat') {
+    preheatTimerSec += paused ? 0 : dt;
+    currentRpm = lerp(runtime.currentRpm, 0, clamp(dt * 10, 0, 1));
+    if (preheatTimerSec >= requiredPreheatSec) {
+      ignitionState = 'cranking';
+      crankTimerSec = 0;
+    }
+  } else if (ignitionState === 'cranking') {
+    // Step 2: Starter Solenoid pushes Bendix Pinion into Flywheel teeth & cranks engine at ~245 RPM!
     crankTimerSec += paused ? 0 : dt;
-    const crankPulse = Math.sin(t * 28) * 18;
+    const crankPulse = Math.sin(t * 28) * 20;
     currentRpm = lerp(runtime.currentRpm, 245 + crankPulse, clamp(dt * 12, 0, 1));
-    stallShudder = 0.25;
-    // Catch & fire after ~1.0s once rail pressure builds (unless severe rail leak / air lock!)
-    if (crankTimerSec >= 1.0) {
+    stallShudder = 0.28;
+    if (crankTimerSec >= requiredCrankSec) {
       if (faultStallRisk > 0.95) {
         ignitionState = 'stalled';
         stallReason = 'Yanacaq təzyiqi / hava sızması səbəbindən mühərrik tutmadı!';
         crankTimerSec = 0;
       } else {
+        // Step 3 & 4: 15.8:1 Compression (580°C) + HP3 Rail (>32 MPa) + Piezo Spray -> Auto-Ignition!
         ignitionState = 'running';
-        startupFlareSec = 0.75;
-        currentRpm = minIdleRpm + 320; // Crisp diesel startup flare!
+        startupFlareSec = 0.85;
+        currentRpm = minIdleRpm + 310;
         crankTimerSec = 0;
         stallReason = null;
       }
@@ -397,8 +442,14 @@ export function stepEngineSimulation(
 
   const stalled = ignitionState === 'stalled';
   const crankingActive = ignitionState === 'cranking';
-  const isKoeo = ignitionState === 'ig_on' || ignitionState === 'off';
+  const preheatingActive = ignitionState === 'glow_preheat';
+  const isKoeo = ignitionState === 'ig_on' || ignitionState === 'off' || preheatingActive;
   const engineRunning = ignitionState === 'running' && currentRpm > 140;
+
+  // Starter Bendix Pinion Engagement (slides smoothly +X into Flywheel Ring Gear teeth during cranking, retracts when running!)
+  const targetBendix = crankingActive ? 1.0 : 0.0;
+  const starterBendixEngagement = lerp(runtime.starterBendixEngagement, targetBendix, clamp(dt * 16, 0, 1));
+  const starterCurrentA = crankingActive ? Number((182 + Math.sin(t * 28) * 14).toFixed(0)) : 0;
 
   // Crankshaft & Visual Wheel Rotation
   const degPerSec = currentRpm * 6 * timeScale;
@@ -432,7 +483,7 @@ export function stepEngineSimulation(
   if (controls.activeTestAltVoltageV !== null && controls.activeTestAltVoltageV !== undefined) {
     // Techstream Active Test: Control the Voltage of Alternator (12.5 to 14.8 V)
     rloTargetVoltageV = clamp(controls.activeTestAltVoltageV, 12.5, 14.8);
-  } else if (controls.electricalLoadOn || controls.coldStartMode || controls.engineTempC < 65) {
+  } else if (controls.electricalLoadOn || controls.coldStartMode || liveCoolantC < 65) {
     // High electrical load (High beams + Blower HI + PTC >=30 A) or cold battery -> full charge
     rloTargetVoltageV = 14.28;
   } else if (engineRunning && effectiveThrottle < 0.05 && currentRpm > 1350) {
@@ -516,7 +567,7 @@ export function stepEngineSimulation(
 
   // NCF288E p.1196: IDLO (B32-62) -> EDU IJEN (4.0-5.5V) active at warm idle to soften piezo actuation noise
   const piezoQuietIdleIdloActive =
-    engineRunning && currentRpm < 980 && effectiveThrottle < 0.16 && controls.engineTempC >= 65;
+    engineRunning && currentRpm < 980 && effectiveThrottle < 0.16 && liveCoolantC >= 65;
 
   const targetScvCurrentMa = !engineRunning
     ? 0
@@ -660,11 +711,16 @@ export function stepEngineSimulation(
     }
   }
 
-  const glowPlugPowerPct = controls.coldStartMode
-    ? 100
-    : controls.engineTempC < 60
-    ? Math.round(clamp(((60 - controls.engineTempC) / 45) * 90, 15, 95))
-    : 0;
+  const glowPlugPowerPct =
+    ignitionState === 'off'
+      ? 0
+      : preheatingActive || crankingActive
+      ? 100
+      : controls.coldStartMode && liveCoolantC < 60
+      ? Math.round(clamp(((65 - liveCoolantC) / 45) * 95, 25, 100))
+      : liveCoolantC < 55
+      ? Math.round(clamp(((58 - liveCoolantC) / 40) * 85, 15, 95))
+      : 0;
 
   // --- 5. D-CAT (NSR + DPNR + DOC) 3-Mode Chemistry, Diff Pressure & TSB EG-0170T-0311-EN ---
   const exhaustFlowNorm = engineRunning ? clamp(mafGs / 110, 0.04, 1.35) : 0;
@@ -715,7 +771,7 @@ export function stepEngineSimulation(
   const noxCyclePhase = t % 18;
   const noxRichSpikeActive =
     engineRunning &&
-    controls.engineTempC >= 70 &&
+    liveCoolantC >= 70 &&
     faults.fifthInjectorFault < 0.45 &&
     noxCyclePhase >= 15.8 &&
     noxCyclePhase <= 17.4;
@@ -769,14 +825,118 @@ export function stepEngineSimulation(
       targetB1S2 = baseExhTemp - 18 - faults.dpnrClogRatio * 12 + (noxRichSpikeActive ? 35 : 0);
     }
   } else {
-    targetB1S1 = Math.max(25, controls.engineTempC * 0.7);
-    targetB1S2 = Math.max(25, controls.engineTempC * 0.65);
+    targetB1S1 = Math.max(20, liveCoolantC * 0.72);
+    targetB1S2 = Math.max(20, liveCoolantC * 0.65);
   }
 
   const tempAlpha = clamp(dt * 1.8, 0, 1);
   const currentB1S1C = lerp(runtime.currentB1S1C, targetB1S1, tempAlpha);
   const currentB1S2C = lerp(runtime.currentB1S2C, targetB1S2, tempAlpha);
   const regenThermalProgress = clamp((currentB1S2C - 480) / 170, 0, 1);
+
+  // --- 5B. LIVE MULTI-ZONE THERMAL WARM-UP PHYSICS (20°C Cold -> 82°C Thermostat -> 89°C Operating) ---
+  const ambientC = 20;
+  if (!paused && controls.autoWarmupEnabled && !isDynoLock) {
+    if (engineRunning) {
+      // Combustion heat input into engine block water jacket (faster under throttle/load/uphill!)
+      const heatRateCPerSec = 1.45 + load * 2.65 + rpmNorm * 0.85;
+      // Wax thermostat opens between 81.5°C and 89.5°C -> dumps heat to front radiator & dual electric fans!
+      const thermOpen = clamp((liveCoolantC - 81.5) / 8.0, 0, 1);
+      const fanCoolingMult = liveCoolantC >= 88.0 ? 1.55 : 1.0;
+      const radiatorRejectCPerSec = thermOpen * ((liveCoolantC - ambientC) / 68) * 3.85 * fanCoolingMult;
+      const passiveLossCPerSec = ((liveCoolantC - ambientC) / 70) * 0.22;
+      liveCoolantC = clamp(
+        liveCoolantC + (heatRateCPerSec - radiatorRejectCPerSec - passiveLossCPerSec) * dt,
+        ambientC,
+        106
+      );
+    } else {
+      // Engine OFF / Stalled -> cools gradually toward 20°C ambient
+      liveCoolantC = lerp(liveCoolantC, ambientC, clamp(dt * 0.06, 0, 1));
+    }
+  }
+
+  const thermostatOpenPct = Number((clamp((liveCoolantC - 81.5) / 8.0, 0, 1) * 100).toFixed(0));
+
+  // Radiator stays cool (~21-28°C) until thermostat opens at ~82°C, then hot coolant floods radiator!
+  const targetRadiatorC =
+    thermostatOpenPct > 2
+      ? lerp(ambientC + 5, liveCoolantC - 7, thermostatOpenPct / 100)
+      : ambientC + (liveCoolantC - ambientC) * 0.08;
+  const currentRadiatorC = paused
+    ? runtime.currentRadiatorC
+    : lerp(runtime.currentRadiatorC, targetRadiatorC, clamp(dt * (thermostatOpenPct > 5 ? 1.4 : 0.35), 0, 1));
+
+  // Engine oil lags slightly behind coolant on warm-up, then runs slightly hotter (94-106°C) under load
+  const targetOilC = engineRunning ? liveCoolantC + 4 + load * 14 : liveCoolantC;
+  const currentOilC = paused ? runtime.currentOilC : lerp(runtime.currentOilC, targetOilC, clamp(dt * 0.45, 0, 1));
+
+  // Cylinder walls & piston crowns: heat rapidly on compression (560°C air peak!) & combustion
+  const targetCylWallC = crankingActive
+    ? Math.max(liveCoolantC + 45, 95)
+    : engineRunning
+    ? liveCoolantC + 65 + load * 125 + rpmNorm * 35
+    : liveCoolantC;
+  const currentCylWallC = paused
+    ? runtime.currentCylWallC
+    : lerp(runtime.currentCylWallC, targetCylWallC, clamp(dt * 2.2, 0, 1));
+
+  // Cast exhaust manifold & VNT turbine scroll (heats fastest of all!)
+  const targetExhManifoldC = engineRunning
+    ? Math.max(currentB1S1C + 38 + load * 75, 225)
+    : crankingActive
+    ? liveCoolantC + 18
+    : ambientC + (liveCoolantC - ambientC) * 0.5;
+  const currentExhManifoldC = paused
+    ? runtime.currentExhManifoldC
+    : lerp(runtime.currentExhManifoldC, targetExhManifoldC, clamp(dt * 2.0, 0, 1));
+
+  // Ceramic Glow Plug tip (reaches 950°C incandescent orange in ~1.2s!)
+  const targetGlowTipC =
+    glowPlugPowerPct > 5 ? ambientC + (glowPlugPowerPct / 100) * 935 : Math.max(ambientC, currentCylWallC);
+  const currentGlowTipC = paused
+    ? runtime.currentGlowTipC
+    : lerp(runtime.currentGlowTipC, targetGlowTipC, clamp(dt * (glowPlugPowerPct > 5 ? 3.2 : 0.8), 0, 1));
+
+  // Turbo compressed charge air BEFORE vs AFTER front-mount Intercooler!
+  const boostRatio = Math.max(1, currentMapKpa / 101.3);
+  const intakePreIcTempC = engineRunning
+    ? Number((ambientC + 6 + (boostRatio - 1) * 105 + load * 14).toFixed(1))
+    : ambientC;
+  const intakePostIcTempC = engineRunning
+    ? Number((ambientC + 3 + (intakePreIcTempC - ambientC) * 0.22).toFixed(1))
+    : ambientC;
+
+  // Disc brake rotors heat up under braking friction (0.5 * m * v * brake) and cool with airflow!
+  const brakeHeatInput = Math.abs(vehicleSpeedMps) * brakePedal * 26;
+  const brakeCoolingRate = 0.22 + Math.abs(vehicleSpeedMps) * 0.04;
+  const currentBrakeRotorC = paused
+    ? runtime.currentBrakeRotorC
+    : clamp(
+        runtime.currentBrakeRotorC + (brakeHeatInput - (runtime.currentBrakeRotorC - ambientC) * brakeCoolingRate) * dt,
+        ambientC,
+        380
+      );
+
+  // Clear Step-by-Step Startup & Operation Explanation for the User
+  let startupStageLabel = '';
+  if (ignitionState === 'off') {
+    startupStageLabel = '0. AÇAR BAĞLI (OFF): Bütün sistemlər sönülüdür (0 RPM).';
+  } else if (preheatingActive) {
+    startupStageLabel = `1. QIZDIRMA ŞAMLARI: 12V Batareya → 4 keramik şamı ${Math.round(currentGlowTipC)}°C közərdir (soyuq silindri hazırlayır)...`;
+  } else if (crankingActive) {
+    startupStageLabel = `2. STARTER BENDİX → NAZİMÇARX: Bendix dişlisi nazimçarxa keçib dirsəkli valı və porşenləri (${Math.round(currentRpm)} RPM) fırladır → Hava 15.8:1 sıxılıb 580°C qızır + HP3 nasos ${currentRailMpa.toFixed(0)} MPa təzyiq yığır!`;
+  } else if (ignitionState === 'ig_on') {
+    startupStageLabel = `IG-ON (Alışma Açıq, 0 RPM): ECU aktivdir, şamlar ${Math.round(currentGlowTipC)}°C. İşə salmaq üçün START basın.`;
+  } else if (stalled) {
+    startupStageLabel = `SÖNDÜ (STALL): ${stallReason ?? 'Dövriyyə düşdüyü üçün yanma dayandı.'}`;
+  } else if (startupFlareSec > 0.05) {
+    startupStageLabel = '3. PİEZO ÖZ-ÖZÜNƏ ALIŞMA! Dizel 580°C sıxılmış havada partladı → Porşenlər valı öz gücü ilə fırladır, Starter Bendix geri çəkildi ✓';
+  } else if (liveCoolantC < 81.5) {
+    startupStageLabel = `4. QIZMA MƏRHƏLƏSİ (${liveCoolantC.toFixed(1)}°C): Yanma istiliyi bloku qızdırır • Termostat BAĞLIDIR (82°C-də açılacaq, Radiator sərin ${currentRadiatorC.toFixed(0)}°C) • Soyuq dövriyyə ${Math.round(currentRpm)} RPM.`;
+  } else {
+    startupStageLabel = `5. İŞÇİ REJİM (${liveCoolantC.toFixed(1)}°C): Termostat AÇIQ (${thermostatOpenPct}%) → Qaynar antifriz Radiatora (${currentRadiatorC.toFixed(0)}°C) dövr edir • Yanma (1-3-4-2) porşenləri fırladır.`;
+  }
 
   const afLambdaB1S1 = !engineRunning
     ? 1.998
@@ -946,13 +1106,15 @@ export function stepEngineSimulation(
   let statusLabel =
     ignitionState === 'off'
       ? 'AÇAR BAĞLI (OFF • 0 RPM)'
+      : preheatingActive
+      ? `ŞAMLAR QIZIR (${Math.round(currentGlowTipC)}°C)`
       : crankingActive
-      ? `STARTER FIRLADIR (${Math.round(currentRpm)} RPM)`
+      ? `STARTER → NAZİMÇARX (${Math.round(currentRpm)} RPM)`
       : isKoeo
       ? 'IG-ON / KOEO (0 RPM)'
       : smartChargingEcoMode && activeDtcs.length === 0
       ? `RLO SMART ECO (${batteryVoltageV.toFixed(1)}V • OK)`
-      : 'İŞLƏK — BÜTÜN SİSTEMLƏR NORMAL';
+      : `İŞLƏK (${liveCoolantC.toFixed(0)}°C • ${Math.round(currentRpm)} RPM)`;
   if (stalled) {
     statusLevel = 'stalled';
     statusLabel = 'MÜHƏRRİK SÖNDÜ (STALL)';
@@ -971,11 +1133,21 @@ export function stepEngineSimulation(
     currentRpm,
     vehicleSpeedMps,
     ignitionState,
+    preheatTimerSec,
     crankTimerSec,
     startupFlareSec,
+    starterBendixEngagement,
     prevClutchEngagement: clutchEngagement,
     stallReason,
     stallShudder,
+    currentCoolantC: liveCoolantC,
+    lastControlTempC: controls.engineTempC,
+    currentRadiatorC,
+    currentOilC,
+    currentCylWallC,
+    currentExhManifoldC,
+    currentGlowTipC,
+    currentBrakeRotorC,
     currentRailMpa,
     currentB1S1C,
     currentB1S2C,
@@ -997,6 +1169,18 @@ export function stepEngineSimulation(
     clutchSlipPct: Math.round(clutchSlipPct),
     stallReason,
     stallShudder: Number(stallShudder.toFixed(2)),
+    startupStageLabel,
+    starterBendixEngagement: Number(starterBendixEngagement.toFixed(3)),
+    starterCurrentA,
+    thermostatOpenPct,
+    radiatorTempC: Number(currentRadiatorC.toFixed(1)),
+    oilTempC: Number(currentOilC.toFixed(1)),
+    cylinderWallTempC: Number(currentCylWallC.toFixed(1)),
+    exhaustManifoldTempC: Number(currentExhManifoldC.toFixed(1)),
+    intakePreIcTempC,
+    intakePostIcTempC,
+    glowPlugTipTempC: Math.round(currentGlowTipC),
+    brakeRotorTempC: Math.round(currentBrakeRotorC),
     batteryVoltageV,
     rloTargetVoltageV: Number(rloTargetVoltageV.toFixed(2)),
     alternatorDutyPct,
@@ -1004,7 +1188,7 @@ export function stepEngineSimulation(
     smartChargingEcoMode,
     chargingFaultActive,
     piezoQuietIdleIdloActive,
-    coolantTempC: controls.engineTempC,
+    coolantTempC: Number(liveCoolantC.toFixed(1)),
     mafGs: Number(mafGs.toFixed(2)),
     mapKpa: Number(currentMapKpa.toFixed(1)),
     targetRailPressureMpa: Number(targetRailPressureMpa.toFixed(1)),

@@ -19,6 +19,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
   const faults = useSimulatorStore((s) => s.faults);
+  const telemetry = useSimulatorStore((s) => s.telemetry);
 
   const sprayRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const railScaleRef = useRef<THREE.Group>(null);
@@ -158,12 +159,14 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     const storeState = useSimulatorStore.getState();
     const f = storeState.faults;
     const postInjOn = storeState.controls.dpnrRegenActive || storeState.controls.tsbPluggedHoseRegenTest;
-    const running = telemetry.rpm > 100;
+    const firingAllowed =
+      (telemetry.ignitionState === 'running' && telemetry.actualRailPressureMpa > 18) ||
+      (telemetry.ignitionState === 'cranking' && telemetry.actualRailPressureMpa >= 30);
     const kin = computeEngineKinematics(
       runtime.crankAngleDeg,
       telemetry.cylinderCombustionQuality,
       f.compressionLoss,
-      running,
+      firingAllowed,
       postInjOn
     );
 
@@ -177,8 +180,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       const mesh = sprayRefs.current[idx];
       if (!mesh) return;
       const injFault = f.injectorFaults[idx];
-      const railOk = telemetry.actualRailPressureMpa > 14;
-      const active = railOk && (c.injectionActive || c.pilotInjectionActive || c.postInjectionActive);
+      const active = firingAllowed && (c.injectionActive || c.pilotInjectionActive || c.postInjectionActive);
       mesh.visible = active;
       if (active) {
         const isPilot = c.pilotInjectionActive && !c.injectionActive;
@@ -286,6 +288,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             edgeColor="#22c55e"
             fillColor="#064e3b"
             fillOpacity={0.3}
+            tempC={30 + telemetry.actualRailPressureMpa * 0.25}
             faultLevel={pumpFault}
             verifiedHealthy={realCaseMode && pumpFault === 0}
             selected={selectedPartId === 'hp_pump_scv'}
@@ -326,6 +329,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             edgeColor="#22c55e"
             fillColor="#065f46"
             fillOpacity={0.34}
+            tempC={32 + telemetry.actualRailPressureMpa * 0.28}
             faultLevel={faults.railLeakRatio}
             verifiedHealthy={realCaseMode && faults.railLeakRatio === 0}
             selected={selectedPartId === 'common_rail'}
@@ -349,8 +353,8 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       >
         {CYLINDER_X.map((cx, idx) => (
           <group key={idx} position={[cx, 0, 0]}>
-            <WireMesh geometry={geos.injectorPiezoHead} position={[0, 4.02, 0]} edgeColor={faults.injectorFaults[idx] > 0.25 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.42} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} selected={selectedPartId === 'piezo_injectors'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.injectorUpper} position={[0, 3.55, 0]} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.34} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.injectorPiezoHead} position={[0, 4.02, 0]} edgeColor={faults.injectorFaults[idx] > 0.25 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.42} tempC={telemetry.coolantTempC * 0.72 + 12} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} selected={selectedPartId === 'piezo_injectors'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.injectorUpper} position={[0, 3.55, 0]} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.34} tempC={telemetry.coolantTempC * 0.8 + 10} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.injectorNozzle} position={[0, 2.86, 0]} edgeColor="#86efac" fillColor="#064e3b" fillOpacity={0.4} clippingPlanes={clippingPlanes} />
             {/* 3.0 mm Factory Denso Copper Fire-Seal Washer (pfX6oLti6-A / RAM48RXRmPA) */}
             <WireMesh geometry={geos.copperWasher} position={[0, 2.58, 0]} edgeColor="#fb923c" fillColor="#c2410c" fillOpacity={0.82} clippingPlanes={clippingPlanes} />

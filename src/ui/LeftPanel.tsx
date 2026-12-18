@@ -13,6 +13,7 @@ import {
   Search,
   Sliders,
   Snowflake,
+  Thermometer,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -59,6 +60,7 @@ export const LeftPanel: React.FC = () => {
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
   const cutawayOffset = useSimulatorStore((s) => s.cutawayOffset);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
+  const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const visibleSubsystems = useSimulatorStore((s) => s.visibleSubsystems);
@@ -68,6 +70,8 @@ export const LeftPanel: React.FC = () => {
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
   const turnIgnitionOn = useSimulatorStore((s) => s.turnIgnitionOn);
   const startEngine = useSimulatorStore((s) => s.startEngine);
+  const triggerColdStartDemo = useSimulatorStore((s) => s.triggerColdStartDemo);
+  const setThermalViewMode = useSimulatorStore((s) => s.setThermalViewMode);
   const applyPreset = useSimulatorStore((s) => s.applyPreset);
   const applyRealCaseSnapshot = useSimulatorStore((s) => s.applyRealCaseSnapshot);
   const setSelectedPartId = useSimulatorStore((s) => s.setSelectedPartId);
@@ -181,28 +185,127 @@ export const LeftPanel: React.FC = () => {
             IG-ON
           </button>
           <button
-            className={`snap-btn ${telemetry.crankingActive || telemetry.ignitionState === 'running' ? 'active' : ''}`}
+            className={`snap-btn ${telemetry.ignitionState === 'glow_preheat' || telemetry.crankingActive || telemetry.ignitionState === 'running' ? 'active' : ''}`}
             style={{
               background: telemetry.stalled
                 ? 'rgba(220, 38, 38, 0.35)'
+                : telemetry.ignitionState === 'glow_preheat'
+                ? 'rgba(234, 88, 12, 0.42)'
                 : telemetry.crankingActive
                 ? 'rgba(245, 158, 11, 0.35)'
                 : telemetry.ignitionState === 'running'
                 ? 'rgba(22, 163, 74, 0.28)'
                 : undefined,
-              borderColor: telemetry.stalled ? '#ef4444' : telemetry.ignitionState === 'running' ? '#22c55e' : undefined,
+              borderColor: telemetry.stalled
+                ? '#ef4444'
+                : telemetry.ignitionState === 'glow_preheat'
+                ? '#fb923c'
+                : telemetry.ignitionState === 'running'
+                ? '#22c55e'
+                : undefined,
             }}
             onClick={() => startEngine()}
-            title="Starteri işə sal (1 saniyəlik dizel startı)"
+            title="2-mərhələli dizel startı: 1) Şamlar 950°C → 2) Starter Bendix + Nazimçarx → Yanma"
           >
-            {telemetry.crankingActive
-              ? 'STARTER...'
+            {telemetry.ignitionState === 'glow_preheat'
+              ? '1. ŞAMLAR...'
+              : telemetry.crankingActive
+              ? '2. STARTER...'
               : telemetry.stalled
               ? 'YENİDƏN START'
               : telemetry.ignitionState === 'running'
               ? 'İŞLƏK ✓'
               : 'START (İşə Sal)'}
           </button>
+        </div>
+
+        {/* 1-Click Cold Start & Thermal Heatmap Action Row */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 5, marginBottom: 7 }}>
+          <button
+            className="btn-mini"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 5,
+              background: 'linear-gradient(135deg, rgba(14, 116, 144, 0.42), rgba(234, 88, 12, 0.38))',
+              borderColor: '#38bdf8',
+              color: '#f0f9ff',
+              fontWeight: 700,
+              padding: '6px 6px',
+            }}
+            onClick={() => triggerColdStartDemo()}
+            title="Mühərriki 20°C soyuq hala qaytarır, kameranı Starter + Nazimçarxa yönəldir, İstilik rənglərini açır və 0-dan işə salıb qızmanı göstərir"
+          >
+            <Snowflake size={12} />
+            <span>20°C Soyuq İşəsalma</span>
+          </button>
+          <button
+            className="btn-mini"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 4,
+              background: thermalViewMode ? 'rgba(234, 88, 12, 0.38)' : 'rgba(15, 23, 42, 0.7)',
+              borderColor: thermalViewMode ? '#fb923c' : 'rgba(148, 163, 184, 0.35)',
+              color: thermalViewMode ? '#ffedd5' : '#cbd5e1',
+              fontWeight: 700,
+              padding: '6px 6px',
+            }}
+            onClick={() => setThermalViewMode(!thermalViewMode)}
+            title="3D FLIR İstilik Rəngləri (T): 20°C Göy → 85°C Sarı → 250°C Narıncı → 500°C+ Qırmızı"
+          >
+            <Thermometer size={12} />
+            <span>İstilik Rəngi {thermalViewMode ? 'ON' : 'OFF'}</span>
+          </button>
+        </div>
+
+        {/* Live Step-by-Step Startup & Piston Drive Chain Explanation Box */}
+        <div
+          style={{
+            background:
+              telemetry.ignitionState === 'glow_preheat'
+                ? 'rgba(154, 52, 18, 0.45)'
+                : telemetry.crankingActive
+                ? 'rgba(133, 77, 14, 0.45)'
+                : 'rgba(15, 23, 42, 0.78)',
+            border: `1px solid ${
+              telemetry.ignitionState === 'glow_preheat'
+                ? '#fb923c'
+                : telemetry.crankingActive
+                ? '#facc15'
+                : 'rgba(56, 189, 248, 0.28)'
+            }`,
+            borderRadius: 6,
+            padding: '6px 8px',
+            marginBottom: 8,
+            fontSize: 10.5,
+            lineHeight: 1.38,
+            color: '#e2e8f0',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+            <span style={{ fontSize: 9.5, fontWeight: 800, color: '#7dd3fc', letterSpacing: 0.2 }}>
+              ⚙ PİSTONLARI NƏ FIRLADIB İŞƏ SALIR?
+            </span>
+            <button
+              onClick={() => requestCameraPreset('starter_startup')}
+              style={{
+                background: 'rgba(56, 189, 248, 0.16)',
+                border: '1px solid rgba(56, 189, 248, 0.4)',
+                color: '#bae6fd',
+                borderRadius: 4,
+                padding: '1px 5px',
+                fontSize: 9,
+                cursor: 'pointer',
+              }}
+              title="Kameranı Starter Bendix və Dişli Nazimçarxa yaxınlaşdır"
+            >
+              Starterə Bax
+            </button>
+          </div>
+          <div style={{ color: '#fef9c3', fontWeight: 600 }}>{telemetry.startupStageLabel}</div>
         </div>
 
         {/* Clear Stall Alert inside Left Panel */}
@@ -391,22 +494,80 @@ export const LeftPanel: React.FC = () => {
           </label>
         )}
 
-        {uiMode === 'advanced' && (
-          <label className="slider-row">
+        {/* Live 6-Zone Engine Warm-Up & Thermal Dashboard (Visible in BOTH Basic & Advanced modes!) */}
+        <div
+          style={{
+            background: 'rgba(15, 23, 42, 0.72)',
+            border: `1px solid ${thermalViewMode ? 'rgba(251, 146, 60, 0.55)' : 'rgba(45, 212, 191, 0.25)'}`,
+            borderRadius: 6,
+            padding: '6px 7px',
+            marginTop: 6,
+            marginBottom: 8,
+            fontSize: 10,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+            <span style={{ fontWeight: 800, color: '#5eead4', fontSize: 9.5 }}>
+              🌡 MÜHƏRRİKİN QIZMASI (20°C → 89°C)
+            </span>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer', fontSize: 9.5, color: '#cbd5e1' }}>
+              <input
+                type="checkbox"
+                checked={controls.autoWarmupEnabled}
+                onChange={(e) => setControl('autoWarmupEnabled', e.target.checked)}
+              />
+              <span>Avto-Qızma</span>
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, textAlign: 'center', marginBottom: 5 }}>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Coolant Temp</div>
+              <strong className="mono-val" style={{ color: telemetry.coolantTempC < 55 ? '#38bdf8' : telemetry.coolantTempC < 82 ? '#4ade80' : '#facc15' }}>
+                {telemetry.coolantTempC.toFixed(1)}°C
+              </strong>
+            </div>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Termostat (82°)</div>
+              <strong className="mono-val" style={{ color: telemetry.thermostatOpenPct > 3 ? '#fb923c' : '#7dd3fc' }}>
+                {telemetry.thermostatOpenPct > 3 ? `Açıq ${telemetry.thermostatOpenPct.toFixed(0)}%` : 'Bağlı'}
+              </strong>
+            </div>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Radiator</div>
+              <strong className="mono-val" style={{ color: telemetry.radiatorTempC < 45 ? '#38bdf8' : '#fde047' }}>
+                {telemetry.radiatorTempC.toFixed(1)}°C
+              </strong>
+            </div>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Karter Yağı</div>
+              <strong className="mono-val" style={{ color: '#fde047' }}>{telemetry.oilTempC.toFixed(0)}°C</strong>
+            </div>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Şam Ucu</div>
+              <strong className="mono-val" style={{ color: telemetry.glowPlugTipTempC > 200 ? '#fb923c' : '#94a3b8' }}>
+                {telemetry.glowPlugTipTempC.toFixed(0)}°C
+              </strong>
+            </div>
+            <div style={{ background: 'rgba(2, 6, 23, 0.55)', borderRadius: 4, padding: '3px 4px' }}>
+              <div style={{ color: '#94a3b8', fontSize: 8.8 }}>Egzoz B1S1</div>
+              <strong className="mono-val" style={{ color: '#f87171' }}>{telemetry.exhaustTempB1S1C.toFixed(0)}°C</strong>
+            </div>
+          </div>
+          <label className="slider-row" style={{ marginBottom: 0 }}>
             <div className="slider-label">
-              <span>Antifriz Temp (ECT)</span>
-              <span className="mono-val">{controls.engineTempC}°C</span>
+              <span>Başlanğıc / Əl ilə Coolant Temp</span>
+              <span className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</span>
             </div>
             <input
               type="range"
               min={15}
-              max={95}
+              max={98}
               step={1}
-              value={controls.engineTempC}
+              value={Math.round(telemetry.coolantTempC)}
               onChange={(e) => setControl('engineTempC', Number(e.target.value))}
             />
           </label>
-        )}
+        </div>
 
         <div className="toggle-grid">
           <button

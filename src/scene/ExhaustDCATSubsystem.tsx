@@ -337,12 +337,13 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             edgeColor="#ef4444"
             fillColor="#450a0a"
             fillOpacity={0.28}
+            tempC={telemetry.exhaustManifoldTempC}
             selected={selectedPartId === 'exhaust_manifold'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
         ))}
-        <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.toTurbineCurve} pipeRadius={0.16} style="flange" color="#f87171" clippingPlanes={clippingPlanes} endOnly />
       </PartGroup>
 
@@ -358,6 +359,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             edgeColor="#ef4444"
             fillColor="#7f1d1d"
             fillOpacity={0.26}
+            tempC={telemetry.exhaustManifoldTempC - 15}
             faultLevel={vntFault}
             verifiedHealthy={realCaseMode && vntFault === 0}
             selected={selectedPartId === 'vnt_turbo'}
@@ -370,7 +372,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           <WireMesh geometry={geos.vacDiaphragmDome} position={[0.32, 0.76, 0.14]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.vacLinkageRod} position={[0.32, 0.34, 0.14]} edgeColor="#e2e8f0" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
           <group ref={turbineWheelRef}>
-            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.48} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
           </group>
           <group ref={vntVanesRef}>
             {Array.from({ length: 8 }).map((_, idx) => {
@@ -393,6 +395,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           edgeColor={faults.egrPassageClogRatio > 0.35 ? '#ff2e4c' : '#a855f7'}
           fillColor="#3b0764"
           fillOpacity={0.3}
+          tempC={telemetry.coolantTempC + 28}
           faultLevel={faults.egrPassageClogRatio}
           selected={selectedPartId === 'egr_cooler'}
           xrayMode={xrayMode}
@@ -406,8 +409,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           fillOpacity={0.48}
           clippingPlanes={clippingPlanes}
         />
-        <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} tempC={telemetry.exhaustManifoldTempC * 0.85} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} tempC={telemetry.coolantTempC + 22} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.egrPipeCurve} pipeRadius={0.1} style="flange" color="#d8b4fe" clippingPlanes={clippingPlanes} />
       </PartGroup>
 
@@ -465,15 +468,16 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       {/* 6. TAPERED NSR+DPNR CATALYST CANISTER & FLEX PIPE */}
       <PartGroup partId="dpnr_catalyst" badgeOffset={[POS.dpnrCenter[0], POS.dpnrCenter[1] - 0.78, POS.dpnrCenter[2]]}>
-        <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} tempC={telemetry.exhaustTempB1S1C + 20} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.downpipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.flexBellows} position={[0.42, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.flexBellows} position={[0.42, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} tempC={telemetry.exhaustTempB1S1C} clippingPlanes={clippingPlanes} />
         <group position={POS.dpnrCenter}>
           <WireMesh
             geometry={geos.dpnrCan}
             edgeColor={b1s2HealthyRegen ? '#f59e0b' : faults.dpnrClogRatio > 0.5 ? '#ff2e4c' : '#f87171'}
             fillColor="#271212"
             fillOpacity={0.22}
+            tempC={(telemetry.exhaustTempB1S1C + telemetry.exhaustTempB1S2C) * 0.5}
             faultLevel={faults.dpnrClogRatio > 0.5 ? faults.dpnrClogRatio : 0}
             selected={selectedPartId === 'dpnr_catalyst'}
             xrayMode={xrayMode}
@@ -491,6 +495,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           edgeColor="#fb923c"
           fillColor="#431407"
           fillOpacity={0.26}
+          tempC={telemetry.exhaustTempB1S2C * 0.88}
           selected={selectedPartId === 'dpnr_catalyst'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
@@ -499,14 +504,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       {/* 7. COMPLETE UNDERBODY EXHAUST LINE: MID-PIPE -> RESONATOR -> OVER-AXLE -> REAR MUFFLER -> TAILPIPE! */}
       <PartGroup partId="exhaust_tailpipe" badgeOffset={[POS.rearMuffler[0], POS.rearMuffler[1] + 0.72, POS.rearMuffler[2]]}>
-        <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(24, telemetry.exhaustTempB1S2C * 0.72)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.midPipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} tempC={Math.max(23, telemetry.exhaustTempB1S2C * 0.56)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(22, telemetry.exhaustTempB1S2C * 0.45)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.overAxleCurve} pipeRadius={0.155} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} tempC={Math.max(22, telemetry.exhaustTempB1S2C * 0.35)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} tempC={Math.max(21, telemetry.exhaustTempB1S2C * 0.3)} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} tempC={Math.max(21, telemetry.exhaustTempB1S2C * 0.28)} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 8. EGT SENSORS B1S1 & B1S2 + WIDEBAND A/F LAMBDA PROBE */}

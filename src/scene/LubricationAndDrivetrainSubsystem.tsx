@@ -365,6 +365,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             edgeColor="#cbd5e1"
             fillColor="#64748b"
             fillOpacity={0.44}
+            tempC={telemetry.brakeRotorTempC}
             clippingPlanes={clippingPlanes}
           />
         </group>
@@ -383,6 +384,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             edgeColor="#eab308"
             fillColor="#422006"
             fillOpacity={0.2}
+            tempC={telemetry.oilTempC}
             selected={selectedPartId === 'lubrication_system'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
@@ -644,11 +646,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
           <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.5} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.5} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.46} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-
-          <group position={POS.starterMotor}>
-            <WireMesh geometry={geos.starterBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.starterSolenoid} position={[0.05, 0.24, 0.08]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
-          </group>
 
           <group position={POS.acCompressor}>
             <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.45} clippingPlanes={clippingPlanes} />

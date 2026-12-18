@@ -44,17 +44,18 @@ export const DEFAULT_FAULT_STATE: FaultState = {
  * 5..6 = Forward gears on Output Shaft #2 (Final 3.238)
  */
 export type GearSelection = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
-export type IgnitionState = 'off' | 'ig_on' | 'cranking' | 'running' | 'stalled';
+export type IgnitionState = 'off' | 'ig_on' | 'glow_preheat' | 'cranking' | 'running' | 'stalled';
 export type DrivePhysicsMode = 'realistic' | 'dyno_lock';
 
 export interface EngineControls {
   driveMode: DrivePhysicsMode;      // 'realistic' = real gas/clutch/gear/stall physics; 'dyno_lock' = Freeze Frame RPM lock
-  ignitionKey: 'off' | 'ig_on' | 'start'; // Key switch: OFF, IG-ON (KOEO), START (crank starter)
+  ignitionKey: 'off' | 'ig_on' | 'start'; // Key switch: OFF, IG-ON (KOEO), START (glow pre-heat -> crank starter)
+  autoWarmupEnabled: boolean;       // True = engine dynamically warms up from cold/current temp & cools when off
   targetRpm: number;                // Used ONLY in dyno_lock / Freeze Frame mode (0 or 750..4400 RPM)
   throttle: number;                 // 0..1 Gas pedal position (drives RPM, torque & load naturally in realistic mode!)
-  brakePedalPct: number;            // 0..1 Foot brake pedal (slows wheels & stalls engine if stopped in gear!)
-  roadGradePct: number;             // -8..+15 % road slope (uphill increases real engine load!)
-  engineTempC: number;              // 10..95 °C
+  brakePedalPct: number;            // 0..1 Foot brake pedal (slows wheels & heats brake rotors!)
+  roadGradePct: number;             // -8..+15 % road slope (uphill increases real engine load & heat!)
+  engineTempC: number;              // Manual / initial coolant temperature target (15..98 °C)
   coldStartMode: boolean;
   dpnrRegenActive: boolean;
   soxSulfurRegenActive: boolean;    // Techstream Active Test: DPNR Rejuvenate (S) 650-700°C BaSO4 recovery
@@ -71,11 +72,12 @@ export interface EngineControls {
 export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   driveMode: 'realistic',
   ignitionKey: 'ig_on',
+  autoWarmupEnabled: true,
   targetRpm: 800,
   throttle: 0.0,
   brakePedalPct: 0.0,
   roadGradePct: 0,
-  engineTempC: 88,
+  engineTempC: 24, // Starts cool (24°C) so you immediately see cold idle (1,000 RPM) warming up naturally to 88°C (800 RPM)!
   coldStartMode: false,
   dpnrRegenActive: false,
   soxSulfurRegenActive: false,
@@ -132,6 +134,19 @@ export interface TelemetryFrame {
   clutchSlipPct: number;            // Live LuK SAC clutch slip (0..100%)
   stallReason: string | null;       // Clear Azerbaijani stall / start warning message
   stallShudder: number;             // 0..1 physical 3D engine-mount shudder intensity
+  startupStageLabel: string;        // Step-by-step live Azerbaijani explanation of how the engine starts & runs
+  starterBendixEngagement: number;  // 0 (retracted) .. 1 (meshed into flywheel ring-gear teeth!)
+  starterCurrentA: number;          // ~185 A starter draw during cranking
+  // Multi-Zone Live Thermal Physics (°C) for 3D Thermal Heatmap Visualization
+  thermostatOpenPct: number;        // 0% (<81°C closed) .. 100% (>=89°C open to radiator)
+  radiatorTempC: number;            // Stays cool (~22-30°C) until 82°C thermostat opens!
+  oilTempC: number;                 // Sump & block oil temp (20..110°C)
+  cylinderWallTempC: number;        // Piston/liner thermal state (20..290°C; ~560°C air compression peak)
+  exhaustManifoldTempC: number;     // Exhaust manifold & VNT turbine scroll (20..680°C)
+  intakePreIcTempC: number;         // Hot boosted air out of VNT compressor before intercooler (20..145°C)
+  intakePostIcTempC: number;        // Cooled charge air after intercooler (20..44°C)
+  glowPlugTipTempC: number;         // Ceramic glow plug tip (20..960°C)
+  brakeRotorTempC: number;          // Disc brake rotor friction temperature (20..360°C)
   // Electrical & RLO Smart Charging (NCF288E p.1159/1173 & RM01N3E TI5/TIM_05)
   batteryVoltageV: number;
   rloTargetVoltageV: number;        // ECM RLO requested voltage (12.1..15.4 V)
