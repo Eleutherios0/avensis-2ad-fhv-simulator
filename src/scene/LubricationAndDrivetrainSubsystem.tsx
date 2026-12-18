@@ -23,7 +23,9 @@ import {
   createFlushTreadMarkerGeometry,
   createGearboxGeometry,
   createOilSumpGeometry,
+  createRibbedCvBootGeometry,
   createRoundedBoxGeometry,
+  createToothedGearGeometry,
 } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
@@ -54,13 +56,19 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
   const chargingFaultActive = telemetry.chargingFaultActive;
 
   const inputShaftRef = useRef<THREE.Group>(null);
+  const clutchPressurePlateRef = useRef<THREE.Group>(null);
+  const cscSlaveSlideRef = useRef<THREE.Group>(null);
+  const synchro1SlideRef = useRef<THREE.Group>(null);
+  const synchro2SlideRef = useRef<THREE.Group>(null);
   const outShaft1Ref = useRef<THREE.Group>(null);
   const outShaft2Ref = useRef<THREE.Group>(null);
   const diffRingRef = useRef<THREE.Group>(null);
   const leftAxleRef = useRef<THREE.Group>(null);
-  const rightAxleRef = useRef<THREE.Group>(null);
+  const rightInnerAxleRef = useRef<THREE.Group>(null);
+  const rightOuterAxleRef = useRef<THREE.Group>(null);
   const leftWheelSpinRef = useRef<THREE.Group>(null);
   const rightWheelSpinRef = useRef<THREE.Group>(null);
+  const acPulleyRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     // 1. Lubrication + Sump Oil Pump, Pickup Strainer & 4x Piston Oil Cooling Jets (ad_oil_jet.png)
@@ -79,43 +87,53 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       new THREE.Vector3(-0.55, 2.58, -1.92),
       new THREE.Vector3(POS.turboCenter[0], POS.turboCenter[1] + 0.36, POS.turboCenter[2]),
     ]);
-    const turboOilFeed = new THREE.TubeGeometry(turboOilFeedCurve, 28, 0.032, 6, false);
+    const turboOilFeed = new THREE.TubeGeometry(turboOilFeedCurve, 34, 0.032, 12, false);
 
     // 1B. Front-Passenger (-X) PAS Reservoir & Yellow Engine Oil Dipstick (routed cleanly OUTSIDE -X belt plane!)
-    const pasBottle = new THREE.CylinderGeometry(0.26, 0.25, 0.46, 14);
-    const pasCap = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12);
+    const pasBottle = new THREE.CylinderGeometry(0.26, 0.25, 0.46, 16);
+    const pasCap = new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14);
     const pasHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pasReservoir[0], POS.pasReservoir[1] - 0.22, POS.pasReservoir[2]),
       new THREE.Vector3(-2.82, 1.42, 1.35),
       new THREE.Vector3(-2.82, 0.68, -0.68),
       new THREE.Vector3(POS.pasPump[0] - 0.08, POS.pasPump[1] + 0.18, POS.pasPump[2]),
     ]);
-    const pasHose = new THREE.TubeGeometry(pasHoseCurve, 18, 0.038, 6, false);
+    const pasHose = new THREE.TubeGeometry(pasHoseCurve, 24, 0.038, 12, false);
 
     const dipstickCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.42, -0.55, 0.76),
       new THREE.Vector3(-1.62, 1.15, 1.12),
       new THREE.Vector3(POS.oilDipstickTop[0], POS.oilDipstickTop[1] - 0.12, POS.oilDipstickTop[2]),
     ]);
-    const dipstickTube = new THREE.TubeGeometry(dipstickCurve, 18, 0.028, 6, false);
+    const dipstickTube = new THREE.TubeGeometry(dipstickCurve, 22, 0.028, 12, false);
     const dipstickRing = new THREE.TorusGeometry(0.085, 0.024, 8, 16);
 
-    // 2. EA60 Semi-Transparent Gearbox + 24mm Right Drain & Front Fill Plugs
+    // 2. EA60 Semi-Transparent Gearbox + LuK 240mm Friction Clutch Disc + Toothed Gears + Synchronizer Sleeves + Differential!
     const gearboxShell = createGearboxGeometry();
-    const diffHousing = new THREE.CylinderGeometry(0.5, 0.5, 0.82, 16);
-    const shiftTower = new THREE.CylinderGeometry(0.14, 0.18, 0.38, 10);
+    const diffHousing = new THREE.CylinderGeometry(0.54, 0.54, 0.84, 18);
+    const shiftTower = new THREE.CylinderGeometry(0.14, 0.18, 0.38, 12);
     const hexPlug24mm = new THREE.CylinderGeometry(0.075, 0.075, 0.09, 6);
-    const sacClutchCover = new THREE.CylinderGeometry(0.84, 0.78, 0.16, 20);
-    const cscSlaveRing = new THREE.TorusGeometry(0.26, 0.065, 8, 16);
-    const shaftCore = new THREE.CylinderGeometry(0.065, 0.065, 1.38, 10);
-    const gearWheels = [0.16, 0.21, 0.26, 0.31, 0.28, 0.34].map(
-      (r) => new THREE.CylinderGeometry(r, r, 0.09, 14)
-    );
-    const diffRingGear = new THREE.TorusGeometry(0.38, 0.055, 8, 22);
-    const diffCarrier = new THREE.CylinderGeometry(0.24, 0.24, 0.48, 12);
+    const clutchFrictionDisc = new THREE.CylinderGeometry(0.74, 0.74, 0.055, 24);
+    const clutchDamperSpring = new THREE.CylinderGeometry(0.048, 0.048, 0.16, 8);
+    const sacClutchCover = new THREE.CylinderGeometry(0.84, 0.76, 0.14, 22);
+    const cscSlaveRing = new THREE.TorusGeometry(0.24, 0.06, 10, 18);
+    const shaftCore = new THREE.CylinderGeometry(0.065, 0.065, 1.48, 12);
+    const gearWheels = [
+      createToothedGearGeometry(0.16, 0.036, 14, 0.085, 0.065),
+      createToothedGearGeometry(0.21, 0.038, 18, 0.085, 0.065),
+      createToothedGearGeometry(0.26, 0.04, 22, 0.085, 0.065),
+      createToothedGearGeometry(0.31, 0.042, 26, 0.085, 0.065),
+      createToothedGearGeometry(0.28, 0.04, 24, 0.085, 0.065),
+      createToothedGearGeometry(0.34, 0.042, 28, 0.085, 0.065),
+    ];
+    const synchroSleeve = createToothedGearGeometry(0.135, 0.028, 16, 0.11, 0.065);
+    const finalPinionGear = createToothedGearGeometry(0.165, 0.038, 15, 0.12, 0.062);
+    const diffRingGear = createToothedGearGeometry(0.45, 0.048, 42, 0.13, 0.28);
+    const diffCarrier = new THREE.CylinderGeometry(0.27, 0.27, 0.52, 16);
+    const diffSpiderBevel = new THREE.ConeGeometry(0.115, 0.1, 12);
 
     // 2B. Group A: 4x Rubber-Hydraulic Engine/Gearbox Mounts & Twin Mechanical Shift Cables
-    const mountCylinder = new THREE.CylinderGeometry(0.24, 0.26, 0.32, 12);
+    const mountCylinder = new THREE.CylinderGeometry(0.24, 0.26, 0.32, 14);
     const shiftCable1 = new THREE.TubeGeometry(
       new THREE.CatmullRomCurve3([
         new THREE.Vector3(3.32, 0.92, 0.18),
@@ -123,9 +141,9 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         new THREE.Vector3(1.25, -0.35, -6.2),
         new THREE.Vector3(0.05, 0.25, -9.8),
       ]),
-      24,
+      28,
       0.032,
-      6,
+      12,
       false
     );
     const shiftCable2 = new THREE.TubeGeometry(
@@ -135,18 +153,21 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         new THREE.Vector3(1.12, -0.42, -6.2),
         new THREE.Vector3(-0.08, 0.25, -9.8),
       ]),
-      24,
+      28,
       0.032,
-      6,
+      12,
       false
     );
 
-    // 3. True 1:100mm Scale CV Driveshafts (Front Track 1,516 mm -> ±7.58) & Ghost Front Wheels (205/55 R16: R=3.16, W=2.05)
-    const leftLen = TRACK_HALF - 3.0; // 4.58
-    const rightLen = TRACK_HALF + 3.0; // 10.58
-    const leftShortShaft = new THREE.CylinderGeometry(0.1, 0.1, leftLen - 0.65, 10);
-    const rightLongShaft = new THREE.CylinderGeometry(0.1, 0.1, rightLen - 0.65, 10);
-    const cvBoot = new THREE.CylinderGeometry(0.24, 0.13, 0.42, 12);
+    // 3. True 1:100mm Scale 2-Piece Right Intermediate Shaft + Left CV Half-Shaft + 5-Ribbed Accordion CV Boots!
+    const leftLen = TRACK_HALF - 3.0; // 4.58 (X = 3.0 .. +7.58)
+    const rightInnerLen = 3.0 - 0.45; // 2.55 (Diff X=3.0 -> Engine-Block Carrier Bearing X=0.45)
+    const rightOuterLen = 0.45 + TRACK_HALF; // 8.03 (Carrier Bearing X=0.45 -> Right Hub X=-7.58)
+    const leftShortShaft = new THREE.CylinderGeometry(0.095, 0.095, leftLen - 0.55, 14);
+    const rightInnerShaft = new THREE.CylinderGeometry(0.105, 0.105, rightInnerLen - 0.2, 14);
+    const rightOuterShaft = new THREE.CylinderGeometry(0.095, 0.095, rightOuterLen - 0.55, 14);
+    const cvBoot = createRibbedCvBootGeometry(0.25, 0.11, 0.46, 4);
+    const cvTulipCup = new THREE.CylinderGeometry(0.22, 0.2, 0.26, 14);
     const carrierBearingBracket = createRoundedBoxGeometry(0.36, 0.44, 0.42, 0.07);
 
     const contouredTire = createContouredRadialTireGeometry(TIRE_RADIUS, RIM_RADIUS, TIRE_WIDTH);
@@ -169,7 +190,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       new THREE.Vector3(2.82, 3.42, -1.78),
       new THREE.Vector3(POS.brakeBooster[0], POS.brakeBooster[1] + 0.12, POS.brakeBooster[2] + 0.14),
     ]);
-    const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 14, 0.036, 6, false);
+    const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 22, 0.036, 12, false);
     const brakeBoosterDrum = new THREE.CylinderGeometry(0.58, 0.58, 0.3, 18);
     const brakeFluidReservoir = new THREE.BoxGeometry(0.3, 0.28, 0.42);
     const brakeFluidCap = new THREE.CylinderGeometry(0.095, 0.095, 0.06, 12);
@@ -198,18 +219,25 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       diffHousing,
       shiftTower,
       hexPlug24mm,
+      clutchFrictionDisc,
+      clutchDamperSpring,
       sacClutchCover,
       cscSlaveRing,
       shaftCore,
       gearWheels,
+      synchroSleeve,
+      finalPinionGear,
       diffRingGear,
       diffCarrier,
+      diffSpiderBevel,
       mountCylinder,
       shiftCable1,
       shiftCable2,
       leftShortShaft,
-      rightLongShaft,
+      rightInnerShaft,
+      rightOuterShaft,
       cvBoot,
+      cvTulipCup,
       carrierBearingBracket,
       contouredTire,
       treadMarker,
@@ -238,13 +266,35 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const { runtime } = liveSim;
     const state = useSimulatorStore.getState();
     const crankRad = (runtime.crankAngleDeg * Math.PI) / 180;
-    const clutchFactor = Math.max(0, 1 - (state.controls.clutchPedalPct ?? 0));
+    const clutchPedal = state.controls.clutchPedalPct ?? 0;
+    const clutchFactor = Math.max(0, 1 - clutchPedal);
     const inputAngle = crankRad * clutchFactor;
     const gear = state.controls.selectedGear ?? 0;
     const spec = EA60_GEARS[gear] ?? EA60_GEARS[0];
     const wheelAngle = runtime.wheelAngleRad;
 
+    if (acPulleyRef.current) acPulleyRef.current.rotation.x = crankRad * 1.72;
     if (inputShaftRef.current) inputShaftRef.current.rotation.x = inputAngle;
+    // Animate Clutch Disengagement: CSC pushes forward (-X) while Diaphragm Pressure Plate pulls back (+X) off the friction disc!
+    if (clutchPressurePlateRef.current) {
+      clutchPressurePlateRef.current.position.x = 0.17 + clutchPedal * 0.095;
+      clutchPressurePlateRef.current.rotation.x = crankRad;
+    }
+    if (cscSlaveSlideRef.current) {
+      cscSlaveSlideRef.current.position.x = 2.58 - clutchPedal * 0.085;
+    }
+
+    // Animate Synchronizer Shift Sleeves sliding along Shaft #1 (Gears 1-4) & Shaft #2 (Gears 5, 6, R)
+    if (synchro1SlideRef.current) {
+      const targetX1 =
+        gear === 1 ? -0.48 : gear === 2 ? -0.28 : gear === 3 ? -0.08 : gear === 4 ? 0.12 : -0.18;
+      synchro1SlideRef.current.position.x = THREE.MathUtils.lerp(synchro1SlideRef.current.position.x, targetX1, 0.25);
+    }
+    if (synchro2SlideRef.current) {
+      const targetX2 = gear === 5 ? 0.12 : gear === 6 ? 0.32 : gear === -1 ? 0.52 : 0.22;
+      synchro2SlideRef.current.position.x = THREE.MathUtils.lerp(synchro2SlideRef.current.position.x, targetX2, 0.25);
+    }
+
     if (outShaft1Ref.current) {
       const ratio1 = spec.shaft === 1 && spec.gearRatio !== 0 ? spec.gearRatio : 1.913;
       outShaft1Ref.current.rotation.x = -inputAngle / ratio1;
@@ -255,7 +305,8 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     }
     if (diffRingRef.current) diffRingRef.current.rotation.x = wheelAngle;
     if (leftAxleRef.current) leftAxleRef.current.rotation.x = wheelAngle;
-    if (rightAxleRef.current) rightAxleRef.current.rotation.x = wheelAngle;
+    if (rightInnerAxleRef.current) rightInnerAxleRef.current.rotation.x = wheelAngle;
+    if (rightOuterAxleRef.current) rightOuterAxleRef.current.rotation.x = wheelAngle;
     if (leftWheelSpinRef.current) leftWheelSpinRef.current.rotation.x = wheelAngle;
     if (rightWheelSpinRef.current) rightWheelSpinRef.current.rotation.x = wheelAngle;
   });
@@ -533,46 +584,92 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
               fillOpacity={0.85}
               clippingPlanes={clippingPlanes}
             />
-            <WireMesh
-              geometry={geos.sacClutchCover}
-              position={[0.14, 0, 0]}
-              rotation={[0, 0, Math.PI / 2]}
-              edgeColor="#fb923c"
-              fillColor="#431407"
-              fillOpacity={0.34}
-              clippingPlanes={clippingPlanes}
-            />
+            {/* Animated LuK SAC Diaphragm Pressure Plate (spins with Flywheel & physically pulls back +X when Clutch is pressed!) */}
+            <group ref={clutchPressurePlateRef} position={[0.17, 0, 0]}>
+              <WireMesh
+                geometry={geos.sacClutchCover}
+                rotation={[0, 0, Math.PI / 2]}
+                edgeColor="#fb923c"
+                fillColor="#431407"
+                fillOpacity={0.38}
+                clippingPlanes={clippingPlanes}
+              />
+            </group>
 
             <group ref={inputShaftRef} position={[0.98, 0, 0]}>
+              {/* Splined 240mm Friction Clutch Disc + 6 Torsional Damper Springs on Input Shaft Nose (X = -0.89 -> world X = 2.34, flush against Flywheel!) */}
+              <group position={[-0.89, 0, 0]}>
+                <WireMesh
+                  geometry={geos.clutchFrictionDisc}
+                  rotation={[0, 0, Math.PI / 2]}
+                  edgeColor="#facc15"
+                  fillColor="#78350f"
+                  fillOpacity={0.72}
+                  clippingPlanes={clippingPlanes}
+                />
+                {[0, 1, 2, 3, 4, 5].map((si) => {
+                  const a = (si / 6) * Math.PI * 2;
+                  return (
+                    <WireMesh
+                      key={si}
+                      geometry={geos.clutchDamperSpring}
+                      position={[0.02, Math.cos(a) * 0.36, Math.sin(a) * 0.36]}
+                      rotation={[a + Math.PI / 2, 0, 0]}
+                      edgeColor="#fde047"
+                      fillColor="#ea580c"
+                      fillOpacity={0.88}
+                      clippingPlanes={clippingPlanes}
+                    />
+                  );
+                })}
+              </group>
               <WireMesh geometry={geos.shaftCore} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0284c7" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
               {[-0.48, -0.28, -0.08, 0.12, 0.32, 0.5].map((gx, idx) => (
-                <WireMesh key={idx} geometry={geos.gearWheels[idx]} position={[gx, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillColor="#0369a1" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
+                <WireMesh key={idx} geometry={geos.gearWheels[idx]} position={[gx, 0, 0]} edgeColor="#7dd3fc" fillColor="#0369a1" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
               ))}
             </group>
 
             <group ref={outShaft1Ref} position={[0.98, -0.28, -0.26]}>
               <WireMesh geometry={geos.shaftCore} rotation={[0, 0, Math.PI / 2]} edgeColor={shaft1Active ? '#fde047' : '#64748b'} fillColor={shaft1Active ? '#ca8a04' : '#334155'} fillOpacity={shaft1Active ? 0.68 : 0.35} clippingPlanes={clippingPlanes} />
+              {/* Final-Drive Output Pinion #1 meshing directly into 42-Tooth Differential Ring Gear! */}
+              <WireMesh geometry={geos.finalPinionGear} position={[-0.23, 0, 0]} edgeColor="#22d3ee" fillColor="#0284c7" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+              {/* Sliding Synchronizer Shift Sleeve #1 */}
+              <group ref={synchro1SlideRef} position={[-0.18, 0, 0]}>
+                <WireMesh geometry={geos.synchroSleeve} edgeColor={shaft1Active ? '#4ade80' : '#94a3b8'} fillColor={shaft1Active ? '#15803d' : '#334155'} fillOpacity={0.86} clippingPlanes={clippingPlanes} />
+              </group>
               {[1, 2, 3, 4].map((gNum, idx) => {
                 const isEngaged = activeGear === gNum;
                 return (
-                  <WireMesh key={gNum} geometry={geos.gearWheels[5 - idx]} position={[-0.48 + idx * 0.2, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={isEngaged ? '#4ade80' : shaft1Active ? '#fbbf24' : '#64748b'} fillColor={isEngaged ? '#16a34a' : '#422006'} fillOpacity={isEngaged ? 0.8 : 0.38} clippingPlanes={clippingPlanes} />
+                  <WireMesh key={gNum} geometry={geos.gearWheels[5 - idx]} position={[-0.48 + idx * 0.2, 0, 0]} edgeColor={isEngaged ? '#4ade80' : shaft1Active ? '#fbbf24' : '#64748b'} fillColor={isEngaged ? '#16a34a' : '#422006'} fillOpacity={isEngaged ? 0.85 : 0.42} clippingPlanes={clippingPlanes} />
                 );
               })}
             </group>
 
             <group ref={outShaft2Ref} position={[0.98, 0.24, -0.32]}>
               <WireMesh geometry={geos.shaftCore} rotation={[0, 0, Math.PI / 2]} edgeColor={shaft2Active ? '#e879f9' : '#64748b'} fillColor={shaft2Active ? '#9333ea' : '#334155'} fillOpacity={shaft2Active ? 0.68 : 0.35} clippingPlanes={clippingPlanes} />
+              {/* Final-Drive Output Pinion #2 meshing directly into 42-Tooth Differential Ring Gear! */}
+              <WireMesh geometry={geos.finalPinionGear} position={[-0.23, 0, 0]} edgeColor="#22d3ee" fillColor="#0284c7" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+              {/* Sliding Synchronizer Shift Sleeve #2 */}
+              <group ref={synchro2SlideRef} position={[0.22, 0, 0]}>
+                <WireMesh geometry={geos.synchroSleeve} edgeColor={shaft2Active ? '#4ade80' : '#94a3b8'} fillColor={shaft2Active ? '#15803d' : '#334155'} fillOpacity={0.86} clippingPlanes={clippingPlanes} />
+              </group>
               {([5, 6, -1] as const).map((gNum, idx) => {
                 const isEngaged = activeGear === gNum;
                 return (
-                  <WireMesh key={gNum} geometry={geos.gearWheels[idx + 1]} position={[0.12 + idx * 0.2, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={isEngaged ? (gNum === -1 ? '#f87171' : '#4ade80') : shaft2Active ? '#c084fc' : '#64748b'} fillColor={isEngaged ? (gNum === -1 ? '#dc2626' : '#16a34a') : '#3b0764'} fillOpacity={isEngaged ? 0.8 : 0.38} clippingPlanes={clippingPlanes} />
+                  <WireMesh key={gNum} geometry={geos.gearWheels[idx + 1]} position={[0.12 + idx * 0.2, 0, 0]} edgeColor={isEngaged ? (gNum === -1 ? '#f87171' : '#4ade80') : shaft2Active ? '#c084fc' : '#64748b'} fillColor={isEngaged ? (gNum === -1 ? '#dc2626' : '#16a34a') : '#3b0764'} fillOpacity={isEngaged ? 0.85 : 0.42} clippingPlanes={clippingPlanes} />
                 );
               })}
             </group>
 
+            {/* 42-Tooth Helical Differential Ring Gear + Carrier + Internal Bevel Side & Spider Gears! */}
             <group ref={diffRingRef} position={[0.75, AXLE_Y, FRONT_AXLE_Z]}>
-              <WireMesh geometry={geos.diffRingGear} rotation={[0, Math.PI / 2, 0]} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.58} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.diffCarrier} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffRingGear} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffCarrier} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
+              {/* Left/Right Bevel Side Gears & Top/Bottom Spider Pinions inside Differential Cage */}
+              <WireMesh geometry={geos.diffSpiderBevel} position={[-0.14, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffSpiderBevel} position={[0.14, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffSpiderBevel} position={[0, 0.14, 0]} rotation={[Math.PI, 0, 0]} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffSpiderBevel} position={[0, -0.14, 0]} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
             </group>
           </group>
 
@@ -601,17 +698,18 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
               clippingPlanes={clippingPlanes}
             />
           ))}
-          {/* Concentric Hydraulic Clutch Slave Cylinder (CSC) inside EA60 bellhousing */}
-          <WireMesh
-            geometry={geos.cscSlaveRing}
-            position={[2.52, 0, 0]}
-            rotation={[0, Math.PI / 2, 0]}
-            edgeColor="#fb923c"
-            fillColor="#9a3412"
-            fillOpacity={0.72}
-            selected={selectedPartId === 'engine_mounts_shift_cables'}
-            clippingPlanes={clippingPlanes}
-          />
+          {/* Animated Concentric Hydraulic Clutch Slave Cylinder (CSC) pushing forward (-X) when Clutch is pressed! */}
+          <group ref={cscSlaveSlideRef} position={[2.58, 0, 0]}>
+            <WireMesh
+              geometry={geos.cscSlaveRing}
+              rotation={[0, Math.PI / 2, 0]}
+              edgeColor="#fb923c"
+              fillColor="#9a3412"
+              fillOpacity={0.76}
+              selected={selectedPartId === 'engine_mounts_shift_cables'}
+              clippingPlanes={clippingPlanes}
+            />
+          </group>
           <WireMesh geometry={geos.shiftCable1} edgeColor="#64748b" fillColor="#334155" fillOpacity={0.55} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.shiftCable2} edgeColor="#64748b" fillColor="#334155" fillOpacity={0.55} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
         </PartGroup>
@@ -620,19 +718,24 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       {/* 3. TRUE 1:100mm SCALE CV DRIVESHAFTS (1,516 mm TRACK) & GHOST FRONT WHEELS (205/55 R16) */}
       {showDrivetrain && showGhostWheels && (
         <PartGroup partId="front_wheels_axles" badgeOffset={[POS.leftFrontWheel[0], TIRE_RADIUS + 0.25, FRONT_AXLE_Z]}>
-          {/* Left (Driver +X) Short CV Half-Shaft: X = 3.0 .. +7.58 */}
+          {/* Left (Driver +X) Short CV Half-Shaft: Diff Tulip (X=3.0) -> Ribbed Boots -> Wheel Hub (X=+7.58) */}
           <group ref={leftAxleRef} position={[(3.0 + TRACK_HALF) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
-            <WireMesh geometry={geos.leftShortShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.58} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[-1.72, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[1.72, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.leftShortShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvTulipCup} position={[-2.05, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvBoot} position={[-1.72, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvBoot} position={[1.72, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
           </group>
 
-          {/* Right (Passenger -X) Long Intermediate Shaft + 64 N·m Block Support Bearing + CV Half-Shaft: X = 3.0 .. -7.58 */}
-          <WireMesh geometry={geos.carrierBearingBracket} position={[0.45, AXLE_Y, FRONT_AXLE_Z]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
-          <group ref={rightAxleRef} position={[(3.0 - TRACK_HALF) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
-            <WireMesh geometry={geos.rightLongShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.58} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[2.2, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[-4.65, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+          {/* Right (Passenger -X) 2-Piece Intermediate Shaft (Diff X=3.0 -> Block Carrier Bearing X=0.45) + Outer CV Half-Shaft (X=0.45 -> -7.58) */}
+          <WireMesh geometry={geos.carrierBearingBracket} position={[0.45, AXLE_Y, FRONT_AXLE_Z]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+          <group ref={rightInnerAxleRef} position={[(3.0 + 0.45) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
+            <WireMesh geometry={geos.rightInnerShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillColor="#1e3a8a" fillOpacity={0.66} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+          </group>
+          <group ref={rightOuterAxleRef} position={[(0.45 - TRACK_HALF) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
+            <WireMesh geometry={geos.rightOuterShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvTulipCup} position={[3.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvBoot} position={[3.45, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.cvBoot} position={[-3.45, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
           </group>
 
           {renderFrontGhostWheel('left', leftWheelSpinRef)}
@@ -640,16 +743,22 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         </PartGroup>
       )}
 
-      {/* 4. REAL SPLIT ELECTRONICS & AUXILIARIES */}
-      {showDrivetrain && uiMode === 'advanced' && (
-        <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.eduModule[0], POS.eduModule[1] + 0.65, POS.eduModule[2]]}>
-          <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.5} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.5} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.46} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+      {/* 4A. MECHANICAL AUXILIARIES: A/C COMPRESSOR (SPINNING PULLEY AT X=-2.60), CAM VACUUM PUMP & BRAKE BOOSTER (ALWAYS VISIBLE!) */}
+      {showDrivetrain && (
+        <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.72, POS.brakeBooster[2]]}>
+          {uiMode === 'advanced' && (
+            <>
+              <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.5} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.5} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.46} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+            </>
+          )}
 
           <group position={POS.acCompressor}>
             <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.acPulley} position={[-0.34, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+            <group ref={acPulleyRef} position={[-2.6 - POS.acCompressor[0], 0, 0]}>
+              <WireMesh geometry={geos.acPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+            </group>
           </group>
 
           <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.48} clippingPlanes={clippingPlanes} />

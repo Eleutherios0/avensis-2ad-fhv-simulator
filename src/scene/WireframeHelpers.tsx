@@ -85,7 +85,7 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   selected = false,
   xrayMode = false,
   clippingPlanes = [],
-  thresholdAngle = 28,
+  thresholdAngle,
   tempC,
 }) => {
   const { dimmed: isGhostDimmed, hovered: isPartHovered } = useContext(PartVisualContext);
@@ -93,9 +93,13 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   const lineMatRef = useRef<THREE.LineBasicMaterial>(null);
   const meshMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
+  // Automatically suppress ugly polygon facet cages on curved pipes & lathed surfaces (54° threshold)!
+  const resolvedThreshold =
+    thresholdAngle ?? (geometry.type === 'TubeGeometry' || geometry.type === 'LatheGeometry' ? 54 : 28);
+
   const edgesGeo = useMemo(
-    () => new THREE.EdgesGeometry(geometry, thresholdAngle),
-    [geometry, thresholdAngle]
+    () => new THREE.EdgesGeometry(geometry, resolvedThreshold),
+    [geometry, resolvedThreshold]
   );
 
   const baseEdgeColor = useMemo(() => new THREE.Color(edgeColor), [edgeColor]);

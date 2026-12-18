@@ -14,7 +14,6 @@ interface FuelSubsystemProps {
 
 export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) => {
   const visible = useSimulatorStore((s) => s.visibleSubsystems.fuel);
-  const uiMode = useSimulatorStore((s) => s.uiMode);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
@@ -35,7 +34,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(6.85, 2.35, -25.95),
       new THREE.Vector3(7.95, 4.18, -26.25),
     ]);
-    const fillerNeck = new THREE.TubeGeometry(fillerNeckCurve, 20, 0.085, 8, false);
+    const fillerNeck = new THREE.TubeGeometry(fillerNeckCurve, 26, 0.085, 16, false);
 
     const underbodySupplyCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.fuelTank[0] + 0.45, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.75),
@@ -44,7 +43,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(2.55, 1.25, -2.25),
       new THREE.Vector3(POS.fuelFilter[0] + 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] - 0.08),
     ]);
-    const underbodySupply = new THREE.TubeGeometry(underbodySupplyCurve, 36, 0.04, 6, false);
+    const underbodySupply = new THREE.TubeGeometry(underbodySupplyCurve, 44, 0.04, 14, false);
 
     const underbodyReturnCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.fuelFilter[0] - 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] - 0.08),
@@ -53,7 +52,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(2.05, -0.92, -16.5),
       new THREE.Vector3(POS.fuelTank[0] + 0.22, POS.fuelTank[1] + 0.45, POS.fuelTank[2] + 0.75),
     ]);
-    const underbodyReturn = new THREE.TubeGeometry(underbodyReturnCurve, 34, 0.032, 6, false);
+    const underbodyReturn = new THREE.TubeGeometry(underbodyReturnCurve, 42, 0.032, 14, false);
 
     // 1. Driver-Rear (+X, -Z) Cylindrical Fuel Filter + Hand Primer Cap ("лягушка") + 4 Top Hose Barbs + Bottom Water Sedimenter Plug
     const filterCan = new THREE.CylinderGeometry(0.22, 0.2, 0.62, 14);
@@ -68,12 +67,12 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(2.74, 2.98, -0.58),
       new THREE.Vector3(POS.hpPumpScv[0] + 0.22, POS.hpPumpScv[1] + 0.06, POS.hpPumpScv[2] - 0.14),
     ]);
-    const lpLine = new THREE.TubeGeometry(lpLineCurve, 20, 0.042, 6, false);
+    const lpLine = new THREE.TubeGeometry(lpLineCurve, 28, 0.042, 14, false);
 
     // 2. Denso HP3 Radial-Piston Supply Pump (driven off +X Cyl #4 end of Intake Camshaft!) + Silver SCV Solenoid
-    const pumpBody = new THREE.CylinderGeometry(0.27, 0.29, 0.5, 14);
-    const pumpHead = new THREE.CylinderGeometry(0.15, 0.17, 0.26, 12);
-    const scvSolenoid = new THREE.CylinderGeometry(0.105, 0.105, 0.36, 12);
+    const pumpBody = new THREE.CylinderGeometry(0.27, 0.29, 0.5, 18);
+    const pumpHead = new THREE.CylinderGeometry(0.15, 0.17, 0.26, 14);
+    const scvSolenoid = new THREE.CylinderGeometry(0.105, 0.105, 0.36, 14);
 
     // Short realistic HP3 -> +X end of Common Rail high-pressure steel pipe
     const hpFeedCurve = new THREE.CatmullRomCurve3([
@@ -81,7 +80,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(1.88, 3.68, 0.72),
       new THREE.Vector3(1.62, RAIL_Y, RAIL_Z),
     ]);
-    const hpFeedPipe = new THREE.TubeGeometry(hpFeedCurve, 18, 0.046, 6, false);
+    const hpFeedPipe = new THREE.TubeGeometry(hpFeedCurve, 24, 0.046, 14, false);
 
     // Short <=1.0 MPa feed pipe from +X HP3 cleanly OUTSIDE +X head wall -> #4-port 5th Exhaust Injector (ZERO head clipping!)
     const fifthFeedCurve = new THREE.CatmullRomCurve3([
@@ -89,11 +88,11 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(2.38, 2.92, -0.78),
       new THREE.Vector3(POS.fifthInjector[0], POS.fifthInjector[1] + 0.28, POS.fifthInjector[2]),
     ]);
-    const fifthFeedPipe = new THREE.TubeGeometry(fifthFeedCurve, 20, 0.028, 6, false);
+    const fifthFeedPipe = new THREE.TubeGeometry(fifthFeedCurve, 26, 0.028, 12, false);
 
     // 3. Forged Common Rail + FRP Sensor + Electronic Pressure Discharge Valve
-    const railTube = new THREE.CylinderGeometry(0.095, 0.095, 3.45, 12);
-    const frpSensor = new THREE.CylinderGeometry(0.08, 0.08, 0.28, 10);
+    const railTube = new THREE.CylinderGeometry(0.095, 0.095, 3.45, 18);
+    const frpSensor = new THREE.CylinderGeometry(0.08, 0.08, 0.28, 12);
 
     const hpPipes = CYLINDER_X.map((cx) => {
       const curve = new THREE.CatmullRomCurve3([
@@ -101,7 +100,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
         new THREE.Vector3(cx, RAIL_Y + 0.28, 0.45),
         new THREE.Vector3(cx, 3.92, 0.0),
       ]);
-      return new THREE.TubeGeometry(curve, 14, 0.032, 6, false);
+      return new THREE.TubeGeometry(curve, 20, 0.032, 12, false);
     });
 
     // 4. 4x Denso G2P Piezo Injectors + 3.0mm Copper Sealing Washers + Return Leak-Off Rail ("Обратка" to Fuel Filter)
@@ -119,7 +118,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       new THREE.Vector3(2.08, 3.82, -0.78),
       new THREE.Vector3(POS.fuelFilter[0] - 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
     ]);
-    const returnRailPipe = new THREE.TubeGeometry(returnRailCurve, 28, 0.024, 6, false);
+    const returnRailPipe = new THREE.TubeGeometry(returnRailCurve, 34, 0.024, 12, false);
 
     return {
       fuelTank,
@@ -202,31 +201,29 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
 
   return (
     <group>
-      {/* 0. REAR 60L SADDLE DIESEL FUEL TANK & UNDERBODY LINES (ADVANCED MODE) */}
-      {uiMode === 'advanced' && (
-        <PartGroup partId="fuel_tank_lines" badgeOffset={[POS.fuelTank[0], POS.fuelTank[1] + 0.8, POS.fuelTank[2]]}>
-          <WireMesh
-            geometry={geos.fuelTank}
-            position={POS.fuelTank}
-            edgeColor="#22c55e"
-            fillColor="#052e16"
-            fillOpacity={0.22}
-            selected={selectedPartId === 'fuel_tank_lines'}
-            xrayMode={xrayMode}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh
-            geometry={geos.tankPickupRing}
-            position={[POS.fuelTank[0], POS.fuelTank[1] + 0.45, POS.fuelTank[2]]}
-            edgeColor="#86efac"
-            fillOpacity={0.4}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh geometry={geos.fillerNeck} edgeColor="#4ade80" fillOpacity={0.24} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.underbodySupply} edgeColor="#22c55e" fillOpacity={0.3} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.underbodyReturn} edgeColor="#15803d" fillOpacity={0.25} clippingPlanes={clippingPlanes} />
-        </PartGroup>
-      )}
+      {/* 0. REAR 60L SADDLE DIESEL FUEL TANK & UNDERBODY SUPPLY/RETURN LINES (ALWAYS VISIBLE!) */}
+      <PartGroup partId="fuel_tank_lines" badgeOffset={[POS.fuelTank[0], POS.fuelTank[1] + 0.8, POS.fuelTank[2]]}>
+        <WireMesh
+          geometry={geos.fuelTank}
+          position={POS.fuelTank}
+          edgeColor="#22c55e"
+          fillColor="#052e16"
+          fillOpacity={0.22}
+          selected={selectedPartId === 'fuel_tank_lines'}
+          xrayMode={xrayMode}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh
+          geometry={geos.tankPickupRing}
+          position={[POS.fuelTank[0], POS.fuelTank[1] + 0.45, POS.fuelTank[2]]}
+          edgeColor="#86efac"
+          fillOpacity={0.4}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh geometry={geos.fillerNeck} edgeColor="#4ade80" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.underbodySupply} edgeColor="#22c55e" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.underbodyReturn} edgeColor="#15803d" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
+      </PartGroup>
 
       {/* 1. DRIVER-REAR (+X, -Z) FUEL FILTER, 4 HOSE BARBS, HAND PRIMER & BOTTOM WATER SEDIMENTER SENSOR */}
       <PartGroup partId="fuel_filter" badgeOffset={[POS.fuelFilter[0], POS.fuelFilter[1] + 0.62, POS.fuelFilter[2]]}>

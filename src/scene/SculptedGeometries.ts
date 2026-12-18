@@ -678,3 +678,117 @@ export function createToothedGearGeometry(
   geo.computeVertexNormals();
   return geo;
 }
+
+/**
+ * 5-Ribbed Accordion Rubber CV Joint Boot (axis along Y, drop-in replacement for plain CylinderGeometry cone):
+ * Used on inner Tripod & outer Birfield CV joints of the Avensis T25 driveshafts.
+ */
+export function createRibbedCvBootGeometry(
+  bigRadius: number = 0.25,
+  smallRadius: number = 0.115,
+  length: number = 0.44,
+  ribs: number = 4
+): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [];
+  const halfL = length * 0.5;
+  pts.push(new THREE.Vector2(smallRadius, -halfL));
+  pts.push(new THREE.Vector2(smallRadius * 1.04, -halfL + 0.05));
+
+  const span = length - 0.12;
+  for (let i = 0; i < ribs; i++) {
+    const t0 = i / ribs;
+    const tPeak = (i + 0.5) / ribs;
+    const t1 = (i + 1) / ribs;
+    const rBase0 = smallRadius + (bigRadius - smallRadius) * t0;
+    const rPeak = smallRadius + (bigRadius - smallRadius) * tPeak + 0.036;
+    const rBase1 = smallRadius + (bigRadius - smallRadius) * t1 * 0.92;
+    pts.push(new THREE.Vector2(rBase0, -halfL + 0.06 + span * t0));
+    pts.push(new THREE.Vector2(rPeak, -halfL + 0.06 + span * tPeak));
+    pts.push(new THREE.Vector2(rBase1, -halfL + 0.06 + span * t1));
+  }
+
+  pts.push(new THREE.Vector2(bigRadius, halfL - 0.04));
+  pts.push(new THREE.Vector2(bigRadius, halfL));
+  const geo = new THREE.LatheGeometry(pts, 24);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Taut Multi-Ribbed Flat 6PK Serpentine Belt Ribbon (extruded along X axis at xCenter):
+ * Wraps cleanly around the outer tangent perimeter of all accessory pulleys (Crank, Alternator, Tensioner, Water Pump, PAS, A/C).
+ */
+export function createFlatSerpentineBeltGeometry(
+  loopPointsYZ: Array<[number, number]>,
+  xCenter: number = -2.36,
+  beltWidthX: number = 0.115,
+  beltThickness: number = 0.032
+): THREE.BufferGeometry {
+  const pts3 = loopPointsYZ.map(([y, z]) => new THREE.Vector3(0, y, z));
+  const curve = new THREE.CatmullRomCurve3(pts3, true, 'centripetal', 0.18);
+  const samples = 110;
+  const outerShape = new THREE.Shape();
+  const innerPath = new THREE.Path();
+
+  const sampled = curve.getSpacedPoints(samples);
+  for (let i = 0; i < samples; i++) {
+    const prev = sampled[(i - 1 + samples) % samples];
+    const curr = sampled[i];
+    const next = sampled[(i + 1) % samples];
+    const tanY = next.y - prev.y;
+    const tanZ = next.z - prev.z;
+    const len = Math.hypot(tanY, tanZ) || 1;
+    // Outward normal in Z-Y plane
+    const ny = -tanZ / len;
+    const nz = tanY / len;
+
+    const oz = curr.z + nz * (beltThickness * 0.5);
+    const oy = curr.y + ny * (beltThickness * 0.5);
+    const iz = curr.z - nz * (beltThickness * 0.5);
+    const iy = curr.y - ny * (beltThickness * 0.5);
+
+    if (i === 0) {
+      outerShape.moveTo(oz, oy);
+      innerPath.moveTo(iz, iy);
+    } else {
+      outerShape.lineTo(oz, oy);
+      innerPath.lineTo(iz, iy);
+    }
+  }
+  outerShape.closePath();
+  innerPath.closePath();
+  outerShape.holes.push(innerPath);
+
+  const geo = new THREE.ExtrudeGeometry(outerShape, {
+    depth: beltWidthX,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  geo.translate(0, 0, -beltWidthX * 0.5);
+  geo.rotateY(Math.PI / 2);
+  geo.translate(xCenter, 0, 0);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sleek Aerodynamic Teardrop Flow Streak oriented along +Z (nose at +Z, tapered wake tail at -Z):
+ * Replaces cartoon SphereGeometry bubbles with laminar fluid/gas flow streaks locked to pipe tangents!
+ */
+export function createAerodynamicStreakGeometry(): THREE.BufferGeometry {
+  // LatheGeometry revolves around Y; we profile from tail (Y = -2.1) to rounded nose (Y = +1.3), then rotateX(+PI/2) -> +Z!
+  const pts = [
+    new THREE.Vector2(0.0, -2.2),
+    new THREE.Vector2(0.16, -1.45),
+    new THREE.Vector2(0.32, -0.65),
+    new THREE.Vector2(0.46, 0.15),
+    new THREE.Vector2(0.52, 0.65),
+    new THREE.Vector2(0.44, 0.98),
+    new THREE.Vector2(0.24, 1.2),
+    new THREE.Vector2(0.0, 1.28),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 12);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}

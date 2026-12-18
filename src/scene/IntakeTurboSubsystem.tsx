@@ -36,10 +36,10 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(POS.intakeSnorkel[0], POS.intakeSnorkel[1] - 0.04, POS.intakeSnorkel[2] - 0.35),
       new THREE.Vector3(POS.airbox[0] + 0.12, POS.airbox[1] + 0.06, POS.airbox[2] + 0.48),
     ]);
-    const snorkelTube = new THREE.TubeGeometry(snorkelCurve, 18, 0.14, 8, false);
+    const snorkelTube = new THREE.TubeGeometry(snorkelCurve, 26, 0.14, 18, false);
     const airbox = createAirboxGeometry();
     const filterElement = new THREE.BoxGeometry(0.76, 0.16, 0.72);
-    const mafBody = new THREE.CylinderGeometry(0.21, 0.21, 0.46, 14);
+    const mafBody = new THREE.CylinderGeometry(0.21, 0.21, 0.46, 18);
     const mafConnector = new THREE.BoxGeometry(0.18, 0.22, 0.18);
 
     // Short Airbox outlet neck into MAF sensor (+X side)
@@ -47,7 +47,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(POS.airbox[0] - 0.36, POS.airbox[1] + 0.1, POS.airbox[2] - 0.35),
       new THREE.Vector3(POS.mafSensor[0], POS.mafSensor[1], POS.mafSensor[2]),
     ]);
-    const airboxToMafPipe = new THREE.TubeGeometry(airboxToMafCurve, 10, 0.16, 10, false);
+    const airboxToMafPipe = new THREE.TubeGeometry(airboxToMafCurve, 16, 0.16, 18, false);
 
     // 2. Corrugated Airbox-to-Turbo Duct (D0I-a1nDVKE) + Soft Rubber Sleeve Seal + PCV Crankcase Breather Hose (vwCZ5cuhlKo)
     const preTurboCurve = new THREE.CatmullRomCurve3([
@@ -56,7 +56,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(1.68, 2.54, -1.56),
       new THREE.Vector3(POS.turboCenter[0] + 0.56, POS.turboCenter[1] + 0.06, POS.turboCenter[2]),
     ]);
-    const preTurboPipe = new THREE.TubeGeometry(preTurboCurve, 28, 0.155, 10, false);
+    const preTurboPipe = new THREE.TubeGeometry(preTurboCurve, 36, 0.155, 18, false);
     const corrugationRing = new THREE.TorusGeometry(0.17, 0.024, 6, 16);
     const corrugationFrames = [0.18, 0.3, 0.42, 0.54, 0.66, 0.78].map((u) => {
       const pt = preTurboCurve.getPointAt(u);
@@ -71,7 +71,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(2.04, 3.16, -0.74),
       new THREE.Vector3(2.14, 2.74, -0.94),
     ]);
-    const pcvBreatherHose = new THREE.TubeGeometry(pcvCurve, 14, 0.052, 8, false);
+    const pcvBreatherHose = new THREE.TubeGeometry(pcvCurve, 20, 0.052, 14, false);
     const hoseClamp = new THREE.TorusGeometry(0.062, 0.014, 6, 12);
 
     // 3. Sculpted snail-shell VNT Compressor housing (+X side of turbo facing airbox!) & impeller
@@ -86,12 +86,12 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(1.62, -0.62, 2.55),
       new THREE.Vector3(POS.intercooler[0] + 1.38, POS.intercooler[1], POS.intercooler[2]),
     ]);
-    const hotChargePipe = new THREE.TubeGeometry(hotChargeCurve, 34, 0.135, 10, false);
+    const hotChargePipe = new THREE.TubeGeometry(hotChargeCurve, 48, 0.135, 18, false);
 
     // Finned Front-Mount Intercooler with tapered cast end tanks
     const icCore = createRoundedBoxGeometry(2.6, 0.62, 0.26, 0.055);
     const icFinBar = new THREE.BoxGeometry(2.56, 0.028, 0.27);
-    const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 14);
+    const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 18);
 
     // 5. Cold charge pipe: Intercooler (-X passenger end-tank) -> Up front-left (-X) -> Diesel Throttle -> Intake Manifold (-X inlet!)
     const coldChargeCurve = new THREE.CatmullRomCurve3([
@@ -101,16 +101,16 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1], POS.dieselThrottle[2]),
       new THREE.Vector3(-1.38, POS.intakeManifold[1], POS.intakeManifold[2] + 0.16),
     ]);
-    const coldChargePipe = new THREE.TubeGeometry(coldChargeCurve, 32, 0.135, 10, false);
+    const coldChargePipe = new THREE.TubeGeometry(coldChargeCurve, 44, 0.135, 18, false);
 
     // Diesel Throttle Shutter housing + actuator motor + TWO electrical plugs (side + hidden bottom P0488 plug!)
-    const throttleHousing = new THREE.CylinderGeometry(0.24, 0.24, 0.44, 14);
-    const throttleActuator = new THREE.CylinderGeometry(0.14, 0.14, 0.3, 12);
+    const throttleHousing = new THREE.CylinderGeometry(0.24, 0.24, 0.44, 18);
+    const throttleActuator = new THREE.CylinderGeometry(0.14, 0.14, 0.3, 14);
     const throttlePlug = new THREE.BoxGeometry(0.13, 0.11, 0.16);
-    const butterflyPlate = new THREE.CylinderGeometry(0.2, 0.2, 0.035, 14);
+    const butterflyPlate = new THREE.CylinderGeometry(0.2, 0.2, 0.035, 16);
 
     // 6. Sculpted Tubular Intake Plenum + 4 curved intake runners + carbon soot crust
-    const plenum = new THREE.CylinderGeometry(0.25, 0.21, 3.55, 14);
+    const plenum = new THREE.CylinderGeometry(0.25, 0.21, 3.55, 18);
     const runnerCurves = CYLINDER_X.map(
       (cx) =>
         new THREE.CatmullRomCurve3([
@@ -119,7 +119,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           new THREE.Vector3(cx, POS.intakeManifold[1] - 0.05, 0.62),
         ])
     );
-    const runners = runnerCurves.map((c) => new THREE.TubeGeometry(c, 10, 0.135, 8, false));
+    const runners = runnerCurves.map((c) => new THREE.TubeGeometry(c, 16, 0.135, 16, false));
     const sootCrust = new THREE.CylinderGeometry(0.115, 0.115, 0.62, 8);
 
     return {
@@ -230,7 +230,6 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           selected={selectedPartId === 'pcv_turbo_duct'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
-          thresholdAngle={28}
         />
         {geos.corrugationFrames.map((f, idx) => (
           <WireMesh
@@ -304,14 +303,14 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
         showBadgeWhenRealCase
         overrideFaultActive={faults.boostLeakRatio > 0.25}
       >
-        <WireMesh geometry={geos.hotChargePipe} edgeColor="#f97316" fillColor="#7c2d12" fillOpacity={0.18} tempC={preIcTempC} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
+        <WireMesh geometry={geos.hotChargePipe} edgeColor="#f97316" fillColor="#7c2d12" fillOpacity={0.2} tempC={preIcTempC} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.icCore} position={POS.intercooler} edgeColor="#fb923c" fillColor="#431407" fillOpacity={0.2} tempC={(preIcTempC + postIcTempC) * 0.5} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         {[-0.2, -0.06, 0.08, 0.22].map((dy) => (
           <WireMesh key={dy} geometry={geos.icFinBar} position={[POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]]} edgeColor="#fdba74" fillOpacity={0.16} tempC={(preIcTempC + postIcTempC) * 0.5} clippingPlanes={clippingPlanes} />
         ))}
         <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} tempC={postIcTempC} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.16} tempC={postIcTempC} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} thresholdAngle={28} />
+        <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.18} tempC={postIcTempC} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.hotChargeCurve} pipeRadius={0.135} style="clamp" color="#f97316" clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.coldChargeCurve} pipeRadius={0.135} style="clamp" color="#38bdf8" clippingPlanes={clippingPlanes} />
         {!activeMicroCutaway && faults.boostLeakRatio > 0.25 && (

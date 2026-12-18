@@ -28,6 +28,7 @@ import {
   createCrankCounterweightGeometry,
   createCylinderHeadGeometry,
   createDieselPistonGeometry,
+  createFlatSerpentineBeltGeometry,
   createForgedConnectingRodGeometry,
   createRoundedBoxGeometry,
   createSculptedBlockGeometry,
@@ -62,6 +63,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
   const intakeCamRef = useRef<THREE.Group>(null);
   const exhaustCamRef = useRef<THREE.Group>(null);
   const altPulleyRef = useRef<THREE.Group>(null);
+  const tensionerPulleyRef = useRef<THREE.Group>(null);
+  const pasPulleyRef = useRef<THREE.Group>(null);
 
   const pistonRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const rodRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
@@ -84,7 +87,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const crankMain = new THREE.CylinderGeometry(0.16, 0.16, 4.3, 14);
     const crankThrow = new THREE.CylinderGeometry(0.125, 0.125, 0.36, 12);
     const crankWeb = createCrankCounterweightGeometry(0.1);
-    const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.16, 18);
+    const crankNoseStub = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 14);
+    const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.15, 24);
     const balShaft = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10);
     // 48-Tooth LuK Dual-Mass Flywheel Ring Gear (R=0.96) + Inner Hub Disc!
     const flywheel = createToothedGearGeometry(0.96, 0.068, 48, 0.15, 0.72);
@@ -101,9 +105,9 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         new THREE.Vector3(3.15, 1.45, 2.05),
         new THREE.Vector3(POS.starterMotor[0] + 0.05, POS.starterMotor[1] + 0.26, POS.starterMotor[2] + 0.08),
       ]),
-      20,
+      24,
       0.036,
-      8,
+      14,
       false
     );
     const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 12);
@@ -175,22 +179,28 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     const battPost = new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10);
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
 
-    // Complete Serpentine Belt Loop: Crank -> Alternator -> Tensioner -> Water Pump -> PAS Pump -> A/C Compressor!
-    const beltCurve = new THREE.CatmullRomCurve3(
+    // True Flat 6PK Multi-Ribbed Serpentine Belt Ribbon aligned at exact X = -2.60 pulley plane:
+    // Wraps outer perimeters of Crank (0,0,R=0.38) -> A/C (-0.45,1.42,R=0.22) -> Alt (1.25,1.48,R=0.20)
+    // -> Tensioner (0.96,0.98,R=0.18) -> Water Pump (0.35,0.72,R=0.21) -> PAS Pump (0.52,-0.78,R=0.26)!
+    const driveBelt = createFlatSerpentineBeltGeometry(
       [
-        new THREE.Vector3(-2.36, 0.26, 0.0),
-        new THREE.Vector3(-2.36, POS.alternator[1] + 0.2, POS.alternator[2]),
-        new THREE.Vector3(-2.36, POS.beltTensioner[1], POS.beltTensioner[2]),
-        new THREE.Vector3(-2.36, POS.waterPump[1] + 0.18, POS.waterPump[2]),
-        new THREE.Vector3(-2.36, POS.pasPump[1] + 0.22, POS.pasPump[2]),
-        new THREE.Vector3(-2.36, POS.pasPump[1] - 0.22, POS.pasPump[2]),
-        new THREE.Vector3(-2.36, -0.26, 0.0),
-        new THREE.Vector3(-2.36, POS.acCompressor[1] - 0.18, POS.acCompressor[2]),
-        new THREE.Vector3(-2.36, POS.acCompressor[1] + 0.18, POS.acCompressor[2]),
+        [-0.37, 0.12],
+        [-0.67, 1.42],
+        [-0.45, 1.64],
+        [1.25, 1.68],
+        [1.45, 1.46],
+        [0.82, 1.06],
+        [0.78, 0.94],
+        [0.56, 0.72],
+        [0.78, -0.78],
+        [0.52, -1.04],
+        [0.26, -0.78],
+        [-0.28, -0.26],
       ],
-      true
+      -2.6,
+      0.125,
+      0.034
     );
-    const driveBelt = new THREE.TubeGeometry(beltCurve, 44, 0.032, 6, true);
 
     return {
       blockOuter,
@@ -204,6 +214,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
       crankMain,
       crankThrow,
       crankWeb,
+      crankNoseStub,
       crankPulley,
       balShaft,
       flywheel,
@@ -283,6 +294,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
     if (intakeCamRef.current) intakeCamRef.current.rotation.x = kin.camAngleRad;
     if (exhaustCamRef.current) exhaustCamRef.current.rotation.x = kin.camAngleRad;
     if (altPulleyRef.current) altPulleyRef.current.rotation.x = kin.crankAngleRad * 2.1;
+    if (tensionerPulleyRef.current) tensionerPulleyRef.current.rotation.x = -kin.crankAngleRad * 2.1;
+    if (pasPulleyRef.current) pasPulleyRef.current.rotation.x = kin.crankAngleRad * 1.46;
 
     kin.cylinders.forEach((c, idx) => {
       const yScene = c.pistonY * SCALE_M_TO_SCENE;
@@ -469,12 +482,22 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             );
           })}
           <WireMesh
+            geometry={geos.crankNoseStub}
+            position={[-2.35, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#94a3b8"
+            fillColor="#334155"
+            fillOpacity={0.55}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
             geometry={geos.crankPulley}
-            position={[-2.22, 0, 0]}
+            position={[-2.6, 0, 0]}
             rotation={[0, 0, Math.PI / 2]}
             edgeColor="#38bdf8"
             fillColor="#1e293b"
-            fillOpacity={0.36}
+            fillOpacity={0.52}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
@@ -915,15 +938,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 5B. GROUP A: 22mm AUTO BELT TENSIONER, IDLER PULLEY & BELT-DRIVEN HYDRAULIC PAS PUMP (-X) */}
+      {/* 5B. GROUP A: 22mm AUTO BELT TENSIONER, IDLER PULLEY & BELT-DRIVEN HYDRAULIC PAS PUMP (-X, PULLEYS ALIGNED AT X=-2.60) */}
       <PartGroup partId="belt_tensioner_pas_pump" badgeOffset={[POS.pasPump[0] - 0.3, POS.pasPump[1] + 0.55, POS.pasPump[2]]}>
         <group position={POS.beltTensioner}>
           <WireMesh geometry={geos.tensionerBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} selected={selectedPartId === 'belt_tensioner_pas_pump'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.tensionerPulley} position={[-0.1, 0.22, 0.14]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#1e293b" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+          <group ref={tensionerPulleyRef} position={[-2.6 - POS.beltTensioner[0], 0.18, 0.03]}>
+            <WireMesh geometry={geos.tensionerPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#1e293b" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+          </group>
         </group>
         <group position={POS.pasPump}>
           <WireMesh geometry={geos.pasPumpBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0f172a" fillOpacity={0.55} selected={selectedPartId === 'belt_tensioner_pas_pump'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.pasPumpPulley} position={[-0.26, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+          <group ref={pasPulleyRef} position={[-2.6 - POS.pasPump[0], 0, 0]}>
+            <WireMesh geometry={geos.pasPumpPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+          </group>
         </group>
       </PartGroup>
 
@@ -987,10 +1014,10 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
               fillOpacity={0.35}
               clippingPlanes={clippingPlanes}
             />
-            <group ref={altPulleyRef} position={[POS.alternator[0] - 0.36, POS.alternator[1], POS.alternator[2]]}>
-              <WireMesh geometry={geos.altPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+            <group ref={altPulleyRef} position={[-2.6, POS.alternator[1], POS.alternator[2]]}>
+              <WireMesh geometry={geos.altPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#334155" fillOpacity={0.58} clippingPlanes={clippingPlanes} />
             </group>
-            <WireMesh geometry={geos.driveBelt} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.4} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.driveBelt} edgeColor="#94a3b8" fillColor="#0f172a" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
             {!activeMicroCutaway && chargingFaultActive && (
               <Html position={[POS.alternator[0], POS.alternator[1] - 0.62, POS.alternator[2] + 0.25]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
                 <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #f87171', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>

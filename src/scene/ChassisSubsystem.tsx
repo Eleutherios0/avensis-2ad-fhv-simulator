@@ -20,6 +20,7 @@ import {
   createBrakeCaliperGeometry,
   createContouredRadialTireGeometry,
   createFlushTreadMarkerGeometry,
+  createRibbedCvBootGeometry,
   createRoundedBoxGeometry,
   createSubframeLoopGeometry,
   createWishboneArmGeometry,
@@ -59,16 +60,16 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
         const ang = t * turns * Math.PI * 2;
         pts.push(new THREE.Vector3(Math.cos(ang) * radius, (t - 0.5) * height, Math.sin(ang) * radius));
       }
-      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps, wireR, 6, false);
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), steps, wireR, 12, false);
     };
 
     // 1. Hydroformed Curved Front Steel Subframe, V-Shaped Tubular Wishbones, MacPherson Struts & Front Sway Bar
     const frontSubframeLoop = createSubframeLoopGeometry(4.15, 1.95, 0.2);
     const lowerWishboneRight = createWishboneArmGeometry(-3.15, 1.95, 0.125);
     const lowerWishboneLeft = createWishboneArmGeometry(3.15, 1.95, 0.125);
-    const macPhersonDamper = new THREE.CylinderGeometry(0.18, 0.22, 4.35, 14);
+    const macPhersonDamper = new THREE.CylinderGeometry(0.18, 0.22, 4.35, 16);
     const macPhersonSpring = makeCoilSpring(0.56, 2.35, 5, 0.068);
-    const strutTopMount = new THREE.CylinderGeometry(0.52, 0.58, 0.24, 16);
+    const strutTopMount = new THREE.CylinderGeometry(0.52, 0.58, 0.24, 18);
     const steeringKnuckle = createRoundedBoxGeometry(0.46, 1.32, 0.72, 0.14);
     const frontSwayBar = new THREE.TubeGeometry(
       new THREE.CatmullRomCurve3([
@@ -77,15 +78,15 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
         new THREE.Vector3(4.2, -1.65, FRONT_AXLE_Z - 1.35),
         new THREE.Vector3(TRACK_HALF - 0.9, AXLE_Y - 0.5, FRONT_AXLE_Z - 0.15),
       ]),
-      24,
+      28,
       0.095,
-      8,
+      14,
       false
     );
 
-    // 2. Hydraulic Steering Column, Rack & Pinion, Tie Rods & PAS Pressure/Return Lines
-    const rackHousing = new THREE.CylinderGeometry(0.2, 0.2, 7.6, 12);
-    const rackBoot = new THREE.CylinderGeometry(0.24, 0.15, 0.95, 10);
+    // 2. Hydraulic Steering Column, Rack & Pinion, Ribbed Steering Rack Boots, Tie Rods & PAS Lines
+    const rackHousing = new THREE.CylinderGeometry(0.2, 0.2, 7.6, 16);
+    const rackBoot = createRibbedCvBootGeometry(0.23, 0.13, 0.95, 5);
     const tieRod = new THREE.CylinderGeometry(0.065, 0.065, 2.65, 8);
     const pinionHousing = new THREE.CylinderGeometry(0.22, 0.22, 0.65, 12);
     const steeringColumn = new THREE.TubeGeometry(
@@ -181,7 +182,7 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       ]),
       18,
       0.026,
-      6,
+      12,
       false
     );
     const brakeLineFR = new THREE.TubeGeometry(
@@ -193,7 +194,7 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       ]),
       24,
       0.026,
-      6,
+      12,
       false
     );
     const brakeLineRL = new THREE.TubeGeometry(
@@ -205,7 +206,7 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       ]),
       28,
       0.026,
-      6,
+      12,
       false
     );
     const brakeLineRR = new THREE.TubeGeometry(
@@ -217,7 +218,7 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = ({ clippingPlan
       ]),
       30,
       0.026,
-      6,
+      12,
       false
     );
 

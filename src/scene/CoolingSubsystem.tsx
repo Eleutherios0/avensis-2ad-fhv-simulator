@@ -29,6 +29,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
 
   const fanLeftRef = useRef<THREE.Group>(null);
   const fanRightRef = useRef<THREE.Group>(null);
+  const waterPumpPulleyRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     const radCore = createRoundedBoxGeometry(3.55, 1.55, 0.2, 0.06);
@@ -44,7 +45,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       new THREE.Vector3(-1.95, 2.38, 2.45),
       new THREE.Vector3(-1.62, 2.15, POS.radiator[2] - 0.12),
     ]);
-    const upperHose = new THREE.TubeGeometry(upperHoseCurve, 22, 0.095, 8, false);
+    const upperHose = new THREE.TubeGeometry(upperHoseCurve, 32, 0.095, 18, false);
 
     // Lower Cold Coolant Hose (Bottom of Radiator -> -X Thermostat -> Inboard Water Pump neck, ZERO belt crossing!)
     const lowerHoseCurve = new THREE.CatmullRomCurve3([
@@ -54,7 +55,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       new THREE.Vector3(-1.95, 0.48, 1.05),
       new THREE.Vector3(POS.waterPump[0] + 0.22, POS.waterPump[1], POS.waterPump[2] + 0.12),
     ]);
-    const lowerHose = new THREE.TubeGeometry(lowerHoseCurve, 26, 0.095, 8, false);
+    const lowerHose = new THREE.TubeGeometry(lowerHoseCurve, 36, 0.095, 18, false);
 
     // Verified NCF288E / ad_cooling.png Coolant Loop: Rear-Left EGR Cooler -> Bottom Turbo Water Jacket (Y=1.72, ZERO exhaust/oil crossing!) -> Cabin Heater Core -> Outboard Return -> Water Pump!
     const heaterLoopCurve = new THREE.CatmullRomCurve3([
@@ -67,33 +68,34 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       new THREE.Vector3(-2.62, 0.95, 0.45),
       new THREE.Vector3(POS.waterPump[0] + 0.18, POS.waterPump[1] + 0.14, POS.waterPump[2] - 0.16),
     ]);
-    const heaterLoop = new THREE.TubeGeometry(heaterLoopCurve, 36, 0.052, 6, false);
+    const heaterLoop = new THREE.TubeGeometry(heaterLoopCurve, 48, 0.052, 14, false);
 
     // Translucent Coolant Expansion Tank mounted behind left (-X) side of radiator shroud (EGtDR7JFO2Y)
-    const tankBottle = new THREE.CylinderGeometry(0.32, 0.28, 0.52, 14);
-    const tankCap = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 12);
-    const tankFluid = new THREE.CylinderGeometry(0.28, 0.25, 0.28, 12);
+    const tankBottle = new THREE.CylinderGeometry(0.32, 0.28, 0.52, 18);
+    const tankCap = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 14);
+    const tankFluid = new THREE.CylinderGeometry(0.28, 0.25, 0.28, 16);
     const overflowHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.coolantTank[0] + 0.22, POS.coolantTank[1] + 0.12, POS.coolantTank[2] + 0.12),
       new THREE.Vector3(-2.15, 2.38, 4.05),
       new THREE.Vector3(-1.72, 2.18, POS.radiator[2] - 0.08),
     ]);
-    const overflowHose = new THREE.TubeGeometry(overflowHoseCurve, 14, 0.032, 6, false);
+    const overflowHose = new THREE.TubeGeometry(overflowHoseCurve, 20, 0.032, 12, false);
 
-    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 14);
-    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 14);
+    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 16);
+    const waterPumpPulley = new THREE.CylinderGeometry(0.21, 0.21, 0.12, 18);
+    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 16);
     const heaterCore = createRoundedBoxGeometry(1.05, 0.55, 0.24, 0.05);
 
     // Group A: Front A/C Condenser Radiator + Aluminum Refrigerant Hard-Lines + Verified -X A/C Pressure Switch & Service Ports (UwsfrwwVKFk_frame2.jpg!)
     const acCondenserCore = createRoundedBoxGeometry(3.42, 1.38, 0.14, 0.05);
-    const acDryerCan = new THREE.CylinderGeometry(0.11, 0.11, 0.85, 12);
-    const acServicePort = new THREE.CylinderGeometry(0.055, 0.055, 0.14, 10);
+    const acDryerCan = new THREE.CylinderGeometry(0.11, 0.11, 0.85, 14);
+    const acServicePort = new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12);
     const acLineHighCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.acCompressor[0], POS.acCompressor[1] + 0.24, POS.acCompressor[2] + 0.15),
       new THREE.Vector3(-2.78, 0.48, 3.25),
       new THREE.Vector3(-1.72, 1.15, POS.acCondenser[2] - 0.08),
     ]);
-    const acLineHigh = new THREE.TubeGeometry(acLineHighCurve, 18, 0.036, 6, false);
+    const acLineHigh = new THREE.TubeGeometry(acLineHighCurve, 24, 0.036, 12, false);
 
     return {
       radCore,
@@ -112,6 +114,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       tankFluid,
       overflowHose,
       waterPump,
+      waterPumpPulley,
       thermostat,
       heaterCore,
       acCondenserCore,
@@ -124,7 +127,10 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
 
   useFrame((_, dt) => {
     const state = useSimulatorStore.getState();
-    const { telemetry } = liveSim;
+    const { runtime, telemetry } = liveSim;
+    if (waterPumpPulleyRef.current) {
+      waterPumpPulleyRef.current.rotation.x = ((runtime.crankAngleDeg * Math.PI) / 180) * 1.8;
+    }
     if (state.paused || telemetry.rpm < 100) return;
     const fanSpeed = telemetry.coolantTempC >= 85 ? 11.5 : 2.5;
     if (fanLeftRef.current) fanLeftRef.current.rotation.z -= fanSpeed * dt;
@@ -200,8 +206,11 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
         </group>
         <WireMesh geometry={geos.overflowHose} edgeColor="#fda4af" fillOpacity={0.25} tempC={telemetry.radiatorTempC} clippingPlanes={clippingPlanes} />
 
-        {/* Water Pump (-X), Thermostat Housing (-X front-lower per ad_cooling.png #8) & Cabin Heater Core */}
-        <WireMesh geometry={geos.waterPump} position={POS.waterPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.38} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
+        {/* Water Pump (-X) + Belt-Driven Pulley at X=-2.60, Thermostat Housing (-X front-lower per ad_cooling.png #8) & Cabin Heater Core */}
+        <WireMesh geometry={geos.waterPump} position={POS.waterPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#22d3ee" fillColor="#164e63" fillOpacity={0.44} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
+        <group ref={waterPumpPulleyRef} position={[-2.6, POS.waterPump[1], POS.waterPump[2]]}>
+          <WireMesh geometry={geos.waterPumpPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillColor="#1e293b" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+        </group>
         <WireMesh geometry={geos.thermostat} position={POS.thermostat} rotation={[Math.PI / 3, 0, 0]} edgeColor="#fb7185" fillColor="#4c0519" fillOpacity={0.42} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.heaterCore} position={POS.heaterCore} edgeColor="#2dd4bf" fillColor="#134e4a" fillOpacity={0.26} tempC={telemetry.coolantTempC - 4} clippingPlanes={clippingPlanes} />
         {thermalViewMode && (

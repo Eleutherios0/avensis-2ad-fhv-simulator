@@ -158,9 +158,9 @@ const BASIC_VISIBILITY: Record<SubsystemId, boolean> = {
   intake_turbo: true,
   fuel: true,
   exhaust_dcat: true,
-  cooling: false,
-  lubrication: false,
-  drivetrain_aux: true, // EA60 6-speed gearbox & transparent wheels visible right away!
+  cooling: true, // Radiator, Fans, Water Pump, Thermostat & Hoses visible by default!
+  lubrication: true, // Oil Sump, Oil Pump, Pickup, Filter & Cooler visible by default!
+  drivetrain_aux: true, // EA60 6-speed gearbox, clutch, differential, CV axles & wheels visible right away!
 };
 
 const ADVANCED_VISIBILITY: Record<SubsystemId, boolean> = {

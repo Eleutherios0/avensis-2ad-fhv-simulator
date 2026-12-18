@@ -45,13 +45,13 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         new THREE.Vector3(cx * 0.68 + 0.08, POS.exhaustManifold[1] - 0.16, -1.28),
         new THREE.Vector3(0.16, 2.28, -1.62),
       ]);
-      return new THREE.TubeGeometry(c, 12, 0.125, 8, false);
+      return new THREE.TubeGeometry(c, 18, 0.125, 16, false);
     });
     const toTurbineCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.16, 2.28, -1.62),
       new THREE.Vector3(POS.turboCenter[0] - 0.36, POS.turboCenter[1] + 0.1, POS.turboCenter[2]),
     ]);
-    const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 12, 0.16, 10, false);
+    const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 16, 0.16, 18, false);
 
     // 2. VNT Turbine volute (-X side of turboCenter; Compressor is on +X facing Airbox!) + Top E-VRV Vacuum Mushroom Actuator!
     const turbVolute = createTurboVoluteGeometry(0.38, 0.16);
@@ -68,16 +68,16 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(0.36, 1.12, -2.42),
       new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1] + 0.05, POS.dpnrCenter[2] + 1.25),
     ]);
-    const downpipe = new THREE.TubeGeometry(downpipeCurve, 22, 0.16, 10, false);
-    const flexBellows = new THREE.CylinderGeometry(0.21, 0.21, 0.56, 12, 4, true);
+    const downpipe = new THREE.TubeGeometry(downpipeCurve, 30, 0.16, 18, false);
+    const flexBellows = new THREE.CylinderGeometry(0.21, 0.21, 0.56, 18, 5, true);
 
     // Tapered Cone-Ended NSR+DPNR Dual-Monolith Catalyst Canister + Underfloor DOC (NCF288E p.1183)
-    const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 18, 0.85);
+    const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 22, 0.85);
     dpnrCan.rotateX(Math.PI / 2);
-    const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 14, 3, true);
+    const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 18, 3, true);
     dpnrHoneycomb.rotateX(Math.PI / 2);
-    const nsrSplitRing = new THREE.TorusGeometry(0.48, 0.03, 8, 20);
-    const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 16, 0.82);
+    const nsrSplitRing = new THREE.TorusGeometry(0.48, 0.03, 10, 24);
+    const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 20, 0.82);
     docCan.rotateX(Math.PI / 2);
 
     // True 1:100mm Scale Underbody Exhaust System (3.56 m): DPNR -> DOC (-8.2) -> Center Resonator (-16.8) -> Over Rear Subframe (-27.55) -> Rear Muffler (-32.4) -> Tailpipe (-35.6)!
@@ -87,9 +87,9 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2] - 0.75),
       new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] + 1.05),
     ]);
-    const midPipe = new THREE.TubeGeometry(midPipeCurve, 28, 0.16, 8, false);
+    const midPipe = new THREE.TubeGeometry(midPipeCurve, 38, 0.16, 18, false);
 
-    const resonatorCan = createTaperedCanisterGeometry(0.36, 0.16, 1.85, 0.42, 14, 0.72);
+    const resonatorCan = createTaperedCanisterGeometry(0.36, 0.16, 1.85, 0.42, 18, 0.72);
     resonatorCan.rotateX(Math.PI / 2);
 
     const overAxleCurve = new THREE.CatmullRomCurve3([
@@ -98,7 +98,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(1.15, -0.18, -27.55), // Clears cleanly over Rear Double-Wishbone Subframe!
       new THREE.Vector3(POS.rearMuffler[0] - 0.15, POS.rearMuffler[1], POS.rearMuffler[2] + 1.15),
     ]);
-    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 28, 0.155, 8, false);
+    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 38, 0.155, 18, false);
 
     const rearMuffler = createOvalMufflerGeometry(1.25, 0.72, 2.35);
     const tailpipeCurve = new THREE.CatmullRomCurve3([
@@ -106,8 +106,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2] + 0.85),
       new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2]),
     ]);
-    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 12, 0.17, 10, false);
-    const tailpipeTip = new THREE.CylinderGeometry(0.21, 0.18, 0.45, 14, 1, true);
+    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 18, 0.17, 18, false);
+    const tailpipeTip = new THREE.CylinderGeometry(0.21, 0.18, 0.45, 18, 1, true);
     tailpipeTip.rotateX(Math.PI / 2);
 
     // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler (ad_cooling.png #1) + Corrugated Pipe wrapping -X side to Front-Left EGR Valve!
@@ -117,7 +117,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
       new THREE.Vector3(POS.egrCooler[0] + 0.45, POS.egrCooler[1] + 0.12, POS.egrCooler[2]),
     ]);
-    const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 10, 0.095, 8, false);
+    const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 16, 0.095, 16, false);
 
     // Shiny Stainless Corrugated Pipe wrapping cleanly OUTSIDE the Passenger (-X) Timing Cover to Front-Left EGR Valve (ZERO chain crossing!)
     const egrPipeCurve = new THREE.CatmullRomCurve3([
@@ -128,7 +128,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
       new THREE.Vector3(-1.05, POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
     ]);
-    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 28, 0.1, 8, false);
+    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 38, 0.1, 16, false);
     const egrMotorBody = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 12);
     const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10);
     const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8);
@@ -143,7 +143,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(0.45, 2.34, -1.56),
       new THREE.Vector3(0.16, 2.28, -1.62),
     ]);
-    const fifthCurvedPort = new THREE.TubeGeometry(fifthCurvedPortCurve, 16, 0.058, 8, false);
+    const fifthCurvedPort = new THREE.TubeGeometry(fifthCurvedPortCurve, 22, 0.058, 14, false);
     // Atomized diesel mist cone oriented INSIDE the #4 exhaust port runner (NOT into open air!)
     const fifthSpray = new THREE.ConeGeometry(0.14, 0.68, 12, 1, true);
 
@@ -160,20 +160,20 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, 2.95, POS.diffPressureSensor[2]),
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
     ]);
-    const pipe1Connected = new THREE.TubeGeometry(pipe1Curve, 24, 0.04, 8, false);
+    const pipe1Connected = new THREE.TubeGeometry(pipe1Curve, 30, 0.04, 14, false);
 
     const pipe1DiscCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1], POS.pipe1Tap[2]),
       new THREE.Vector3(POS.pipe1Tap[0] + 0.38, 2.05, POS.pipe1Tap[2] - 0.12),
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.52, 2.9, POS.diffPressureSensor[2]),
     ]);
-    const pipe1Disconnected = new THREE.TubeGeometry(pipe1DiscCurve, 20, 0.04, 8, false);
+    const pipe1Disconnected = new THREE.TubeGeometry(pipe1DiscCurve, 24, 0.04, 14, false);
 
     const sootPlugCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1] + 0.1, POS.pipe1Tap[2]),
       new THREE.Vector3(POS.pipe1Tap[0] + 0.32, 1.85, POS.pipe1Tap[2] - 0.08),
     ]);
-    const pipe1SootPlug = new THREE.TubeGeometry(sootPlugCurve, 10, 0.056, 8, false);
+    const pipe1SootPlug = new THREE.TubeGeometry(sootPlugCurve, 14, 0.056, 12, false);
 
     const pipe2Curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
@@ -181,14 +181,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, 2.95, POS.diffPressureSensor[2]),
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
     ]);
-    const pipe2Connected = new THREE.TubeGeometry(pipe2Curve, 24, 0.04, 8, false);
+    const pipe2Connected = new THREE.TubeGeometry(pipe2Curve, 30, 0.04, 14, false);
 
     const pipe2DiscCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
       new THREE.Vector3(POS.pipe2Tap[0] + 0.65, 2.05, POS.pipe2Tap[2] + 0.35),
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.52, 2.9, POS.diffPressureSensor[2]),
     ]);
-    const pipe2Disconnected = new THREE.TubeGeometry(pipe2DiscCurve, 20, 0.04, 8, false);
+    const pipe2Disconnected = new THREE.TubeGeometry(pipe2DiscCurve, 24, 0.04, 14, false);
 
     const m8BoltHead = new THREE.CylinderGeometry(0.085, 0.085, 0.08, 6);
     const m8BoltShaft = new THREE.CylinderGeometry(0.052, 0.052, 0.22, 8);
