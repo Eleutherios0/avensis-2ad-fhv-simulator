@@ -16,6 +16,7 @@ import { LubricationAndDrivetrainSubsystem } from './LubricationAndDrivetrainSub
 import { ChassisSubsystem } from './ChassisSubsystem';
 import { AvensisWagonBody } from './AvensisWagonBody';
 import { FlowEffects } from './FlowEffects';
+import { CinemaDirector } from './CinemaDirector';
 
 const SimulationDriver: React.FC = () => {
   const tick = useSimulatorStore((s) => s.tick);
@@ -132,32 +133,33 @@ const EngineAssembly: React.FC = () => {
   );
 };
 
-export const EngineScene: React.FC = () => {
+export const EngineScene: React.FC<{ cinemaMode?: boolean }> = ({ cinemaMode = false }) => {
   return (
-    <div className="viewport-canvas-wrap">
+    <div className="viewport-canvas-wrap" style={cinemaMode ? { width: '100vw', height: '100vh' } : undefined}>
       <Canvas
-        camera={{ position: [15.5, 8.2, 10.5], fov: 42, near: 0.1, far: 220 }}
+        camera={{ position: [15.5, 8.2, 10.5], fov: cinemaMode ? 50 : 42, near: 0.1, far: 220 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           localClippingEnabled: true,
+          preserveDrawingBuffer: cinemaMode,
         }}
-        dpr={[1, 1.75]}
+        dpr={cinemaMode ? 1 : [1, 1.75]}
       >
-        <color attach="background" args={['#0b111a']} />
-        <fog attach="fog" args={['#0b111a', 58, 138]} />
+        <color attach="background" args={[cinemaMode ? '#070c14' : '#0b111a']} />
+        <fog attach="fog" args={[cinemaMode ? '#070c14' : '#0b111a', 58, 138]} />
 
         {/* Clean 4-Point Automotive Studio Lighting (including bright underbody upward fill!) */}
-        <hemisphereLight args={['#dbeafe', '#1e293b', 0.95]} />
-        <directionalLight position={[14, 22, 16]} intensity={1.35} color="#f0f9ff" />
-        <directionalLight position={[-16, 12, -20]} intensity={0.85} color="#fed7aa" />
-        <directionalLight position={[0, -18, -14]} intensity={0.68} color="#bae6fd" />
+        <hemisphereLight args={['#dbeafe', '#1e293b', cinemaMode ? 1.15 : 0.95]} />
+        <directionalLight position={[14, 22, 16]} intensity={cinemaMode ? 1.65 : 1.35} color="#f0f9ff" />
+        <directionalLight position={[-16, 12, -20]} intensity={cinemaMode ? 1.05 : 0.85} color="#fed7aa" />
+        <directionalLight position={[0, -18, -14]} intensity={0.75} color="#bae6fd" />
 
         {/* Subtle Ground Plane Reference Grid at Exact Avensis T25 Ride Height (Y = -3.71 -> 153 mm clearance!) */}
         <gridHelper args={[72, 36, '#1e334a', '#111d2c']} position={[0, GROUND_Y, -14.5]} />
 
-        <SimulationDriver />
-        <CameraRig />
+        {cinemaMode ? <CinemaDirector /> : <SimulationDriver />}
+        {!cinemaMode && <CameraRig />}
         <EngineAssembly />
       </Canvas>
     </div>

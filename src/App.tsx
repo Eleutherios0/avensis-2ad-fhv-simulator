@@ -26,6 +26,9 @@ const ADVANCED_EXTRA_LEGEND = [
 ];
 
 export const App: React.FC = () => {
+  const isCinemaMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('cinema') === '1';
   const uiMode = useSimulatorStore((s) => s.uiMode);
   const leftPanelCollapsed = useSimulatorStore((s) => s.leftPanelCollapsed);
   const rightPanelCollapsed = useSimulatorStore((s) => s.rightPanelCollapsed);
@@ -82,6 +85,14 @@ export const App: React.FC = () => {
   ]
     .filter(Boolean)
     .join(' ');
+
+  if (isCinemaMode) {
+    return (
+      <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', background: '#070c14' }}>
+        <EngineScene cinemaMode />
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">
