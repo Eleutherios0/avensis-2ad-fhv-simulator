@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Avensis 2AD-FHV 3D</string>
+    <string name="title_activity_main">Avensis 2AD-FHV 3D</string>
+    <string name="package_name">com.avensis.t25.dcat3d</string>
+    <string name="custom_url_scheme">com.avensis.t25.dcat3d</string>
+</resources>

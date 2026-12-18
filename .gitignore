@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.zip
 .DS_Store
+
+Avensis-2AD-FHV-3D.apk
+android/.gradle/
+android/build/
+android/app/build/

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
@@ -160,20 +160,38 @@ export const EngineScene: React.FC<{ cinemaMode?: boolean }> = ({ cinemaMode = f
           powerPreference: 'high-performance',
           localClippingEnabled: true,
           preserveDrawingBuffer: cinemaMode,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.18,
+          outputColorSpace: THREE.SRGBColorSpace,
         }}
-        dpr={cinemaMode ? 1 : [1, 1.75]}
+        dpr={cinemaMode ? 1 : [1.25, 2.5]}
       >
-        <color attach="background" args={[cinemaMode ? '#070c14' : '#0b111a']} />
-        <fog attach="fog" args={[cinemaMode ? '#070c14' : '#0b111a', 58, 138]} />
+        <color attach="background" args={[cinemaMode ? '#05080f' : '#070b12']} />
+        <fog attach="fog" args={[cinemaMode ? '#05080f' : '#070b12', 60, 145]} />
+
+        {/* 100% Offline Procedural Automotive Studio HDRI Reflections (zero network fetch -> works offline in Android APK!) */}
+        <Environment resolution={256} frames={1}>
+          {/* Overhead Dual Studio Softboxes */}
+          <Lightformer form="rect" intensity={2.6} color="#f0f9ff" position={[0, 14, 4]} rotation={[Math.PI / 2, 0, 0]} scale={[26, 8, 1]} />
+          <Lightformer form="rect" intensity={2.1} color="#e0f2fe" position={[0, 14, -18]} rotation={[Math.PI / 2, 0, 0]} scale={[22, 10, 1]} />
+          {/* Cool Cyan Key Rim Strip (+X Driver Side) */}
+          <Lightformer form="rect" intensity={1.9} color="#38bdf8" position={[18, 5, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[22, 6, 1]} />
+          {/* Warm Amber Engineering Rim Strip (-X Exhaust/Turbo Side) */}
+          <Lightformer form="rect" intensity={1.6} color="#fdba74" position={[-18, 4, -8]} rotation={[0, Math.PI / 2, 0]} scale={[24, 6, 1]} />
+          {/* Front Showroom Fill */}
+          <Lightformer form="ring" intensity={1.4} color="#bae6fd" position={[0, 6, 22]} rotation={[0, Math.PI, 0]} scale={10} />
+          {/* Underbody Inspection Pit Upward Bounce */}
+          <Lightformer form="rect" intensity={0.9} color="#64748b" position={[0, -10, -10]} rotation={[-Math.PI / 2, 0, 0]} scale={[30, 30, 1]} />
+        </Environment>
 
         {/* Clean 4-Point Automotive Studio Lighting (including bright underbody upward fill!) */}
-        <hemisphereLight args={['#dbeafe', '#1e293b', cinemaMode ? 1.15 : 0.95]} />
-        <directionalLight position={[14, 22, 16]} intensity={cinemaMode ? 1.65 : 1.35} color="#f0f9ff" />
-        <directionalLight position={[-16, 12, -20]} intensity={cinemaMode ? 1.05 : 0.85} color="#fed7aa" />
-        <directionalLight position={[0, -18, -14]} intensity={0.75} color="#bae6fd" />
+        <hemisphereLight args={['#e0f2fe', '#1e293b', cinemaMode ? 1.05 : 0.88]} />
+        <directionalLight position={[14, 22, 16]} intensity={cinemaMode ? 1.75 : 1.55} color="#f8fafc" />
+        <directionalLight position={[-16, 12, -20]} intensity={cinemaMode ? 1.15 : 0.95} color="#fed7aa" />
+        <directionalLight position={[0, -18, -14]} intensity={0.8} color="#bae6fd" />
 
         {/* Subtle Ground Plane Reference Grid at Exact Avensis T25 Ride Height (Y = -3.71 -> 153 mm clearance!) */}
-        <gridHelper args={[72, 36, '#1e334a', '#111d2c']} position={[0, GROUND_Y, -14.5]} />
+        <gridHelper args={[72, 36, '#1e3a5f', '#0f1b2b']} position={[0, GROUND_Y, -14.5]} />
 
         {cinemaMode ? <CinemaDirector /> : <SimulationDriver />}
         {!cinemaMode && <CameraRig />}

@@ -224,8 +224,9 @@ export const WireMesh: React.FC<WireMeshProps> = ({
           opacity={effectiveFillOpacity}
           depthWrite={needsDepthWrite}
           side={needsDepthWrite ? THREE.FrontSide : THREE.DoubleSide}
-          roughness={0.34}
-          metalness={0.44}
+          roughness={0.26}
+          metalness={0.56}
+          envMapIntensity={1.45}
           clippingPlanes={clippingPlanes}
         />
       </mesh>
