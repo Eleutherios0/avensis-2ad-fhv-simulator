@@ -34,5 +34,37 @@
 
 ---
 
-## 3. İndekslənmiş Yeni Foto-Kadrlar (`docs/reference-media/youtube-exhaustive/` — 12 ədəd)
-Tam siyahı `docs/reference-media/INDEX.md` (Bölmə 9) faylına əlavə edildi (ümumi layihə media bazası: **134** rəsmi sxem və real foto-kadr).
+## 3. İndekslənmiş Foto-Kadrlar
+- `docs/reference-media/youtube-exhaustive/` — **12** real foto-kadr (`INDEX.md` Bölmə 9)
+- `docs/reference-media/youtube-deep-2ad-fhv/` — **31** yeni HD foto-kadr (`INDEX.md` Bölmə 10)
+- Ümumi indekslənmiş layihə media bazası: **165** rəsmi sxem və real foto-kadr (`docs/reference-media/INDEX.md`).
+
+---
+
+## 4. Dərin Kanal Taraması — *ТехноМеханик32* (130 Video) + Geniş `2AD-FHV / D-CAT` Axtarışı (372 Unikal Video, 343 Yeni)
+
+> **Tarama əhatəsi:** *ТехноМеханик32* kanalının bütün **130 videosu** (`UCPwPDnD9JaDQ0Yt_E3aAhNQ`) + 12 dərin `ytsearch30/35` sorğusu (`2ad-fhv`, `2.2 d-cat`, `avensis t25 2.2 d-cat`, `avensis 2.2 d4d`, `2ad fhv форсунки`, `toyota d-cat p2002`, `toyota d-cat 5th injector`, `lexus is220d 2ad-fhv`, `avensis t25 2.2 egr`, `toyota 2ad-fhv turbo dpnr`, `avensis 2.2 d-cat чистка`, `toyota 2ad-fhv engine teardown`) → **372 unikal video (`343` yeni)**. İstifadəçinin göndərdiyi **`p3rDJRbPUlA`** daxil **15 əsas `2AD-FHV` videosundan 14 tam transkript və 31 HD real foto-kadr** (`docs/reference-media/youtube-deep-2ad-fhv/`) çıxarıldı.
+
+### 4.1. İstifadəçinin Göndərdiyi Video + Dərin Analiz Olunan 15 Yeni `2AD-FHV` Videosu (31 HD Kadr)
+
+| Video ID | Kanal & Müddət | Mövzu | Əsas Praktiki & Mühəndislik Tapıntıları | HD Kadrlar (`youtube-deep-2ad-fhv/`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **`p3rDJRbPUlA`** | *ТехноМеханик32* (`25:30`) | **Toyota / Lexus `2.2 D-CAT 2AD-FHV` Piezo İnjiektor Sökülməsi və Təmizlənməsi** | **İstifadəçi göndərdiyi video.** Denso `23670-0R040` Piezo injektorun sökülməsi (`5 mm` altıbucaqlı açar). **Diaqnostika:** yaş-qara ucluq = sızdıran/damcıladan injektor, quru açıq-qəhvəyi = sağlam. **KRİTİK:** yığmadan əvvəl daxili hidravlik kompensatoru (`гидрокомпенсатор`) təmiz dizel vannasında havası çıxıb daş kimi bərkiyənə qədər pompalamaq şərtdir; 2 ədəd istiqamətləndirici ştift yerində kilidlənməlidir; WD-40 ilə kağız üstündə "çiçək" püskürtmə testi; təcili halda mis şaybanı qızdırıb yumşaltmaq (daimi həll: yeni OEM `3.0 mm` şayba). | `yt_p3rDJRbPUlA_tm32_piezo_disassembly_1..4.jpg` (4 kadr) |
+| **`R0TwUxGv4VE`** | *ТехноМеханик32* (`21:08`) | **`2AD-FHV` Piezo İnjiektorun Yığılması & Testi** | Hidravlik kapsulun qabarcıqsız doldurulması, iynə və klapan ardıcıllığının düzgün yığılması, qayıdış sızmasının qarşısının alınması. | `yt_R0TwUxGv4VE_tm32_piezo_assembly_1..2.jpg` (2 kadr) |
+| **`A5cVBrTgWCA`** | *ТехноМеханик32* (`03:20`) | **Denso Piezo `23670-0R040` Daxili Detal Düzülüşü** | Piezo paketi, piston, hidravlik kompensator, ştiftlər, aralıq lövhə, yay, iynə və püskürdücünün ardıcıl masaüstü sxemi. | `yt_A5cVBrTgWCA_tm32_piezo_parts_layout_1.jpg` (1 kadr) |
+| **`PjgCcV9NBBM`** | *ТехноМеханик32* (`04:01`) | **`2AD` Turbo Üfürmür — Gizli Vakuum Sızması** | Qəfil güc itkisi / turbo doldurmaması zamanı mühərrik arxasındakı kiçik **vakuum çəni (`бочонок`) və nazik rezin şlanqının** çatlaması / sızması birbaşa VNT aktüatorunu sıradan çıxarır. | `yt_PjgCcV9NBBM_tm32_turbo_no_boost_1..2.jpg` (2 kadr) |
+| **`ydaXBdzBYcI`** | *ТехноМеханик32* (`05:31`) | **Common Rail Təzyiq Boşaltma Klapanı (`PRD`) Canlı Testi** | Starterni fırladarkən `PRD` elektrik fişini çıxarmaqla mexaniki yataq sızması ilə ECU-nun əmr etdiyi təzyiq boşaltmasını ayırd etmək metodu. | `yt_ydaXBdzBYcI_tm32_rail_relief_valve_1..2.jpg` (2 kadr) |
+| **`fbaiuCg0vD8`** | *ТехноМеханик32* (`06:24`) | **Yanacaq Sistemində Hava Sızması (Çətin İşə Düşmə)** | Filtr ilə `HP3` nasosu arasına şəffaf şlanq qoşduqda mikro hava qabarcıqlarının reykadan keçib `PRD` qayıdışına vurduğu görünür → səhərlər çətin işə düşmə. | `yt_fbaiuCg0vD8_tm32_fuel_air_leak_1..2.jpg` (2 kadr) |
+| **`0L3dQgq8eP8`** | *ТехноМеханик32* (`05:35`) | **`2AD-FHV` Balans Vallarının Metkaları** | **KRİTİK:** 1-ci silindr ÜÖN (`TDC`) + dirsəkli val nöqtəsi + balans bloku üstündəki **`B` hərfi** yivli **`M6` kilidləmə boltunun dəliyi** ilə üst-üstə düşməlidir (sökmədən əvvəl `M6` boltu bağlayın!). | `yt_0L3dQgq8eP8_tm32_balance_shafts_1..2.jpg` (2 kadr) |
+| **`Xl71mNwm-yo`** | *ТехноМеханик32* (`13:26`) | **`2AD-FHV` Alüminium Blok & Porşen-Şatun Yığılması** | Açıq gödəkçəli alüminium blok, dəmir gilizlər, yağ püskürtmə forsunkaları, dirsəkli val və 4 omega-çuxurlu dizel porşenin real ölçülü yığım kadrları. | `yt_Xl71mNwm-yo_tm32_block_pistons_assembly_1..2.jpg` (2 kadr) |
+| **`ZB8mi-9ECXs`** | *ТехноМеханик32* (`08:06`) | **`350,000 km` `2AD-FHV` Başlıq Araqatı (`GBC`) Yanması** | Klassik `2AD` xəstəliyi: 2-ci silindr ətrafında MLS metal başlıq araqatının yanması, antifrizin qazlanması və çəndən atması. | `yt_ZB8mi-9ECXs_tm32_blown_head_gasket_1..2.jpg` (2 kadr) |
+| **`YECtn5Xcdk4`** | *ТехноМеханик32* (`02:18`) | **`2AD-FHV` Silindr Başlığında Yanıq / Eroziya İzi** | 2-ci silindr kənarında alüminium səthdə yarımdairəvi eroziya/yanıq çuxuru — başlıq cilalanmadan yeni MLS araqat qoyulsa yenidən yanır. | `yt_YECtn5Xcdk4_tm32_head_burn_spot_1.jpg` (1 kadr) |
+| **`3xMYVu6SYrU`** | *ТехноМеханик32* (`09:14`) | **Avensis `2.2` Orijinal 2005 Denso Starter Sökülməsi** | 20 illik orijinal starterin içi qalın kömür tozu ilə dolu olsa da, mis kollektor və fırçalar minimal yeyilib — təmizləmə + yağlama ilə tam bərpa olunur. | `yt_3xMYVu6SYrU_tm32_starter_teardown_1..2.jpg` (2 kadr) |
+| **`53wKkxvOs1Y`** | *ТехноМеханик32* (`05:20`) | **Avensis T25 `2.2 D-CAT` EGR & Qəbul Kollektoru Hislə Tutulması** | Real Avensis T25 `2AD-FHV` qəbul borusu, dizel drosseli və EGR boğazının qalın yağlı his qatı ilə daralması (`P0400` canlı anatomiyası). | `yt_53wKkxvOs1Y_tm32_avensis_t25_intake_egr_1..2.jpg` (2 kadr) |
+| **`maWPOLqa1aE`** | *MODS / ModS.lv* (`30:57`, `226k` baxış) | **Toyota `2.0 / 2.2 D-4D & D-CAT` DPF, EGR, 5-ci İnjiektor & İnjiektor Bələdçisi** | D-CAT sistemində `DPNR`, `EGR`, `5-ci injektor` və 4 piezo injektorun dəyişdirilməsi, tipik simptomlar, regenerasiya pozuntusu və profilaktika. | `yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_1..3.jpg` (3 kadr) |
+| **`OYUiejWKH40`** | *Cars Doctor* (`25:03`, `89k` baxış) | **`2AD-FHV` 177 a.g. Qəbul Kollektoru & EGR Tam Təmizliyi** | `2AD-FHV` qəbul kollektorunun tam çıxarılması, 4 silindr portlarının yuyulması, EGR soyuducu və klapan kanallarının açılması. | `yt_OYUiejWKH40_carsdoc_2adfhv_intake_egr_1..2.jpg` (2 kadr) |
+| **`OG8zpZszoRk`** | *СТО Ковш* (`03:49`, `68k` baxış) | **`2AD-FHV` Yapışmış Piezo İnjiektorların Çıxarılması — KRİTİK XƏBƏRDARLIQ** | **ƏN VACİB XƏBƏRDARLIQ:** Yapışmış `2AD-FHV` Piezo injektoru **heç vaxt qayka/açar ilə sola-sağa burub yellətməyin!** Sınmadan çıxan qalan 3 injektor belə daxildən zədələnib geri sızdırır → reyka təzyiqi yığılmır və mühərrik işə düşmür! Yalnız düz eksenel hidravlik/zərbəli çəkmə icazəlidir. | `yt_OG8zpZszoRk_kovsh_2adfhv_seized_piezo_1..2.jpg` (2 kadr) |
+
+### 4.2. *ТехноМеханик32* Kanalından Əlavə İndekslənmiş `Avensis T25 / 2AD-FHV` Videoları (21 Video)
+- **Mühərrik & Mexanika:** `tWcuYWT2Nt0`, `tbffLKapHkg`, `7jaFMkm-K28`, `b1q40wb_9J0`, `OeTxGSQ3ALQ`, `GmTqmGAHPOM`, `BFqeoRbFG3Y`, `r0a_LYz3V7Q`, `9lc8KhThQ14`, `eK1iVMf_A94`
+- **Yanacaq, EGR, Turbo, Soyutma & Elektrik:** `bMc85uoCagw`, `f_RyUEq8aPs`, `nQ7iVMnMgkU`, `bleH9VQ-NjU`, `y2HK4ugfc4A`, `FT3LGj_JkRc`, `kPp3AA4CdGI`, `iPKHo4KGzqA`, `oHF7yugpbrQ`, `RchFudW04Dk`, `Eoq4zFZF7cU`

@@ -214,3 +214,41 @@ Cəmi **134 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 | [`yt_toyota_b2799_intermittent_diag.jpg`](./youtube-exhaustive/yt_toyota_b2799_intermittent_diag.jpg) | `mEsRpyfxAtk` | Toyota dövri `B2799` immobilayzer xətasının elektrik diaqnostikası |
 | [`yt_avensis_dpf_stevodiag.jpg`](./youtube-exhaustive/yt_avensis_dpf_stevodiag.jpg) | `4owK4GE4pJo` | Toyota Avensis `DPF / P2002` canlı diaqnostika ekranı |
 | [`yt_avensis_egr_boost_solenoid_maf.jpg`](./youtube-exhaustive/yt_avensis_egr_boost_solenoid_maf.jpg) | `TGoSxVU-nSk` | Qəhvəyi Denso **`E-VRV` VNT vakuum klapanı** və `MAP` sensoru yaxın planı |
+
+---
+
+## 10. Dərin Kanal Taraması (`ТехноМеханик32`, *MODS*, *Cars Doctor*, *СТО Ковш*) — Yeni `2AD-FHV` HD Foto-Kadrları (`youtube-deep-2ad-fhv/` — 31 ədəd)
+
+| Fayl | Mənbə Video | Təsvir |
+|---|---|---|
+| [`yt_p3rDJRbPUlA_tm32_piezo_disassembly_1.jpg`](./youtube-deep-2ad-fhv/yt_p3rDJRbPUlA_tm32_piezo_disassembly_1.jpg) | `p3rDJRbPUlA` | Avensis `2.2 D-CAT` (`2AD-FHV`) Piezo injektorun matorxanadan sökülməsi |
+| [`yt_p3rDJRbPUlA_tm32_piezo_disassembly_2.jpg`](./youtube-deep-2ad-fhv/yt_p3rDJRbPUlA_tm32_piezo_disassembly_2.jpg) | `p3rDJRbPUlA` | Denso `23670-0R040` Piezo injektorun daxili hissələri, iynə və qara/yaş çirklənmə |
+| [`yt_p3rDJRbPUlA_tm32_piezo_disassembly_3.jpg`](./youtube-deep-2ad-fhv/yt_p3rDJRbPUlA_tm32_piezo_disassembly_3.jpg) | `p3rDJRbPUlA` | Piezo daxili hidrokompensatorun dizel vannasında havasının çıxarılması & yığılması |
+| [`yt_p3rDJRbPUlA_tm32_piezo_disassembly_4.jpg`](./youtube-deep-2ad-fhv/yt_p3rDJRbPUlA_tm32_piezo_disassembly_4.jpg) | `p3rDJRbPUlA` | Piezo mis şaybasının qızdırılıb yumşaldılması və injektor yatağının təmizlənməsi |
+| [`yt_R0TwUxGv4VE_tm32_piezo_assembly_1.jpg`](./youtube-deep-2ad-fhv/yt_R0TwUxGv4VE_tm32_piezo_assembly_1.jpg) | `R0TwUxGv4VE` | `23670-0R040` Piezo püskürdücü ucluq deşiklərinin yoxlanması |
+| [`yt_R0TwUxGv4VE_tm32_piezo_assembly_2.jpg`](./youtube-deep-2ad-fhv/yt_R0TwUxGv4VE_tm32_piezo_assembly_2.jpg) | `R0TwUxGv4VE` | `23670-0R040` Piezo klapan + 2 istiqamətləndirici ştiftin yığılması |
+| [`yt_A5cVBrTgWCA_tm32_piezo_parts_layout_1.jpg`](./youtube-deep-2ad-fhv/yt_A5cVBrTgWCA_tm32_piezo_parts_layout_1.jpg) | `A5cVBrTgWCA` | `23670-0R040` Piezo injektorun sökülmüş daxili komponent ardıcıllığı |
+| [`yt_PjgCcV9NBBM_tm32_turbo_no_boost_1.jpg`](./youtube-deep-2ad-fhv/yt_PjgCcV9NBBM_tm32_turbo_no_boost_1.jpg) | `PjgCcV9NBBM` | `2AD` turbo üfürməmə / güc itkisi: vakuum xətti və aktüator çəni (`1`) |
+| [`yt_PjgCcV9NBBM_tm32_turbo_no_boost_2.jpg`](./youtube-deep-2ad-fhv/yt_PjgCcV9NBBM_tm32_turbo_no_boost_2.jpg) | `PjgCcV9NBBM` | `2AD` turbo üfürməmə / güc itkisi: zədələnmiş vakuum borusu nöqtəsi (`2`) |
+| [`yt_ydaXBdzBYcI_tm32_rail_relief_valve_1.jpg`](./youtube-deep-2ad-fhv/yt_ydaXBdzBYcI_tm32_rail_relief_valve_1.jpg) | `ydaXBdzBYcI` | `2AD-FHV` Common Rail elektron təzyiq boşaltma klapanı (`PRD`) yeri |
+| [`yt_ydaXBdzBYcI_tm32_rail_relief_valve_2.jpg`](./youtube-deep-2ad-fhv/yt_ydaXBdzBYcI_tm32_rail_relief_valve_2.jpg) | `ydaXBdzBYcI` | `2AD-FHV` `PRD` klapanı qayıdış şlanqı sızma testi (fişkalı vs fişkasız) |
+| [`yt_fbaiuCg0vD8_tm32_fuel_air_leak_1.jpg`](./youtube-deep-2ad-fhv/yt_fbaiuCg0vD8_tm32_fuel_air_leak_1.jpg) | `fbaiuCg0vD8` | Avensis `2AD-FHV` filtr → `HP3` arası şəffaf boruda hava qabarcıqları (`1`) |
+| [`yt_fbaiuCg0vD8_tm32_fuel_air_leak_2.jpg`](./youtube-deep-2ad-fhv/yt_fbaiuCg0vD8_tm32_fuel_air_leak_2.jpg) | `fbaiuCg0vD8` | Avensis `2AD-FHV` `PRD` qayıdış xəttindən çıxan hava köpüyü (`2`) |
+| [`yt_0L3dQgq8eP8_tm32_balance_shafts_1.jpg`](./youtube-deep-2ad-fhv/yt_0L3dQgq8eP8_tm32_balance_shafts_1.jpg) | `0L3dQgq8eP8` | `2AD-FHV` balans valları blokunun (`B` işarəsi + `M6` kilid dəliyi) quraşdırılması (`1`) |
+| [`yt_0L3dQgq8eP8_tm32_balance_shafts_2.jpg`](./youtube-deep-2ad-fhv/yt_0L3dQgq8eP8_tm32_balance_shafts_2.jpg) | `0L3dQgq8eP8` | `2AD-FHV` balans vallarının dirsəkli val VMT işarəsi ilə uyğunlaşdırılması (`2`) |
+| [`yt_Xl71mNwm-yo_tm32_block_pistons_assembly_1.jpg`](./youtube-deep-2ad-fhv/yt_Xl71mNwm-yo_tm32_block_pistons_assembly_1.jpg) | `Xl71mNwm-yo` | `2AD-FHV` açıq-göyərtəli alüminium blok və silindr səthləri (`1`) |
+| [`yt_Xl71mNwm-yo_tm32_block_pistons_assembly_2.jpg`](./youtube-deep-2ad-fhv/yt_Xl71mNwm-yo_tm32_block_pistons_assembly_2.jpg) | `Xl71mNwm-yo` | `2AD-FHV` yığılan mühərrik gövdəsi və mühərrik nömrəsi meydançası (`2`) |
+| [`yt_ZB8mi-9ECXs_tm32_blown_head_gasket_1.jpg`](./youtube-deep-2ad-fhv/yt_ZB8mi-9ECXs_tm32_blown_head_gasket_1.jpg) | `ZB8mi-9ECXs` | `2AD-FHV` (`350k km`) MLS başlıq araqatında 2-ci silindr yanması (`1`) |
+| [`yt_ZB8mi-9ECXs_tm32_blown_head_gasket_2.jpg`](./youtube-deep-2ad-fhv/yt_ZB8mi-9ECXs_tm32_blown_head_gasket_2.jpg) | `ZB8mi-9ECXs` | `2AD-FHV` prokladkada qaz keçidi izi yaxın plan (`2`) |
+| [`yt_YECtn5Xcdk4_tm32_head_burn_spot_1.jpg`](./youtube-deep-2ad-fhv/yt_YECtn5Xcdk4_tm32_head_burn_spot_1.jpg) | `YECtn5Xcdk4` | `2AD-FHV` alüminium silindr başlığında 2-ci silindr eroziya izi |
+| [`yt_3xMYVu6SYrU_tm32_starter_teardown_1.jpg`](./youtube-deep-2ad-fhv/yt_3xMYVu6SYrU_tm32_starter_teardown_1.jpg) | `3xMYVu6SYrU` | `2AD-FHV` 2005 Denso starterinin sökülməsi: daxili fırça tozu (`1`) |
+| [`yt_3xMYVu6SYrU_tm32_starter_teardown_2.jpg`](./youtube-deep-2ad-fhv/yt_3xMYVu6SYrU_tm32_starter_teardown_2.jpg) | `3xMYVu6SYrU` | `2AD-FHV` Denso starter yakor/kollektor və sağlam fırçalar (`2`) |
+| [`yt_53wKkxvOs1Y_tm32_avensis_t25_intake_egr_1.jpg`](./youtube-deep-2ad-fhv/yt_53wKkxvOs1Y_tm32_avensis_t25_intake_egr_1.jpg) | `53wKkxvOs1Y` | Avensis T25 `2.2 D-CAT` EGR və qəbul traktının qalın hislə tutulması (`1`) |
+| [`yt_53wKkxvOs1Y_tm32_avensis_t25_intake_egr_2.jpg`](./youtube-deep-2ad-fhv/yt_53wKkxvOs1Y_tm32_avensis_t25_intake_egr_2.jpg) | `53wKkxvOs1Y` | Avensis T25 `2.2 D-CAT` giriş kollektoru kanallarının qapanması (`2`) |
+| [`yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_1.jpg`](./youtube-deep-2ad-fhv/yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_1.jpg) | `maWPOLqa1aE` | *MODS*: Toyota `2.2 D-CAT` DPF, EGR və 5-ci injektor sistem izahı (`1`) |
+| [`yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_2.jpg`](./youtube-deep-2ad-fhv/yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_2.jpg) | `maWPOLqa1aE` | *MODS*: `2AD-FHV` yanacaq & egzoz diaqnostika sxemləri (`2`) |
+| [`yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_3.jpg`](./youtube-deep-2ad-fhv/yt_maWPOLqa1aE_mods_dcat_dpf_egr_5th_3.jpg) | `maWPOLqa1aE` | *MODS*: `2.2 D-CAT` təmir ardıcıllığı və tipik səhvlər (`3`) |
+| [`yt_OYUiejWKH40_carsdoc_2adfhv_intake_egr_1.jpg`](./youtube-deep-2ad-fhv/yt_OYUiejWKH40_carsdoc_2adfhv_intake_egr_1.jpg) | `OYUiejWKH40` | *Cars Doctor*: `2AD-FHV` 177hp EGR və qəbul kollektorunun sökülməsi (`1`) |
+| [`yt_OYUiejWKH40_carsdoc_2adfhv_intake_egr_2.jpg`](./youtube-deep-2ad-fhv/yt_OYUiejWKH40_carsdoc_2adfhv_intake_egr_2.jpg) | `OYUiejWKH40` | *Cars Doctor*: `2AD-FHV` kollektor və klapanların tam təmizlənmiş halı (`2`) |
+| [`yt_OG8zpZszoRk_kovsh_2adfhv_seized_piezo_1.jpg`](./youtube-deep-2ad-fhv/yt_OG8zpZszoRk_kovsh_2adfhv_seized_piezo_1.jpg) | `OG8zpZszoRk` | *СТО Ковш*: `2AD-FHV` yapışmış Piezo injektorun fırlatma ilə qırılması (`1`) |
+| [`yt_OG8zpZszoRk_kovsh_2adfhv_seized_piezo_2.jpg`](./youtube-deep-2ad-fhv/yt_OG8zpZszoRk_kovsh_2adfhv_seized_piezo_2.jpg) | `OG8zpZszoRk` | *СТО Ковш*: `2AD-FHV` zədələnmiş Piezo qayıdış sızması diaqnostikası (`2`) |
