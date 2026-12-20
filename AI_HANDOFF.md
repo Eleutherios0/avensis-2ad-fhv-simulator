@@ -110,5 +110,6 @@ npm run preview      # Preview built dist/ on :5173
 - `docs/2ad-fhv-master-encyclopedia.md` & `docs/Toyota-Avensis-T25-2AD-FHV-Master-Book.pdf` — Complete 83-page compiled technical encyclopedia (Edition 2.0, 148 images).
 - `docs/my-avensis-techstream-datalist.md` — Exact 117 Techstream PIDs from the owner's car.
 - `docs/avensis-t25-3d-spatial-blueprint.md` & `docs/avensis-t25-dcat-bay-locations.md` — Verified engine-bay spatial layout.
-- `docs/avensis-t25-oem-tsb-recalls-forums.md`, `docs/forum-knowledge-base.md`, `docs/avensis-t25-exhaustive-youtube-archive.md` — Forum, OEM/TSB, and YouTube teardown findings.
-- `docs/reference-media/INDEX.md` — Indexed archive of all reference photos, NCF288E/RM01N3E diagrams, and EWD pages.
+- `docs/avensis-t25-oem-tsb-recalls-forums.md`, `docs/forum-knowledge-base.md`, `docs/avensis-t25-exhaustive-youtube-archive.md` — Forum, OEM/TSB, and deep YouTube teardown findings.
+- `docs/youtube-mega-catalog-all-videos.md` — Exhaustive searchable catalog of **763** categorized `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` YouTube videos across 65 crawled mechanic channels & 8 engineering subsystems.
+- `docs/reference-media/INDEX.md` — Master index of **629** real HD teardown photos (`youtube-mega-archive/` + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.

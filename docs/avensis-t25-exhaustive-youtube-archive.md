@@ -36,8 +36,10 @@
 
 ## 3. İndekslənmiş Foto-Kadrlar
 - `docs/reference-media/youtube-exhaustive/` — **12** real foto-kadr (`INDEX.md` Bölmə 9)
-- `docs/reference-media/youtube-deep-2ad-fhv/` — **31** yeni HD foto-kadr (`INDEX.md` Bölmə 10)
-- Ümumi indekslənmiş layihə media bazası: **165** rəsmi sxem və real foto-kadr (`docs/reference-media/INDEX.md`).
+- `docs/reference-media/youtube-deep-2ad-fhv/` — **31** HD foto-kadr (`INDEX.md` Bölmə 10)
+- `docs/reference-media/youtube-mega-archive/` — **464** yeni HD foto-kadr (8 alt-sistem qovluğu, `INDEX.md` Bölmə 11)
+- Ümumi indekslənmiş layihə media bazası: **629** rəsmi sxem və real HD foto-kadr (`docs/reference-media/INDEX.md`).
+- **763 videonun tam axtarıla bilən kataloqu:** `docs/youtube-mega-catalog-all-videos.md`
 
 ---
 
@@ -68,3 +70,33 @@
 ### 4.2. *ТехноМеханик32* Kanalından Əlavə İndekslənmiş `Avensis T25 / 2AD-FHV` Videoları (21 Video)
 - **Mühərrik & Mexanika:** `tWcuYWT2Nt0`, `tbffLKapHkg`, `7jaFMkm-K28`, `b1q40wb_9J0`, `OeTxGSQ3ALQ`, `GmTqmGAHPOM`, `BFqeoRbFG3Y`, `r0a_LYz3V7Q`, `9lc8KhThQ14`, `eK1iVMf_A94`
 - **Yanacaq, EGR, Turbo, Soyutma & Elektrik:** `bMc85uoCagw`, `f_RyUEq8aPs`, `nQ7iVMnMgkU`, `bleH9VQ-NjU`, `y2HK4ugfc4A`, `FT3LGj_JkRc`, `kPp3AA4CdGI`, `iPKHo4KGzqA`, `oHF7yugpbrQ`, `RchFudW04Dk`, `Eoq4zFZF7cU`
+
+
+---
+
+## 5. Tam YouTube Meqa-Taraması — 90 Çoxdilli Sorğu + 65 Usta Kanalı (1,667 Video → 763 Uyğun → 140 Praktiki Təmir Videosu, 464 Yeni HD Kadr & 45 Transkript)
+
+> **Tam 763 videolu kataloq:** [`docs/youtube-mega-catalog-all-videos.md`](./youtube-mega-catalog-all-videos.md)
+> **464 yeni HD foto-kadr (8 alt-sistem qovluğu):** `docs/reference-media/youtube-mega-archive/` (`31.04 MB`, `INDEX.md` Bölmə 11)
+
+### 5.1. Alt-Sistemlər Üzrə Çıxarılan Yeni HD Foto-Kadrlar
+- **`01-engine-core-head-gasket/`:** **65 HD kadr** (`29` video kataloqda) — başlıq araqatı (`GBC`), blok/porşen, zəncir metkaları, şamlar, şkiv, roliklər
+- **`02-piezo-injectors-fuel-hp3/`:** **81 HD kadr** (`69` video) — Denso Piezo `23670-0R040`, qayıdış (обратка) testləri, quyu frezerlənməsi, şayba qalınlığı, kodlaşdırma, `HP3/SCV`
+- **`03-egr-intake-throttle/`:** **70 HD kadr** (`64` video) — EGR klapanı/soyuducusu, qəbul kollektoru, qofra hava borusu, karter qazları şlanqı, `MAF/MAP`
+- **`04-dpnr-5th-injector-exhaust/`:** **74 HD kadr** (`49` video) — 5-ci injektor dəyişilməsi/yoxlanması, DPNR/DPF, `P2002`, ağ/qara tüstü səbəbləri
+- **`05-turbo-vnt-vacuum/`:** **50 HD kadr** (`55` video) — CT16V turbo kartric (`Rumpfgruppe`), VNT aktüator, vakuum/təzyiq sensorları, interkuler
+- **`06-transmission-clutch-drivetrain/`:** **27 HD kadr** (`10` video) — EA60 6MT, mufta/sıxıcı yataq (`CSC`), ikikütləli nazimçarx (`DMF`), oxlar
+- **`07-electrical-alternator-starter-ecu/`:** **49 HD kadr** (`24` video) — alternator/starter sökülməsi, osiloskop səhər işə düşmə diaqnostikası, `ABS` sensoru, `TRC/VSC`, `B2799`
+- **`08-cooling-chassis-overview/`:** **48 HD kadr** (`463` video) — antifriz, yağ/filtr alt qapaqları, arxa stupitsa podşipniki, tam `2AD-FHV` sökülmə/yığılma seriyaları
+
+### 5.2. 45 Yeni Transkriptdən Çıxarılan Əsas Praktiki & Mühəndislik Kəşfləri
+1. **İnjiektor quyusunun dərinliyi & frezerləmə (`pfX6oLti6-A`, `NvMqRK-2CjQ` — *MB*):** `2.2 D-CAT`-da köhnə mis şayba yanığı təmizləndikdə yatağın dərinliyi ölçülüb frezerlənməli və düzgün qalınlıqlı ağ örtüklü OEM şayba qoyulmalıdır — əks halda kompressiya sızır və ucluq yanır.
+2. **Piezo injektorun ECU-ya yazılması (`GDqpOX4VV8A` — *Honest_Mike*):** 4 ədəd yeni `2AD-FHV` piezo injektoru **30 simvollu kompensasiya kodları Techstream ilə ECU-ya yazılmadan** quraşdırıldıqda maşında 30,000 km boyunca aşağı dövrlərdə dartma ("подрыв на низах") olmur.
+3. **1200 RPM-də taqqıldayan injektorun tapılması & "test-planlı" işlənmiş injektor tələsi (`7jaFMkm-K28`, `tbffLKapHkg` — *ТехноМеханик32*):** Yüksüz halda fiş çıxarmaq taqqıldayan piezo injektoru göstərmir — səs yalnız `~1200 RPM` yük altında üzə çıxır; Almaniya razborkasından test-planla alınan `23670-0R040` belə qayıdış testində sıradan çıxmış ola bilər.
+4. **5-ci injektorun ləğv/bağlanma təsiri (`ssIOsy1u83E`, `oR77BnH7Ptg`, `FtsMu3aGLTQ`, `8vhA2UUHovY` — *MB*):** 5-ci injektoru mexaniki bağladıqda tüstü dərhal kəsilir, lakin `~35–45 km` sonra ECU `VSC/TRC/Check` (`DPNR` regenerasiya xətası) yandırır; həmçinin D-CAT 5-ci injektorunun korpus/bağlantı versiyaları fərqlənir.
+5. **Karter qazları borusunun daşlaşması & qofra hava borusu (`vwCZ5cuhlKo`, `D0I-a1nDVKE` — *MB*):** `Avensis T25 2.2 D-CAT`-da karter qazları şlanqı istidən plastik kimi bərkiyib partlayır; filtr → turbo qofra borusu da çatlayaraq `MAF`-dan sonrakı hesablanmamış hava sızması yaradır.
+6. **Avensis T25 `2.2` EGR sökülməsi alət siyahısı (`kq4508FBQAc` — *Marco Feller*, `p0Dx8wOIQrE` — *Life is Life*):** `12 mm` başlıq + uzadıcı, `10 mm` açar, `5 mm` altıbucaqlı; cəmi **6 bərkidici** (`4 bolt + 2 qayka`, biri alt-arxada gizlidir); his mütləq **bayıra doğru** təmizlənməlidir. Nazik paslanmayan polad EGR tıxac lövhələri vibrasiyadan yanıb hava çəkir (`s1sZDdsZdY4`).
+7. **2-ci silindr `GBC` yanması & blok çökməsi (`lyJqZ4c_6Ew` — *PAPAmotorsDnepr*, `DOa6Z3f-DtI` — *ЗaSTO*):** `2AD` mühərriklərində başlıq araqatının yanması demək olar həmişə **2-ci silindrdən** soyutma kanalına keçir (radiator şlanqları "qazlı su kimi" şişir); alüminium blok səthinin çökməsi (`просел блок`) xətkeşlə yoxlanılmalıdır.
+8. **Alternator yağlanması & `ABS` sensoru (`h5wtC3aQ8tI`, `iPKHo4KGzqA` — *ТехноМеханик32*):** `2AD-FHV` Denso alternatoru üstündən yağ axdıqda içi yağla dolur (yuyulub üfürüldükdə fırçalar/kollektor sağlam çıxa bilir); aşağı sürətdə tormozda uğultu + `ABS` kod 31 bəzən yerindən çıxmış ABS sensorundan olur.
+9. **Turbo kartric bərpası (`sjlZlb-Suvk` — *Johann Auto Reparatur*):** Bütün turbonu dəyişmək əvəzinə yalnız daxili kartrici (`Rumpfgruppe` / CHRA, ~250€) dəyişməklə `2.2` turbo tam bərpa olunur.
+10. **Qızdırıcı şamlar (`c3ky4c_q1HA` — *MB*) & yağ dəyişmə qapaqları (`FT3LGj_JkRc` — *ТехноМеханик32*) & arxa stupitsa (`eYfNpWpvAQA` — *MB*):** `-10°C`-də çətin işə düşmə zamanı 4 şamın ardıcıl dəyişilməsi; alt qoruyucuda yağ boşaltma və filtr üçün 2 ayrı zavod lyuku; arxa təkər podşipniki ayrılmır, bütöv stupitsa bloku kimi dəyişilir.
