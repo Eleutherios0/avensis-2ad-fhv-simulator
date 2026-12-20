@@ -1,7 +1,7 @@
 # Toyota Avensis T25 (`2AD-FHV` / `2AD-FTV` / `2.2 D-CAT`) — Tam YouTube Meqa-Kataloqu (100% Limitsiz Çıxarış)
 
-> **Tarama miqyası:** 202 çoxdilli/OEM/səhv-yazılış/simptom/playlist/shorts sorğusu (18 dil) + **95 usta kanalının bütöv video arxivi** + başlıqsız gizli videoların təsvir auditi → **13,264 unikal YouTube videosu** tarandı.
-> **100% Limitsiz Çıxarış Nəticəsi:** Bütün **498 unikal mexaniki & diaqnostika `2AD-FHV / Avensis T25 / D-CAT` videosunun** içinə birbaşa girilib **1277 yeni HD foto-kadr** (`youtube-mega-archive/`, `65.1 MB`, ümumi vizual arxiv: **1456** foto/sxem) və **122 tam transkript** çıxarıldı (`✅ İndekslənib` gözləyən mexaniki video sayı: **0**!).
+> **Tarama miqyası:** 272 çoxdilli/OEM/səhv-yazılış/simptom/tarixi-dövr(`2007–2026`)/playlist/shorts/əlaqəli-qraf sorğusu (18 dil) + **101 usta kanalının bütöv arxivi** + **Filmot.org səs-transkript axtarışı** + **RuTube** + başlıqsız gizli videoların təsvir auditi → **14,827 YouTube + 320 RuTube unikal video** tarandı.
+> **100% Limitsiz Çıxarış Nəticəsi:** Bütün **562 unikal mexaniki & diaqnostika `2AD-FHV / Avensis T25 / D-CAT` videosunun** içinə birbaşa girilib **1464 yeni HD foto-kadr** (`youtube-mega-archive/`, `72.8 MB`, ümumi vizual arxiv: **1643** foto/sxem) və **132 tam transkript** çıxarıldı (`✅ İndekslənib` gözləyən mexaniki video sayı: **0**!).
 
 ---
 
@@ -9,21 +9,21 @@
 
 | Alt-Sistem Qovluğu (`youtube-mega-archive/`) | İşlənmiş Video | Çıxarılan HD Foto | Transkript |
 | :--- | ---: | ---: | ---: |
-| **01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar** | 46 | 130 | 12 |
-| **02. Denso Piezo İnjiektorlar (23670-0R040), HP3 Nasos, SCV, Common Rail & Yanacaq** | 91 | 232 | 25 |
-| **03. EGR Klapanı & Soyuducusu, Qəbul Kollektoru, Drossel, MAF/MAP & Hava Boruları** | 66 | 184 | 10 |
-| **04. DPNR / DPF Katalizatoru, 5-ci İnjiektor, Pipe No.1/2, P2002 & Egzoz** | 48 | 133 | 13 |
-| **05. CT16V VNT Turbo, E-VRV Aktüator, Vakuum Sistemi & İnterkuler** | 32 | 85 | 1 |
-| **06. EA60 6-Pilləli Sürətlər Qutusu, LuK Mufta, İkikütləli Nazimçarx (DMF) & Ötürmə** | 19 | 53 | 8 |
-| **07. Alternator, Starter, EDU/ECU, Techstream, Osiloskop & B2799/Elektrika** | 43 | 115 | 5 |
-| **08. Soyutma Sistemi, Yağlama, Asqı/Şassi & Tam Mühərrik/Kuzov İcmalları** | 132 | 345 | 31 |
+| **01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar** | 55 | 152 | 12 |
+| **02. Denso Piezo İnjiektorlar (23670-0R040), HP3 Nasos, SCV, Common Rail & Yanacaq** | 107 | 280 | 29 |
+| **03. EGR Klapanı & Soyuducusu, Qəbul Kollektoru, Drossel, MAF/MAP & Hava Boruları** | 76 | 218 | 10 |
+| **04. DPNR / DPF Katalizatoru, 5-ci İnjiektor, Pipe No.1/2, P2002 & Egzoz** | 59 | 163 | 17 |
+| **05. CT16V VNT Turbo, E-VRV Aktüator, Vakuum Sistemi & İnterkuler** | 33 | 88 | 1 |
+| **06. EA60 6-Pilləli Sürətlər Qutusu, LuK Mufta, İkikütləli Nazimçarx (DMF) & Ötürmə** | 22 | 61 | 8 |
+| **07. Alternator, Starter, EDU/ECU, Techstream, Osiloskop & B2799/Elektrika** | 47 | 126 | 6 |
+| **08. Soyutma Sistemi, Yağlama, Asqı/Şassi & Tam Mühərrik/Kuzov İcmalları** | 143 | 376 | 32 |
 
 ---
 
 ## 2. Bütün İşlənmiş Mexaniki & Diaqnostika Videoları (Alt-Sistemlər Üzrə)
 
 ### 01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar
-- **İşlənmiş video:** `46` | **HD foto-kadr:** `130` (`docs/reference-media/youtube-mega-archive/01-engine-core-head-gasket/`)
+- **İşlənmiş video:** `55` | **HD foto-kadr:** `152` (`docs/reference-media/youtube-mega-archive/01-engine-core-head-gasket/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -42,8 +42,10 @@
 | 📸 3 HD | [`utjFx1g76bI`](https://www.youtube.com/watch?v=utjFx1g76bI) | Agropasja vs Serwis Vag-Turbo | 7:17 | 24,975 | Wymiana rozrządu 2.0d4d Toyota Rav4 avensis |
 | 📸 3 HD | [`g8raqZ6hvzY`](https://www.youtube.com/watch?v=g8raqZ6hvzY) | Helmut63ful | 1:03 | 18,676 | Toyota Avensis Zylinderkopfdichtung erneuern |
 | 📸 3 HD | [`Nee7Od0Jbuk`](https://www.youtube.com/watch?v=Nee7Od0Jbuk) | TrisFix | 4:31 | 14,824 | How to replace a glow plug relay Toyota Corolla Verso 2.2 diesel D4D |
+| 📸 3 HD | [`cpL3QDqzs5E`](https://www.youtube.com/watch?v=cpL3QDqzs5E) [Filmot] | Sprawdź Zanim Kupisz | 16:31 | 14,002 | 11 Używanych Lexusów, Które Kupują MĄDRZY Polacy (i 3, Których Unikaj) |
 | 📸 3 HD | [`D9hyqUF1yJY`](https://www.youtube.com/watch?v=D9hyqUF1yJY) | QCS engines | 3:50 | 13,306 | toyota rav4 d4d 2ad cylinder head gasket failure |
 | 📸 3 HD | [`_Nefy4LZ3Vs`](https://www.youtube.com/watch?v=_Nefy4LZ3Vs) | Bearwood Brown | 3:07 | 10,415 | TOYOTA  AVENSIS. D4D.Ajusting  Power Steering Belt /PUMP |
+| 📸 4 HD | [`bRGX-X_nodc`](https://www.youtube.com/watch?v=bRGX-X_nodc) [Filmot] | ZeroSto | 19:49 | 9,771 | Niedoceniane AUTA idealne na DAILY do 40000zł |
 | 📸 3 HD | [`35xUDLKnx_g`](https://www.youtube.com/watch?v=35xUDLKnx_g) | Peter Finn the Car Doctor | 16:02 | 9,200 | How to replace Drive Serpentine belt Toyota D4D 2.2 or 2.0. RAV4 Avensis Corolla. Years 2005 to 2015 |
 | 📸 2 HD | [`dVD5nCwhgT0`](https://www.youtube.com/watch?v=dVD5nCwhgT0) | Vladimir Nikolov | 0:31 | 8,872 | Toyota Avensis T25 - problem with compressor |
 | 📸 4 HD | [`wM-johrhNXI`](https://www.youtube.com/watch?v=wM-johrhNXI) | TrisFix | 15:29 | 8,752 | Glow plugs replaced and tested Toyota Corolla Verso 2.2 D4D |
@@ -67,15 +69,22 @@
 | 📸 2 HD + 📝 ru | [`nQ7iVMnMgkU`](https://www.youtube.com/watch?v=nQ7iVMnMgkU) | ТехноМеханик32 | 1:16 | 571 | 16 некоторые моменты по сборке мотора 2ad-fhv |
 | 📸 3 HD | [`Y1EmlmgtC5I`](https://www.youtube.com/watch?v=Y1EmlmgtC5I) | DIYer | 6:26 | 552 | Toyota Avensis 2.0 D4D  how to take Compression test using  the Techstream . |
 | 📸 3 HD | [`y362tNb_pzo`](https://www.youtube.com/watch?v=y362tNb_pzo) | M.2 | 7:57 | 476 | Converting an Auris EA60 to Evora Spec — Ep 1 The Teardown |
+| 📸 3 HD | [`ea21db2ba3fb`](https://rutube.ru/video/ea21db2ba3fb6c843242b345fe31f4fc/) [RuTube] | Интерьерные фантомы | 5:31 | 455 | Таёта Авенсис 2.0 дизель 2004гв замена прокладки клапанной крышки |
+| 📸 3 HD | [`CIELRit6GY8`](https://www.youtube.com/watch?v=CIELRit6GY8) | IS-220D Chronicles | 6:00 | 362 | Stripping Down the Head – Lexus IS 220D Engine Rebuild Begins |
 | 📸 2 HD + 📝 ru | [`bMc85uoCagw`](https://www.youtube.com/watch?v=bMc85uoCagw) | ТехноМеханик32 | 1:43 | 318 | 8 разборка мотора touota 2ad fhv замывка мтора |
 | 📸 2 HD + 📝 ru | [`eK1iVMf_A94`](https://www.youtube.com/watch?v=eK1iVMf_A94) | ТехноМеханик32 | 0:47 | 199 | 5 разборка мотора touota 2ad fhv 350000 km |
 | 📸 3 HD + 📝 ru | [`YuFtrQgzOec`](https://www.youtube.com/watch?v=YuFtrQgzOec) | StarsAutoCom | 6:24 | 186 | 2ADFTV (2.2L) Toyota поршни Teikin 46696AGSTD и 46696AG050 |
+| 📸 2 HD | [`5f1ab3a21a06`](https://rutube.ru/video/5f1ab3a21a0638e57c88c79de96dab38/) [RuTube] | Радужные дачные уголки | 1:49 | 107 | 16 Установка балансиров и продолжение сборки мотора 2ad-fhv |
+| 📸 2 HD | [`79314ba774d8`](https://rutube.ru/video/79314ba774d87c507cada423de53c827/) [RuTube] | Удобства современного минивэна | 1:46 | 92 | 6 разборка мотора touota 2ad fhv  прогар прокладки |
+| 📸 6 HD | [`66ab48a302a3`](https://rutube.ru/video/66ab48a302a33f556afeb44c67a5153f/) [RuTube] | Минивэны: гармония и уют | 5:49 | 65 | 13 Продолжение Сборки мотора 2ad-fhv на toyota avensis |
+| 📸 2 HD | [`ce46467d97f4`](https://rutube.ru/video/ce46467d97f4083e744dcc4d4265c1e7/) [RuTube] | АвтоЛаборатория | 2:14 | 47 | 9 разборка мотора touota 2ad fhv  проверка , дефектовка стартера |
 | 📸 1 HD + 📝 ru | [`bTO6CKXAMV4`](https://www.youtube.com/watch?v=bTO6CKXAMV4) | ТехноМеханик32 | 2:00 | 0 | Ремонт Гбц 2ad-fhv в Германии |
 | 📸 2 HD + 📝 ru | [`pkNZgVoj6tY`](https://www.youtube.com/watch?v=pkNZgVoj6tY) | ТехноМеханик32 | 2:00 | 0 | 3 разбор мотора touota 2ad htv |
 | 📸 1 HD | [`QGHx8QvVlZU`](https://www.youtube.com/watch?v=QGHx8QvVlZU) |  | 2:00 | 0 | Toyota Avensis T25 D4D Timing Belt Replacement #timingbelt #avensis #replacement |
+| ⚠️ Video bağlı/əlçatmaz | [`BuoWbyYfTAE`](https://www.youtube.com/watch?v=BuoWbyYfTAE) |  | 4:00 | 0 | ГБЦ 2AD-FHV за 450$ з гарантією 14 днів! Замовляйте б/в запчастини! |
 
 ### 02. Denso Piezo İnjiektorlar (23670-0R040), HP3 Nasos, SCV, Common Rail & Yanacaq
-- **İşlənmiş video:** `91` | **HD foto-kadr:** `232` (`docs/reference-media/youtube-mega-archive/02-piezo-injectors-fuel-hp3/`)
+- **İşlənmiş video:** `107` | **HD foto-kadr:** `280` (`docs/reference-media/youtube-mega-archive/02-piezo-injectors-fuel-hp3/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -88,7 +97,9 @@
 | 📸 4 HD | [`oLs0LWGYvFw`](https://www.youtube.com/watch?v=oLs0LWGYvFw) | Car DIY Repair | 28:51 | 51,747 | Toyota Avensis, T270, 2.0, D4D, 2011, Diesel injector seal repair.,2008 to 2015. |
 | 📸 3 HD | [`uaocQaYFfT8`](https://www.youtube.com/watch?v=uaocQaYFfT8) | СТО Ковш | 5:12 | 38,573 | Демонтаж закисших форсунок на Lexus IS 2.2d, 2ADFHV, 2ADFTV |
 | 📸 3 HD | [`IRrkRu6V5sU`](https://www.youtube.com/watch?v=IRrkRu6V5sU) | Marewel | 4:36 | 36,879 | Kodowanie wtryskiwaczy Common Rail firmy Denso Toyota D4D 2AD przy użyciu testera G-scan2 |
+| 📸 3 HD | [`eQJicd0UmoU`](https://www.youtube.com/watch?v=eQJicd0UmoU) | The Cubshift | 6:32 | 35,862 | DIY/ How to change oil filter and diesel fuel filter / Toyota Rav4 2.2 D4D |
 | 📸 2 HD + 📝 ru | [`0gEwuWwMz6Q`](https://www.youtube.com/watch?v=0gEwuWwMz6Q) | RC crawler Minsk | 2:51 | 32,879 | Снятие дизельных топливных форсунок Тойота Авенсис 2.0D4D |
+| 📸 3 HD + 📝 ru | [`4uwBvkI2alU`](https://www.youtube.com/watch?v=4uwBvkI2alU) | Алексей tut | 16:50 | 32,687 | замена топливного фильтра Raf 4 2.2D-CAT |
 | 📸 3 HD + 📝 ru | [`07tCjSRhsbY`](https://www.youtube.com/watch?v=07tCjSRhsbY) | Диагностика - жизнь и работа. | 21:44 | 31,922 | Toyota Avensis 2.0 D-4, чистка впуска, чистка форсунок. |
 | 📸 3 HD | [`U-TYjcf6clg`](https://www.youtube.com/watch?v=U-TYjcf6clg) | Habib Rahman | 9:10 | 30,137 | Toyota rav4 2.2/avensis d4d diesel fuel injector cleaning |
 | 📸 3 HD | [`PX_FOaNfW0A`](https://www.youtube.com/watch?v=PX_FOaNfW0A) | Витязь | 10:03 | 26,237 | Замена топливного фильтра на TOYOTA AVENSIS Т27 дизель |
@@ -130,6 +141,7 @@
 | 📸 2 HD | [`CN25a-Zko3E`](https://www.youtube.com/watch?v=CN25a-Zko3E) | Łukasz Pietrzyk | 1:34 | 1,892 | 23670-0R040 |
 | 📸 3 HD | [`vDWFi6NEhCE`](https://www.youtube.com/watch?v=vDWFi6NEhCE) | Рустам Электрик 57 | 3:47 | 1,522 | Тойота Авенсис D4 проблема форсунок и разъема |
 | 📸 3 HD | [`SUOSD7sa2Lc`](https://www.youtube.com/watch?v=SUOSD7sa2Lc) | Autodiagnose | 5:18 | 1,500 | DENSO DST-PC / DENSO-C Control the Cylinder Fuel Cut Avensis 2AD-FHV 2009.avi |
+| 📸 2 HD | [`tf2XVpHee6A`](https://www.youtube.com/watch?v=tf2XVpHee6A) | MaxParts Заболотного | 0:46 | 1,380 | Насос форсунка топливная дизель 2ADFHV Toyota 2,2 Rav4 Avensis Verso оригинал 2367029126 23670-29126 |
 | 📸 3 HD | [`93gz_Ir-Kyw`](https://www.youtube.com/watch?v=93gz_Ir-Kyw) | Kasprzycki Przemek | 5:00 | 1,361 | Toyota avensis 2.2 d-cat 2007 nie odpala. blad P0093 |
 | 📸 2 HD | [`ULB40Annf-8`](https://www.youtube.com/watch?v=ULB40Annf-8) | Yan Gubin | 1:01 | 1,325 | Toyota Avensis 2.0D D-4D, CR Denso, после ремонта форсунок. Мурчит, как котик😸 |
 | 📸 4 HD + 📝 ru | [`tbffLKapHkg`](https://www.youtube.com/watch?v=tbffLKapHkg) | ТехноМеханик32 | 17:39 | 1,310 | How to test a used Denso injector using the example of a 2AD-FHV 23670-0R040 engine injector |
@@ -139,25 +151,36 @@
 | 📸 3 HD + 📝 ru | [`IP4UWJetp7c`](https://www.youtube.com/watch?v=IP4UWJetp7c) | Золотой Ремонт | 4:59 | 1,030 | RAV4 D-CAT Топливные форсунки |
 | 📸 2 HD | [`ExkTZB3bLZg`](https://www.youtube.com/watch?v=ExkTZB3bLZg) | ElektroKAM | 2:22 | 1,017 | Automatyczna magnesówka. Szlifowanie zaworka D-CAT 23670-0R040. Automatic Magnetic Gridner |
 | 📸 3 HD + 📝 ru | [`b1q40wb_9J0`](https://www.youtube.com/watch?v=b1q40wb_9J0) | ТехноМеханик32 | 4:53 | 992 | Removing the fuel injector on a Toyota 2AD-FHV |
+| 📸 3 HD + 📝 ru | [`iUEiycQssgQ`](https://www.youtube.com/watch?v=iUEiycQssgQ) | Михаил Барцевич | 3:04 | 974 | Toyota Avensis T25 2.2 D4D 2AD-FTV 2006 Насос погнал стружку. Замена форсунок, ТНВД и теплообменника |
 | 📸 2 HD | [`Kn_2-5Fj4VA`](https://www.youtube.com/watch?v=Kn_2-5Fj4VA) | Stream Diesel | 0:21 | 928 | Тест 23670-26020 с EDU с авто , на стенде с  Поток CR-2. |
 | 📸 3 HD | [`BLfTNxDtu7I`](https://www.youtube.com/watch?v=BLfTNxDtu7I) | Wayne Shumatt | 3:58 | 752 | 294200-0300 SCV Valve 294000-0306 and 294000-0316 and 294000-0356 and 294000-0369 for TOYOTA |
 | 📸 2 HD | [`FnoE2sG-jXQ`](https://www.youtube.com/watch?v=FnoE2sG-jXQ) | Farming23srx | 1:10 | 748 | Toyota Avensis 2007 2.0D4D ADT250 Injector knock above 1400rpm and Rail Pressure above 450bar. |
 | 📸 4 HD + 📝 ru | [`NvMqRK-2CjQ`](https://www.youtube.com/watch?v=NvMqRK-2CjQ) | MB | 25:30 | 645 | Доделываю мотор после ремонта у мастера# Установка форсунок чистка, фрезеровка колодцев #2.2D-CAT |
+| 📸 3 HD | [`e307c1040846`](https://rutube.ru/video/e307c10408465f937fb112f03763be75/) [RuTube] | Котловая Энциклопедия | 8:13 | 581 | Как самостоятельно проверить какая стучит форсунка на системе комонрейл. touota 2ad-fhv |
 | 📸 2 HD | [`M4Wsbz7cV7o`](https://www.youtube.com/watch?v=M4Wsbz7cV7o) | Огляд автозапчастин від Master Service | 1:24 | 503 | 23670-27030 Форсунка Denso Injector 2.0 D-4D Toyota Avensis 97-03,Rav4 00-05 |
 | 📸 2 HD | [`OFDaK6isIBs`](https://www.youtube.com/watch?v=OFDaK6isIBs) | Kiril Delev | 1:56 | 489 | 2AD-FTV new denso injectors |
 | 📸 2 HD | [`NIZ2RUhLZZ4`](https://www.youtube.com/watch?v=NIZ2RUhLZZ4) | СТО Ковш — Моторы | 0:32 | 477 | Lexus IS II (XE20) 2.2d Common Rail 4-valve 2005–2010. Engine code 2ADFHV |
 | 📸 2 HD | [`BfGnYv6Rytw`](https://www.youtube.com/watch?v=BfGnYv6Rytw) | Ningbo Henshine Precision Machinery Co., Ltd | 1:38 | 389 | 294200-0611 Suction Control Valve DCRS301380 TOYOTA 04226-26030 Engine 2AD-FTV |
 | 📸 2 HD | [`JX7wu8pw1m4`](https://www.youtube.com/watch?v=JX7wu8pw1m4) | JYHY Diesel | 0:24 | 386 | 294200-0300 SCV |
 | 📸 2 HD | [`Y48guLEc7LQ`](https://www.youtube.com/watch?v=Y48guLEc7LQ) | ElektroKAM | 0:54 | 350 | Dokładność szlifu dla płytki Denso Piezo 23670-0R040. Denso Piezo plate grinding accuracy |
+| 📸 3 HD | [`7c36cc8339fd`](https://rutube.ru/video/7c36cc8339fd4cdc150248a69ad23788/) [RuTube] | Удобства на колесах | 4:53 | 237 | Снятие форсунки на Toyota 2adfhv |
 | 📸 2 HD | [`O8Mv3GXBLv0`](https://www.youtube.com/watch?v=O8Mv3GXBLv0) | AS DIESEL | 2:06 | 204 | INJECTEUR DENSO DCRI200110 23670-0R040 |
+| 📸 4 HD | [`fc0d8d1f44da`](https://rutube.ru/video/fc0d8d1f44da2b4e8348d0144f98d5b0/) [RuTube] | Hidden Heaths | 50:44 | 164 | замена форсунки тойота 2.2 d-cat#толщина шайб под форсунки |
+| 📸 3 HD | [`18f146e8b5e8`](https://rutube.ru/video/18f146e8b5e856a70381ba72eda17acb/) [RuTube] | Минивэн тайны | 8:47 | 160 | Kак разобрать форсунку 23670-0r040  Denso . с мотора 2ad-fhv в домашних условиях |
 | 📸 2 HD | [`o7t70HyNt6s`](https://www.youtube.com/watch?v=o7t70HyNt6s) | Bilgin Dizel Denso - Delphi - Bosch -VDO | 0:25 | 131 | 23670-0R030 ** 23670-0R140 ** 23670-0R190 ** 095000-7670 ** |
 | 📸 3 HD | [`tkL_eHRxFTM`](https://www.youtube.com/watch?v=tkL_eHRxFTM) | Carino Auto Parts | 1:06 | 121 | 23670-26011 Diesel Fuel Injector 23670-0R040 / 2370-26020 / 2360-29105 for Toyota RAV4 Avensis 2AD |
+| 📸 3 HD | [`4e0af4ee2862`](https://rutube.ru/video/4e0af4ee28626b3e965f19926d461068/) [RuTube] | Car Caper | 3:04 | 111 | Toyota Avensis T25 2.2 D4D 2AD-FTV 2006 Насос погнал стружку. Замена фор |
+| 📸 3 HD | [`da3e626c98e2`](https://rutube.ru/video/da3e626c98e2a9bdd1f47628bd8e14fd/) [RuTube] | Mystical Marvels | 17:38 | 88 | Как проверить контрактную форсунку denso на примере форсунки с мотора 2ad-fhv  23670-0r040 |
 | 📸 2 HD | [`gD7QN_qX76c`](https://www.youtube.com/watch?v=gD7QN_qX76c) | Wayne Shumatt | 1:30 | 70 | 294200-0300 Válvula SCV de Bomba Diesel Common Rail 294000-0306 y 294000-0316 para Toyota |
+| 📸 4 HD | [`25d7b053db0b`](https://rutube.ru/video/25d7b053db0b77b03af7be278da16787/) [RuTube] | Неопознанные звери автомобильных джунглей | 21:24 | 69 | Сборка форсунки 23670-0r040 denso toyota 2ad-fhv |
 | 📸 2 HD | [`cZmt8reqooc`](https://www.youtube.com/watch?v=cZmt8reqooc) | Ningbo Henshine Precision Machinery Co., Ltd | 0:29 | 65 | OEM & ODM 04226 26040 SCV instead of TOYOTA Avensis 2AD-FTV/ Henshine Precision Machinery |
+| 📸 4 HD | [`c09991ffabd3`](https://rutube.ru/video/c09991ffabd35df5d42fcb9c608395bb/) [RuTube] | Смартфонные приключения | 25:30 | 61 | Toyota - Leksus is 2.2 d-cat 2ad-fhv Демонтаж форсунок , чистка , в домашних условиях. |
 | 📸 2 HD | [`BYgPaTpdjsA`](https://www.youtube.com/watch?v=BYgPaTpdjsA) | Hison Li | 0:31 | 58 | 294200-0300 / 2942000300 / SCV valve / made in China |
 | 📸 2 HD | [`thHaqX_S3YQ`](https://www.youtube.com/watch?v=thHaqX_S3YQ) | wydiesel | 0:50 | 55 | DENSO SCV valve 294200-0300  Advantageous supplySupport ODM/OEMHigh quality, low price |
 | 📸 2 HD | [`ucKe0JfzZVE`](https://www.youtube.com/watch?v=ucKe0JfzZVE) | Wayne Shumatt | 1:48 | 51 | 294200-0300 Válvula SCV de Bomba Diesel Common Rail |
+| 📸 2 HD | [`45f89649e5ee`](https://rutube.ru/video/45f89649e5eeda6aa285b889d6b5609c/) [RuTube] | Уборка: аккуратность и чистый порядок | 2:20 | 46 | toyota 2.2 d-cat  проверка форсунок через обратку |
 | 📸 2 HD | [`vc4q58BoBas`](https://www.youtube.com/watch?v=vc4q58BoBas) | Hison Li | 0:31 | 44 | SCV valve / 294200-0300 / for / HP3 / oil pump / 294000-0306 / and / 294000-0316 |
+| 📸 2 HD | [`vEsIMcf-wXw`](https://www.youtube.com/watch?v=vEsIMcf-wXw) | НАРОД АВТО | 0:23 | 44 | электромагнитная форсунка для дизелей Toyota 2.2 D‑4D (2AD‑FTV) |
 | 📸 2 HD | [`s-G9CUCs_F4`](https://www.youtube.com/watch?v=s-G9CUCs_F4) | Hison Li | 1:02 | 35 | Common rail pump parts / SCV valve / 294200-0300 / 2942000300  /  294200-0670 / 2942000670 |
 | 📸 2 HD | [`cmZSqquLoZc`](https://www.youtube.com/watch?v=cmZSqquLoZc) | NANT Test Equipments Co.,Ltd | 0:32 | 24 | NEW SUCTION CONTROL VALVE 294200-0300 SCR valve |
 | 📸 2 HD | [`MSGM-nBdU-8`](https://www.youtube.com/watch?v=MSGM-nBdU-8) | Hison Li | 1:13 | 17 | Hot sell / SCV valve / 294200-0300 / for HP3 / oil pump / 294000-0306 / and  / 294000-0316 |
@@ -170,9 +193,11 @@
 | 📸 2 HD | [`h4q67OksOWk`](https://www.youtube.com/watch?v=h4q67OksOWk) | FCRS-Mark | 0:46 | 3 | SCV valve  OE:294200-0300 |
 | 📸 2 HD | [`I8vYXddJ5VQ`](https://www.youtube.com/watch?v=I8vYXddJ5VQ) | Guolian Yunchuang Diesel Common Rail | 0:32 | 2 | Diesel Fuel Pump Suction Control Valve 294200-0300 04226-0L030for TOYOTA |
 | 📸 1 HD + 📝 ru | [`0F5w3MwuTBY`](https://www.youtube.com/watch?v=0F5w3MwuTBY) | Юрій Кріль | 2:00 | 0 | Диагностика рулевой рейки ГУР Avensis T 250 DIESEL |
+| 📸 3 HD + 📝 ru | [`PmOv_1pWzQY`](https://www.youtube.com/watch?v=PmOv_1pWzQY) |  | 4:00 | 0 | Toyota RAV4 Diesel 2.2 замена топливного фильтра 23390-33030 |
+| 📸 3 HD + 📝 ru | [`dGn8rI8YNhk`](https://www.youtube.com/watch?v=dGn8rI8YNhk) |  | 4:00 | 0 | Lexus is 2.2d-cat .2006. прочистка форсунок своими руками |
 
 ### 03. EGR Klapanı & Soyuducusu, Qəbul Kollektoru, Drossel, MAF/MAP & Hava Boruları
-- **İşlənmiş video:** `66` | **HD foto-kadr:** `184` (`docs/reference-media/youtube-mega-archive/03-egr-intake-throttle/`)
+- **İşlənmiş video:** `76` | **HD foto-kadr:** `218` (`docs/reference-media/youtube-mega-archive/03-egr-intake-throttle/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -200,6 +225,7 @@
 | 📸 2 HD + 📝 ru | [`A_r_D_b1Hk0`](https://www.youtube.com/watch?v=A_r_D_b1Hk0) | chaos | 2:51 | 33,000 | тойота авенсис клапан ЕГР |
 | 📸 2 HD | [`G_JYEwWmjFk`](https://www.youtube.com/watch?v=G_JYEwWmjFk) | sandy anderson | 2:35 | 31,722 | Toyota Avensis D4D fault code P400 - EGR! |
 | 📸 3 HD | [`mMt3qi3vOIw`](https://www.youtube.com/watch?v=mMt3qi3vOIw) | TrisFix | 7:48 | 31,623 | How I cleaned a EGR valve  on a Toyota D4D 2.2 diesel |
+| 📸 3 HD | [`mvYbD3VsAp8`](https://www.youtube.com/watch?v=mvYbD3VsAp8) | Гаражний майстер | 8:11 | 30,605 | Чистка EGR-клапана на Toyota Avensis 2.0d 2008 року |
 | 📸 3 HD | [`dNn0jOE69R4`](https://www.youtube.com/watch?v=dNn0jOE69R4) | EGR Valvula (Todo tipo de válvulas EGR) | 6:49 | 27,243 | ANULACION VALVULA EGR TOYOTA / LEXUS 2.0 / 2.2 D-4D D-CAT |
 | 📸 2 HD | [`djS-WttvUxE`](https://www.youtube.com/watch?v=djS-WttvUxE) | Sim | 1:44 | 27,012 | DTC P0400 SOLVED Toyota Avensis Verso 2.0 D4D |
 | 📸 3 HD | [`lRR5qJHh4HY`](https://www.youtube.com/watch?v=lRR5qJHh4HY) | Davi taller | 13:31 | 27,000 | CLEAN EGR* TOYOTA Avensis T25 🛠️ |
@@ -208,6 +234,7 @@
 | 📸 3 HD | [`cQpoPY05gxE`](https://www.youtube.com/watch?v=cQpoPY05gxE) | NAPRAWY AUT KROK PO KROKU | 6:27 | 24,604 | 2.0 D4D EGR CLEANING 2007 TOYOTA AVENSIS T25 EGR VALVE REMOVAL LOCATION |
 | 📸 3 HD | [`wNzT4IELxVY`](https://www.youtube.com/watch?v=wNzT4IELxVY) | sandy anderson | 8:02 | 24,325 | Toyota Avensis (2007) D4D - EGR clogged up |
 | 📸 2 HD | [`g-CTttbtlt0`](https://www.youtube.com/watch?v=g-CTttbtlt0) | CarStudio | 2:27 | 24,000 | Toyota Avensis 2008 Замена воздушного фильтра салона |
+| 📸 3 HD | [`14FfxSZizjU`](https://www.youtube.com/watch?v=14FfxSZizjU) | Денискины рассказы | 2:48 | 22,547 | Снятие клапана ЕГР ( EGR ) TOYOTA AVENSIS Disel D4D/ Клапан ЕГР EGR Тойота Авенсис Дизель D-4D Д4Д |
 | 📸 3 HD + 📝 ru | [`s1sZDdsZdY4`](https://www.youtube.com/watch?v=s1sZDdsZdY4) | Виготовлення прокладок Ремсервіс | 2:54 | 21,981 | Toyota 2.2 D-CAT EGR Valve Removal EGR |
 | 📸 2 HD | [`Xi8Y0g5Ahec`](https://www.youtube.com/watch?v=Xi8Y0g5Ahec) | MP Automotive 🏁 | 2:42 | 21,786 | Lexus IS220d - Cleaning Your EGR Valve |
 | 📸 3 HD | [`LEGhi-nkfLU`](https://www.youtube.com/watch?v=LEGhi-nkfLU) | LC Motor Vehicle Repair | 11:19 | 19,105 | 2008 Toyota Rav4 2.2 D4D - Disconnected EGR Valve causing 4X4 and VSC Errors (Rav4 Series, Part 2) |
@@ -219,8 +246,10 @@
 | 📸 3 HD + 📝 ru | [`_tXYWnNKh-g`](https://www.youtube.com/watch?v=_tXYWnNKh-g) | Электрик. Чехия / Германия. | 5:43 | 12,688 | Toyota Avensis 2005, D-4D, 85 кВт, 2.0, Toyota Avensis чистка вентиля, клапана ЕГР .￼ |
 | 📸 3 HD | [`_akrs2QxGHQ`](https://www.youtube.com/watch?v=_akrs2QxGHQ) | Car DIY Repair | 4:15 | 11,512 | Toyota Avensis 2.0 D4D T27 EGR gasket replacement, 2008 to 2015. |
 | 📸 3 HD | [`hgf1TPH8XZw`](https://www.youtube.com/watch?v=hgf1TPH8XZw) | SDA Electrical Repairs | 4:55 | 11,089 | Toyota Avensis P0400 Egr Flow Fault |
+| 📸 3 HD | [`nv1b8j66m6g`](https://www.youtube.com/watch?v=nv1b8j66m6g) [Filmot] | Mácsai Andor Auto 4 Mobility | 16:17 | 10,997 | Vajon jó vétel egy Lexus IS220D?! -  Használt Teszt |
 | 📸 3 HD | [`wngTgbtdyy0`](https://www.youtube.com/watch?v=wngTgbtdyy0) | Dpf Cleaning Ltd | 15:05 | 10,418 | Lexus IS220d Limp mode egr fault. |
-| 📸 4 HD | [`8fDH32eJtVw`](https://www.youtube.com/watch?v=8fDH32eJtVw) | Stanhope Auto repair Centre Wardak | 52:10 | 8,895 | Toyota Corolla Verso 2.2 Diesel  2AD-FTV P0400 DTC Investigated, EGR Valve Cleaned. |
+| 📸 4 HD | [`ZWqfmiClte4`](https://www.youtube.com/watch?v=ZWqfmiClte4) [Filmot] | Auto Fakty Polska | 17:21 | 9,805 | NAJGORSZE MODELE NAJLEPSZYCH MAREK Toyota, Honda, Mazda, Których NIE KUPUJ (Sprawdzone Usterki) |
+| 📸 8 HD | [`8fDH32eJtVw`](https://www.youtube.com/watch?v=8fDH32eJtVw) | Stanhope Auto repair Centre Wardak | 52:10 | 8,895 | Toyota Corolla Verso 2.2 Diesel  2AD-FTV P0400 DTC Investigated, EGR Valve Cleaned. |
 | 📸 3 HD | [`mh6W8EEjMvw`](https://www.youtube.com/watch?v=mh6W8EEjMvw) | Mega2012ification | 7:47 | 8,545 | Toyota Avensis Verso D4D 2002 EGR Cleaning. |
 | 📸 3 HD | [`m3KVzRS8vDo`](https://www.youtube.com/watch?v=m3KVzRS8vDo) | geekwise | 10:50 | 7,531 | How to Clean or Replace EGR Valve Toyota Avensis 2009 T27 2.0 / 2.2 D-4D DIY Guide |
 | 📸 2 HD | [`NdvH9IfI7gU`](https://www.youtube.com/watch?v=NdvH9IfI7gU) | Evgeny Harin | 0:34 | 6,897 | Corolla verso d-cat agr, чистка впускного коллекто |
@@ -233,6 +262,7 @@
 | 📸 3 HD | [`bbydg0H4G8s`](https://www.youtube.com/watch?v=bbydg0H4G8s) | R R | 3:29 | 2,608 | Toyota auris avensis rav4 2.2 d4d d cat EGR |
 | 📸 3 HD | [`2D55Jp94P34`](https://www.youtube.com/watch?v=2D55Jp94P34) | vovik-zt Автоелектроніка | 4:22 | 2,275 | Погано їде, пропала тяга, помилка EGR P0400 - Toyota Rav4 2.2d D-CAT |
 | 📸 3 HD | [`V5d7txiC8t4`](https://www.youtube.com/watch?v=V5d7txiC8t4) | DieselDemon | 13:52 | 1,946 | Cleaning the EGR valve on my IS220D! |
+| 📸 4 HD | [`bUhNk0d4Vu4`](https://www.youtube.com/watch?v=bUhNk0d4Vu4) | Stanhope Auto repair Centre Wardak | 49:50 | 1,806 | Case Study Toyota Corolla Verso 2.2 2AD-FTV P0107 Investigated, MAP Sensor Testing. |
 | 📸 2 HD | [`6Pc7R5XFRQY`](https://www.youtube.com/watch?v=6Pc7R5XFRQY) | UKCC Auto Techs | 1:32 | 1,637 | Toyota Avensis 2 0 d4d 3-stage carbon cleaning for EGR and performance issues |
 | 📸 2 HD | [`YN8OpY9rIRY`](https://www.youtube.com/watch?v=YN8OpY9rIRY) | Autodiagnose | 1:14 | 1,300 | DENSO DST-PC / DENSO-C Throttle System Reset Mazda3 2.2L 2009 DENSO |
 | 📸 4 HD + 📝 ru | [`1cDbT0ZnWtA`](https://www.youtube.com/watch?v=1cDbT0ZnWtA) | MB | 20:05 | 1,250 | EGR replacement Toyota 2.2 D-CAT 2AD-FHV |
@@ -241,10 +271,15 @@
 | 📸 2 HD | [`HDVrTGFemOg`](https://www.youtube.com/watch?v=HDVrTGFemOg) | Autodiagnose | 0:36 | 983 | DENSO DST-PC / DENSO-C MAF Sensor Learning Reset Mazda3 2.2L 2009 DENSO |
 | 📸 3 HD | [`6sb25McV0EE`](https://www.youtube.com/watch?v=6sb25McV0EE) | Autodiagnose | 2:04 | 981 | DENSO DST-PC / DENSO-C Diesel Throttle Target Angle Avensis 2AD-FTV 2009 DENSO |
 | 📸 3 HD | [`ev0tzHORbm8`](https://www.youtube.com/watch?v=ev0tzHORbm8) | Classic Car Bunker | 14:26 | 740 | Egr Valve Fail on Lexus IS220D |
+| 📸 3 HD | [`E8uylRpV8cU`](https://www.youtube.com/watch?v=E8uylRpV8cU) | Sseb62 | 6:42 | 715 | Démontage vanne EGR Toyota Avensis 2.0 D-4D (T27) |
 | 📸 2 HD | [`Spe9Ctii6_s`](https://www.youtube.com/watch?v=Spe9Ctii6_s) | Autodiagnose | 1:30 | 284 | DENSO DST-PC / DENSO-C Throttle Angle - Commanded Mazda3 2.2L 2009 DENSO |
+| 📸 3 HD | [`YOEWtjfEhZk`](https://www.youtube.com/watch?v=YOEWtjfEhZk) | Micro Gen | 3:45 | 246 | TOYOTA AVENSIS 2.0 D4D 116KM  2004r. EGR Problem |
+| 📸 3 HD | [`hGzDGTQU2lc`](https://www.youtube.com/watch?v=hGzDGTQU2lc) | IS-220D Chronicles | 3:26 | 70 | Tubular Manifold Progress – Big Developments Coming for the IS 220D Build |
+| 📸 4 HD | [`e07f536a4791`](https://rutube.ru/video/e07f536a47915d0458af62d6c267499d/) [RuTube] | Технический анализ | 25:03 | 29 | Limpieza admision y Valvula EGR Toyota Auris 2.2 D-4D Motor 2AD-FHV 177Cv |
+| ⚠️ Video bağlı/əlçatmaz | [`DIJMOz8or7A`](https://www.youtube.com/watch?v=DIJMOz8or7A) | MeineMeinung | 15:35 | 60,569 | Toyota Avensis D-4D 2.0 116hp - Power loss with warm engine - EGR valve? Removal, cleaning, insta... |
 
 ### 04. DPNR / DPF Katalizatoru, 5-ci İnjiektor, Pipe No.1/2, P2002 & Egzoz
-- **İşlənmiş video:** `48` | **HD foto-kadr:** `133` (`docs/reference-media/youtube-mega-archive/04-dpnr-5th-injector-exhaust/`)
+- **İşlənmiş video:** `59` | **HD foto-kadr:** `163` (`docs/reference-media/youtube-mega-archive/04-dpnr-5th-injector-exhaust/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -253,12 +288,17 @@
 | 📸 3 HD + 📝 ru | [`K6MgGLlVvmQ`](https://www.youtube.com/watch?v=K6MgGLlVvmQ) | MODS | 9:06 | 119,239 | (ModS.lv) - Toyota Corolla 2.2 D-CAT DPF Filter, 5th Injector, EGR Valve. |
 | 📸 3 HD | [`SmKJIHax1vY`](https://www.youtube.com/watch?v=SmKJIHax1vY) | TCA Meca | 11:30 | 117,329 | How to Replace the 5th Injector: Rav4.3, 2.2 177hp, Clean Power, 2AD-FHV |
 | 📸 3 HD + 📝 ru | [`htt7o7oKKAI`](https://www.youtube.com/watch?v=htt7o7oKKAI) | MODS | 3:26 | 107,712 | (ModS.lv) - Toyota Avensis 2.2d4d and 2.2dcat - why it smokes and jerks and how to solve the prob... |
+| 📸 4 HD + 📝 ru | [`Gu8fA2kl4fk`](https://www.youtube.com/watch?v=Gu8fA2kl4fk) [Filmot] | MODS | 51:50 | 107,055 | 🆘 Удалил САЖЕВЫЙ или он НЕ ИСПРАВЕН? ❌ С 2025 Ты НЕ ПРОЙДЕШЬ ТО! 😵 НОВЫЕ ПРАВИЛА для ДИЗЕЛЯ это...😧 |
 | 📸 4 HD + 📝 ru | [`SrHTzGCNDAE`](https://www.youtube.com/watch?v=SrHTzGCNDAE) | ChipDiag.ru | 26:54 | 89,535 | Toyota Avensis 2AD DCAT - Чип, ЕГР, Сажевый, Катализатор |
 | 📸 3 HD | [`2LqRFpemprQ`](https://www.youtube.com/watch?v=2LqRFpemprQ) | golf Wagen | 11:20 | 65,385 | Toyota Avensis DPF pressure exhaust sensor change |
+| 📸 3 HD | [`pQ3sxkLPlVk`](https://www.youtube.com/watch?v=pQ3sxkLPlVk) [Filmot] | Gerard Burke | 13:38 | 53,508 | Toyota D4D - DPF Fault Won't Clear - How To DIY - Found & Fixed |
+| 📸 3 HD | [`2KJvmqSVo6Q`](https://www.youtube.com/watch?v=2KJvmqSVo6Q) [Filmot] | MP Automotive 🏁 | 14:49 | 47,937 | So you want to buy a Lexus IS220d? -  Review |
 | 📸 4 HD | [`lBtKJdhFxSk`](https://www.youtube.com/watch?v=lBtKJdhFxSk) | O'Rileys Autos | 21:17 | 43,489 | Toyota Rav 4 2.2 D4D D-Cat P2002 Particulate Trap Efficiency Below Threshold |
 | 📸 3 HD | [`W2Q-fb_Md8Q`](https://www.youtube.com/watch?v=W2Q-fb_Md8Q) | Car-Soft Truck Service | 1:21 | 42,428 | Regeneracja DPF Toyota Rav4 2.2 D-Cat |
+| 📸 4 HD + 📝 ru | [`4Buzngvat-I`](https://www.youtube.com/watch?v=4Buzngvat-I) [Filmot] | MODS | 27:25 | 42,094 | Как ПРАВИЛЬНО обслуживать автомобиль Toyota и нужно ли это делать? |
 | 📸 4 HD + 📝 ru | [`EA8uiXRIRF0`](https://www.youtube.com/watch?v=EA8uiXRIRF0) | MODS | 26:00 | 40,793 | Переделка Toyota Avensis после некачественного удаления систем ЕГР и Сажевого фильтра |
 | 📸 3 HD | [`V7x414AWJpA`](https://www.youtube.com/watch?v=V7x414AWJpA) | AutoTeam.MS / DPF Service vom Profi | 1:50 | 36,296 | Toyota RAV4 2.2D-CAT Partikelfilter Problem ?? DPF off / Deaktivierung |
+| 📸 4 HD + 📝 ru | [`KahaAvEW3W8`](https://www.youtube.com/watch?v=KahaAvEW3W8) [Filmot] | MODS | 32:16 | 36,227 | Toyota + Lexus - ПРОБЛЕМЫ должен знать каждый Покупатель и Владелец! Все в одном видео. |
 | 📸 2 HD | [`hMCGxK5uOHg`](https://www.youtube.com/watch?v=hMCGxK5uOHg) | Bogdan Vasile | 0:36 | 34,788 | avensis d cat after dpf removal sound |
 | 📸 2 HD | [`Ee1UsO30wns`](https://www.youtube.com/watch?v=Ee1UsO30wns) | Fido | 0:47 | 30,000 | AVENSIS DCAT 5 wtrysk INIECTOR. |
 | 📸 3 HD | [`BWPKM2BCEA8`](https://www.youtube.com/watch?v=BWPKM2BCEA8) | DS SERWIS | 4:10 | 28,880 | Wtryski Denso Toyota Avensis 23670-0g010 2.0 d4d Regeneracja |
@@ -273,6 +313,7 @@
 | 📸 4 HD | [`hsEySZsDDc8`](https://www.youtube.com/watch?v=hsEySZsDDc8) | PORADNIK MECHANIORA | 2:12:10 | 19,023 | TOYOTA AVENSIS T25 WTRYSKI, POKRYWA ZAWORÓW I ALTERNATOR, |
 | 📸 2 HD | [`44JvYE8PKtY`](https://www.youtube.com/watch?v=44JvYE8PKtY) | Quantum - DPF Cleaning Centre | 0:42 | 18,651 | Toyota Rav-4 2.2 D-CAT DPF Cleaning |
 | 📸 2 HD | [`4owK4GE4pJo`](https://www.youtube.com/watch?v=4owK4GE4pJo) | Stevodiag | 2:39 | 18,010 | Toyota Avensis 2,0, DPF problem |
+| 📸 3 HD | [`MSsmkXQwO8Y`](https://www.youtube.com/watch?v=MSsmkXQwO8Y) [Filmot] | GigiBelea aka JAX | 11:53 | 14,428 | Toyota White Smoke - ECU Software Update using GTS Techstream - EG-0096T-1011 |
 | 📸 3 HD | [`47xcx3Pv53Q`](https://www.youtube.com/watch?v=47xcx3Pv53Q) | Pensselimies | 5:09 | 13,580 | Toyota Avensis 2.2 d-cat 2006 regenerointivian korjaus. |
 | 📸 3 HD | [`-5e5mrvgOGI`](https://www.youtube.com/watch?v=-5e5mrvgOGI) | Habib Rahman | 5:05 | 13,000 | Toyota rav4 2007 2.2 D 4WD DPF removal |
 | 📸 3 HD | [`7UL2u7xzAiA`](https://www.youtube.com/watch?v=7UL2u7xzAiA) | O'Rileys Autos | 11:14 | 12,197 | Toyota Avensis P1443 & P1438 Diesel Particulate Filter DPF |
@@ -294,11 +335,16 @@
 | 📸 3 HD | [`ryKt02jV734`](https://www.youtube.com/watch?v=ryKt02jV734) | Peter Finn the Car Doctor | 9:03 | 414 | P11/27.  How to Disassemble the Engine Honda Civic 1.8:  EXHAUST MANIFOLD and CATALYST |
 | 📸 2 HD | [`qO3sPFw9ZvE`](https://www.youtube.com/watch?v=qO3sPFw9ZvE) | News2 | 2:11 | 197 | Warrell's Water Way, DLCA and DPNR Comment (Part 2) |
 | 📸 2 HD | [`XDSepDgx7Bg`](https://www.youtube.com/watch?v=XDSepDgx7Bg) | Janka digger and my hobby channel | 1:26 | 138 | Piektā sprausla, kā uzinstalēt Toyota 2ad fhv Fifth nozzle, how to install Toyota 2ad fhv |
+| 📸 2 HD | [`JnHTiXrF_fo`](https://www.youtube.com/watch?v=JnHTiXrF_fo) | 03Jie (愛買媽) | 1:03 | 82 | DPNR |
+| 📸 4 HD | [`bef4045b84c4`](https://rutube.ru/video/bef4045b84c4cd03fae8351b92d4835a/) [RuTube] | Бюджетные автомобили для каждого | 1:48:03 | 37 | Toyota 2.2 177PS D-CAT (2AD-FHV) - DPF reinigen & Turbolader tauschen [2020] |
 | 📸 1 HD + 📝 ru | [`SlX_3vfFw24`](https://www.youtube.com/watch?v=SlX_3vfFw24) | MB | 2:00 | 0 | Проверка форсунки прожига на авто TOYOTA 2.2 D-CAT #наглядноРаботаПятойФорсунки |
 | 📸 2 HD | [`uynIWFliFWk`](https://www.youtube.com/watch?v=uynIWFliFWk) | Autodealer | 2:00 | 0 | Lexus is220d dpf d-cat cleaning on road |
+| 📸 3 HD + 📝 ru | [`apnJOtdjx0E`](https://www.youtube.com/watch?v=apnJOtdjx0E) |  | 4:00 | 0 | ✅ Toyota Corolla Verso 2.2 D-4D 100kw программирование блока управления двигателем Denso DPF EGR |
+| ⚠️ Video bağlı/əlçatmaz | [`JpuwXnDImD8`](https://www.youtube.com/watch?v=JpuwXnDImD8) | Rossco | 0:11 | 7,874 | DPF  back exhaust lexus IS220d |
+| ⚠️ Video bağlı/əlçatmaz | [`xhqDrMVHeI8`](https://www.youtube.com/watch?v=xhqDrMVHeI8) [Filmot] | Filmot-Discovered | 0:00 | 0 | Toyota 2.2 177PS D-CAT (2AD-FHV) - DPF reinigen & Turbolader tauschen [2020] |
 
 ### 05. CT16V VNT Turbo, E-VRV Aktüator, Vakuum Sistemi & İnterkuler
-- **İşlənmiş video:** `32` | **HD foto-kadr:** `85` (`docs/reference-media/youtube-mega-archive/05-turbo-vnt-vacuum/`)
+- **İşlənmiş video:** `33` | **HD foto-kadr:** `88` (`docs/reference-media/youtube-mega-archive/05-turbo-vnt-vacuum/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -306,6 +352,7 @@
 | 📸 3 HD | [`sgR_Cdg9BV0`](https://www.youtube.com/watch?v=sgR_Cdg9BV0) | MICH - TECH | 4:11 | 106,952 | Wymiana TURBO Toyota Avensis 2.2 D4D |
 | 📸 2 HD | [`MkstuZACBQI`](https://www.youtube.com/watch?v=MkstuZACBQI) | Swap Laboratory | 0:24 | 56,159 | #tuning#toyota#avensis#2GRFE#turbo#4wd#440Hp#510Nm#0.6bar |
 | 📸 3 HD | [`5-zR9q4FTfY`](https://www.youtube.com/watch?v=5-zR9q4FTfY) | carfix | 8:30 | 41,411 | How To Replace Toyota Rav4 2.2L 2AD Turbo Diesel Rocker Cover Gasket |
+| 📸 3 HD | [`RDBmoqCnf70`](https://www.youtube.com/watch?v=RDBmoqCnf70) | McCarthy Cars | 6:19 | 41,292 | Lexus is 220D 2.2 Turbo Diesel SE-L 6 Speed Sat Nav Full Leather LS09CXK |
 | 📸 3 HD | [`ivfHJHFtOUw`](https://www.youtube.com/watch?v=ivfHJHFtOUw) | KevOS1896 | 1:13 | 36,926 | Toyota Avensis D4D Turbo whistle |
 | 📸 3 HD | [`I7-jXn50-bk`](https://www.youtube.com/watch?v=I7-jXn50-bk) | jjpea127 | 5:23 | 30,498 | Toyota Avensis Turbo Problem No boost |
 | 📸 3 HD | [`ezZGSiA6v-s`](https://www.youtube.com/watch?v=ezZGSiA6v-s) | golf Wagen | 4:13 | 30,329 | Toyota Avensis T27 turbo boost pressure sensor replacement |
@@ -336,7 +383,7 @@
 | 📸 2 HD | [`nkrT_7cDoXI`](https://www.youtube.com/watch?v=nkrT_7cDoXI) | Les Trouvailles de Montréal | 1:05 | 6 | Turbocharger For Toyota Auris Avensis Corolla RAV4 Verso 2.2 D-CAT VB13 17201-0R020 17201-0R021 |
 
 ### 06. EA60 6-Pilləli Sürətlər Qutusu, LuK Mufta, İkikütləli Nazimçarx (DMF) & Ötürmə
-- **İşlənmiş video:** `19` | **HD foto-kadr:** `53` (`docs/reference-media/youtube-mega-archive/06-transmission-clutch-drivetrain/`)
+- **İşlənmiş video:** `22` | **HD foto-kadr:** `61` (`docs/reference-media/youtube-mega-archive/06-transmission-clutch-drivetrain/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -355,13 +402,16 @@
 | 📸 2 HD + 📝 ru | [`ZR57mt_i2HA`](https://www.youtube.com/watch?v=ZR57mt_i2HA) | Юрій Кріль | 0:36 | 5,100 | Продовження Заміна масла в МКПП Toyota Avensis D4D Disel 2004 years T25 |
 | 📸 3 HD + 📝 ru | [`bzJWesgGxNs`](https://www.youtube.com/watch?v=bzJWesgGxNs) | Андрей Флорида | 21:53 | 3,235 | Замена сальника правого привода на Toyota Avensis 2,0 Тойота Авенсис 2007 года |
 | 📸 3 HD | [`l4puV-ZnMOg`](https://www.youtube.com/watch?v=l4puV-ZnMOg) | Peter's Garage | 6:51 | 2,060 | Замена масла в механической коробке передач Toyota Avensis T250 2.2 D-4D EA62 |
+| 📸 2 HD | [`DeZWvRQmUCM`](https://www.youtube.com/watch?v=DeZWvRQmUCM) | IS-220D Chronicles | 1:48 | 728 | How to Drop the Differential – Lexus IS 220D |
 | 📸 2 HD | [`M9AxItriXDg`](https://www.youtube.com/watch?v=M9AxItriXDg) | MickeyMouse | 1:12 | 117 | B528 - engine test Toyota Avensis 2 до рест 2.2D-4D / 2ADFTV / 6МКПП |
 | 📸 2 HD | [`kyDhtO657wQ`](https://www.youtube.com/watch?v=kyDhtO657wQ) | MickeyMouse | 1:31 | 90 | B528 - Toyota Avensis 2 до рест 2.2D-4D / 2ADFTV / 6МКПП |
+| 📸 3 HD | [`56f8dabcbf12`](https://rutube.ru/video/56f8dabcbf12a611f474ee00e36b1d44/) [RuTube] | Технический тест-пилот | 0:36 | 31 | TOYOTA 2.2 D-CAT 2AD-FHV AVENSIS T25 COROLLA VERSO II |
 | 📸 1 HD + 📝 ru | [`OUi1e0ybizU`](https://www.youtube.com/watch?v=OUi1e0ybizU) | Юрій Кріль | 2:00 | 0 | Замена втулок тросов МКПП пятиступенчатый  Avensis 2 дизель 2.0 на втулки от Mitsubishi |
 | 📸 1 HD + 📝 ru | [`XPp-H4LYLfo`](https://www.youtube.com/watch?v=XPp-H4LYLfo) | Юрій Кріль | 2:00 | 0 | Результат замены втулок МКПП Avensis T 25 дизель 2.0 |
+| ⚠️ Video bağlı/əlçatmaz | [`FatOcE1Gdg8`](https://www.youtube.com/watch?v=FatOcE1Gdg8) [Filmot] | Filmot-Discovered | 0:00 | 0 | Toyota Avensis 2.2 D-CAT T25 (2AD-FHV) Kupplung (SAC) & Getriebewechsel Teil 1 [2021] |
 
 ### 07. Alternator, Starter, EDU/ECU, Techstream, Osiloskop & B2799/Elektrika
-- **İşlənmiş video:** `43` | **HD foto-kadr:** `115` (`docs/reference-media/youtube-mega-archive/07-electrical-alternator-starter-ecu/`)
+- **İşlənmiş video:** `47` | **HD foto-kadr:** `126` (`docs/reference-media/youtube-mega-archive/07-electrical-alternator-starter-ecu/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -398,19 +448,23 @@
 | 📸 3 HD + 📝 ru | [`gPyIIWRbJmg`](https://www.youtube.com/watch?v=gPyIIWRbJmg) | ТехноМеханик32 | 7:23 | 7,500 | Система TRC ,  для чего нужна , наглядный пример по использованию |
 | 📸 3 HD | [`SIf6DiUCHUI`](https://www.youtube.com/watch?v=SIf6DiUCHUI) | Check Engine plus minus | 10:55 | 6,904 | Toyota 2 0 D 4D Starter Motor Replacement  Avensis, Corolla, RAV4, Verso |
 | 📸 3 HD | [`EtIgs7OraqM`](https://www.youtube.com/watch?v=EtIgs7OraqM) | Auto User Guide | 5:11 | 6,686 | Toyota Avensis (2003 to 2009) Fuse Box Diagrams & Location User Guide |
+| 📸 3 HD | [`Zurba7J3BNs`](https://www.youtube.com/watch?v=Zurba7J3BNs) | R4UL TV | 12:42 | 6,250 | LEXUS IS 220d ALTERNATOR REPLACEMENT |
 | 📸 3 HD + 📝 ru | [`NfDoaxdv3w4`](https://www.youtube.com/watch?v=NfDoaxdv3w4) | СТО Дымок | 5:27 | 4,932 | Тойота авенсис т27 2л. дизель не заводится. |
+| 📸 2 HD | [`mYE9n8x9Eqk`](https://www.youtube.com/watch?v=mYE9n8x9Eqk) | Yasin Ganioglu | 1:54 | 4,442 | Starter motor toyota avensis 2.2 dcat |
 | 📸 3 HD | [`nxDQ8FGwFcE`](https://www.youtube.com/watch?v=nxDQ8FGwFcE) | matg0 | 1:32 | 4,100 | Lexus IS 220d D-CAT ECU Remap ChipTuning LETO Performance |
 | 📸 3 HD + 📝 ru | [`iPKHo4KGzqA`](https://www.youtube.com/watch?v=iPKHo4KGzqA) | ТехноМеханик32 | 1:30 | 1,700 | Toyota Avensis T250: Fixing the ABS issue. Humming sound when stopping at low speeds |
 | 📸 3 HD | [`iL1qbTbwR0U`](https://www.youtube.com/watch?v=iL1qbTbwR0U) | Auto User Manual | 3:13 | 1,391 | Fuse Box Location & Diagrams: Toyota Avensis (2003 - 2009) Owner's Manual |
+| 📸 3 HD + 📝 ru | [`55qsOp2iSPg`](https://www.youtube.com/watch?v=55qsOp2iSPg) | anticorruptway | 2:35 | 1,082 | Removing the alternator on a 2006 Toyota RAV4 2.2 D |
 | 📸 3 HD | [`YzXzsQsquks`](https://www.youtube.com/watch?v=YzXzsQsquks) | Cars Fuse | 8:10 | 738 | Fusebox Location & Diagrams: (2003/2004/2005/2006/2007/2008/2009) Toyota Avensis (T25/T250) #fuses |
 | 📸 3 HD | [`3xlQbOx8KS4`](https://www.youtube.com/watch?v=3xlQbOx8KS4) | Anete Daubure | 1:19 | 677 | RAV4 D-CAT 2010 alternator / generator replacement |
 | 📸 2 HD | [`ofNpRwPF9zM`](https://www.youtube.com/watch?v=ofNpRwPF9zM) | Autodiagnose | 1:10 | 469 | DENSO DST-PC / DENSO-C Generator Alternator Voltage Setpoint Mazda3 2.2L 2009 DENSO |
+| 📸 3 HD | [`fcd854d8f11b`](https://rutube.ru/video/fcd854d8f11b74ea27c072401c054100/) [RuTube] | Идеи для комнатного ремонта | 3:43 | 168 | Таёта Авенсис 2.0 дизель замена обгонной муфты генератора |
 | 📸 3 HD + 📝 ru | [`h5wtC3aQ8tI`](https://www.youtube.com/watch?v=h5wtC3aQ8tI) | ТехноМеханик32 | 1:55 | 113 | 10 таёта авенсис т250 разборка д.в.с. дефектовка генератора |
 | 📸 2 HD | [`3HszFAtp2jQ`](https://www.youtube.com/watch?v=3HszFAtp2jQ) | Auto Help Garage | 2:49 | 36 | toyota avensis (2008) Fuse Box Location, Diagram and Relays |
 | 📸 2 HD | [`EcI3QMemkAA`](https://www.youtube.com/watch?v=EcI3QMemkAA) | Auto Help Garage | 2:49 | 34 | toyota avensis (2007) Fuse Box Location, Diagram and Relays |
 
 ### 08. Soyutma Sistemi, Yağlama, Asqı/Şassi & Tam Mühərrik/Kuzov İcmalları
-- **İşlənmiş video:** `132` | **HD foto-kadr:** `345` (`docs/reference-media/youtube-mega-archive/08-cooling-chassis-overview/`)
+- **İşlənmiş video:** `143` | **HD foto-kadr:** `376` (`docs/reference-media/youtube-mega-archive/08-cooling-chassis-overview/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
@@ -421,6 +475,7 @@
 | 📸 3 HD | [`mG-q5FUGcFo`](https://www.youtube.com/watch?v=mG-q5FUGcFo) | Peter (ToyoSpec) | 4:42 | 167,000 | Demontaż boczka drzwi Toyota Avensis T25 |
 | 📸 3 HD | [`VXDB8dunKCo`](https://www.youtube.com/watch?v=VXDB8dunKCo) | mazuch63 | 3:45 | 162,000 | Wymiana żarówki H7 światła mijania  w  Toyota  Avensis  T25 |
 | 📸 2 HD | [`oTr-zYqwCdc`](https://www.youtube.com/watch?v=oTr-zYqwCdc) | izaksmechanics | 2:34 | 159,256 | how to change the thermostat on a toyota avensis 2003 D4D |
+| 📸 3 HD | [`-5YJ1S_ykNs`](https://www.youtube.com/watch?v=-5YJ1S_ykNs) [Filmot] | Les Voitures Ont La Parole | 9:00 | 122,059 | Quels moteurs Diesel Toyota D-4D sont FIABLES ? |
 | 📸 3 HD | [`ONZzB93m8gk`](https://www.youtube.com/watch?v=ONZzB93m8gk) | TestySamochodowe.pl | 5:14 | 104,928 | Test Toyota RAV4 RAV4 2.2 D-CAT 150KM / TestySamochodowe.pl |
 | 📸 2 HD | [`InLQ7to2Ukw`](https://www.youtube.com/watch?v=InLQ7to2Ukw) | mazuch63 | 2:40 | 96,000 | Wymiana żarówki   tył Toyota  Avensis  T25 Replacing the bulb back |
 | 📸 2 HD | [`ybzf8r3CfFM`](https://www.youtube.com/watch?v=ybzf8r3CfFM) | Toyota Deutschland | 1:18 | 94,349 | Toyota beantwortet Ihre Fragen - Muss ich beim D-CAT den Filter austauschen oder reinigen? lassen? |
@@ -437,6 +492,7 @@
 | 📸 3 HD | [`EAa6taR48rg`](https://www.youtube.com/watch?v=EAa6taR48rg) | MasterCarsPro | 10:01 | 47,795 | Toyota Avensis 2 Problems / Weaknesses of the Used Toyota Avensis T250 |
 | 📸 3 HD | [`BpND2FxDoRs`](https://www.youtube.com/watch?v=BpND2FxDoRs) | Car DIY Repair | 28:14 | 47,000 | Toyota Avensis 2.0 D4D 2003 to 2009 T25 oil filter and engine oil change service. |
 | 📸 3 HD + 📝 ru | [`bpx_GvOSTPA`](https://www.youtube.com/watch?v=bpx_GvOSTPA) | Avto Remont | 8:10 | 44,119 | Toyota 2.0 - 2.2 diesel. How to remove the generator. |
+| 📸 4 HD + 📝 ru | [`_j1A8hT3F-8`](https://www.youtube.com/watch?v=_j1A8hT3F-8) [Filmot] | GazujTV | 18:24 | 42,902 | Toyota Avensis 2010-Честный Отзыв/Dcat НЕ ПРОБЛЕМА! |
 | 📸 3 HD | [`T41fOnzqNqI`](https://www.youtube.com/watch?v=T41fOnzqNqI) | ArtDIY | 3:25 | 42,000 | Android tablet as a car stereo - GPS, installed in Toyota Avensis T25. Nexus 7 powered by SLA |
 | 📸 4 HD | [`IO3WM7-74-U`](https://www.youtube.com/watch?v=IO3WM7-74-U) | Car DIY Repair | 17:19 | 34,000 | Toyota Avensis 2.0 D4D T25 2008 auxiliary v Ribbed belt replacement, |
 | 📸 3 HD | [`sdPD7Ssn9ec`](https://www.youtube.com/watch?v=sdPD7Ssn9ec) | Artjoker | 7:48 | 34,000 | TOYOTA AVENSIS 2008 2.0 D-4D FRONT WHEEL BEARING |
@@ -445,6 +501,7 @@
 | 📸 2 HD | [`UpKOle2gesw`](https://www.youtube.com/watch?v=UpKOle2gesw) | autodoc.co.uk | 2:37 | 29,000 | How to change Pollen Filter on TOYOTA AVENSIS 2 T25 TUTORIAL / AUTODOC |
 | 📸 3 HD + 📝 ru | [`5kuVtPhVMSo`](https://www.youtube.com/watch?v=5kuVtPhVMSo) | Александр Игумнов | 5:49 | 28,201 | Замена термостата TOYOTA AVENSIS T25, COROLLA E120, 1 ZZ-FE |
 | 📸 3 HD | [`sNuePSj15q8`](https://www.youtube.com/watch?v=sNuePSj15q8) | Cars Doctor | 22:08 | 27,954 | Fixing oil leak from oil pan gasket Toyota Auris 2007 2.2 Diesel Engine 2AD-FTV Part 2 |
+| 📸 3 HD | [`YJUDYrV4gUQ`](https://www.youtube.com/watch?v=YJUDYrV4gUQ) | Fuse Box Info | 2:56 | 25,437 | Fuse box location and diagrams: Lexus IS200d / IS220d / IS250d (2010-2013) |
 | 📸 3 HD | [`gdZ57ps81OM`](https://www.youtube.com/watch?v=gdZ57ps81OM) | Андрей Флорида | 25:20 | 22,653 | Замена помпы системы охлаждения на Toyota Avensis 2,0 Тойота Авенсис 2007 года |
 | 📸 3 HD | [`uski8CqjhZc`](https://www.youtube.com/watch?v=uski8CqjhZc) | mazuch63 | 7:28 | 22,000 | Klocki  i tarcze hamulcowe(wymina)Toyota Avensis T25. Pads and brake discs. |
 | 📸 4 HD | [`LYlJ8FINtIo`](https://www.youtube.com/watch?v=LYlJ8FINtIo) | Amateur Torque | 17:31 | 21,000 | FRONT DISCS & PADS REPLACE - Toyota Avensis 2.2 Diesel |
@@ -463,6 +520,7 @@
 | 📸 3 HD | [`kIm9bimibD4`](https://www.youtube.com/watch?v=kIm9bimibD4) | CMT autogarage | 40:02 | 13,077 | TOYOTA AVENSIS , RAV 4  SI AURIS   2.2 D4D, PROBLEME CHIULASA REZOLVATE ,CUM MONTAM CORECT |
 | 📸 2 HD | [`artENYJ4CsY`](https://www.youtube.com/watch?v=artENYJ4CsY) | Tamás Illés (Tomi) | 0:40 | 12,482 | Toyota Avensis T25 Estate 2.0 D-4D starting problem |
 | 📸 4 HD | [`lyb8OafeJIk`](https://www.youtube.com/watch?v=lyb8OafeJIk) | Auto Challenge | 31:24 | 12,000 | TOYOTA RAV4 2.2 D-CAT (SERWIS NAPRAWA PRZYWRÓCENIE DO STANU UŻYWALNOŚCI) |
+| 📸 4 HD | [`Nz7NrPeENuA`](https://www.youtube.com/watch?v=Nz7NrPeENuA) [Filmot] | Stacja: Konserwacja | 24:47 | 11,665 | 2003 Toyota Avensis - ekologia 20 lat później. Gama silnikowa modelu. Przegląd ogólny. |
 | 📸 2 HD | [`nkDkYEUD97c`](https://www.youtube.com/watch?v=nkDkYEUD97c) | Salakka | 1:56 | 11,139 | Toyota Avensis T25 - Cabin Filter Replacement / Pollen Filter Change DIY |
 | 📸 3 HD + 📝 ru 🔍(gizli təsvir) | [`VsHlUlEsqEA`](https://www.youtube.com/watch?v=VsHlUlEsqEA) | MB | 16:18 | 11,000 | Removed Emissions Systems in Germany and Went for a TÜV Inspection |
 | 📸 3 HD | [`ozouS6ByEwk`](https://www.youtube.com/watch?v=ozouS6ByEwk) | Auto Challenge | 55:15 | 11,000 | MIAŁA BYĆ TAKA NIEZAWODNA !!! Ta usterka w Avensis T25 Zrujnuje Twój portfel!!! |
@@ -492,10 +550,13 @@
 | 📸 2 HD + 📝 ru | [`6EZjE6pr_AA`](https://www.youtube.com/watch?v=6EZjE6pr_AA) | Юрій Кріль | 2:39 | 4,900 | Ремонт стояночного тормоза Тойота Avensis T 25 дизель 2.0 |
 | 📸 3 HD | [`3X7fwSxBklY`](https://www.youtube.com/watch?v=3X7fwSxBklY) | zwiefältig | 16:22 | 4,630 | Dieselfilter wechseln + entlüften / TOYOTA RAV IV 2.2 D-CAT |
 | 📸 3 HD | [`41m5SJWvwZ0`](https://www.youtube.com/watch?v=41m5SJWvwZ0) | Peter Finn the Car Doctor | 8:36 | 4,594 | How to check Oil leaks in cylinder head cover area. Toyota 5S-FE engine. 2.2 Camry |
+| 📸 2 HD | [`DaZIhYCeVVc`](https://www.youtube.com/watch?v=DaZIhYCeVVc) | AMT | 0:39 | 4,498 | Toyota D-Cat roetfilter |
 | 📸 3 HD + 📝 ru | [`wEdTfS4HkLk`](https://www.youtube.com/watch?v=wEdTfS4HkLk) | AS_Garage7 | 3:23 | 4,400 | Замена фильтра салона  Toyota Avensis T25 2004 год |
 | 📸 3 HD | [`clEdTciKdKM`](https://www.youtube.com/watch?v=clEdTciKdKM) | Peter's Garage | 13:03 | 4,052 | Toyota Avensis T250 Coolant replacement / Cooling System Bleeding |
+| 📸 2 HD | [`BABhp-9OKiE`](https://www.youtube.com/watch?v=BABhp-9OKiE) [Filmot] | AutoMotoTV | 4:20 | 4,011 | TOYOTA Avensis info (by UPTV) |
 | 📸 3 HD | [`UDUVcIUZkSk`](https://www.youtube.com/watch?v=UDUVcIUZkSk) | Life Molecule | 4:56 | 3,956 | Toyota Avensis T25 2.0. VVi Estate 2003 Mk2 removing engine shield. |
 | 📸 2 HD | [`lrGu71kPjs4`](https://www.youtube.com/watch?v=lrGu71kPjs4) | v4seaa | 2:22 | 3,767 | Replacing the Air Filter on a Corolla Verso 3 Diesel 177hp |
+| 📸 3 HD | [`TYR4Hm1Szqw`](https://www.youtube.com/watch?v=TYR4Hm1Szqw) | Peter's Garage | 6:53 | 3,654 | Toyota Corolla Verso 2.2 D-4D Manual Transmission Oil replacement EA62 |
 | 📸 2 HD | [`hAMWXZuvIO8`](https://www.youtube.com/watch?v=hAMWXZuvIO8) | Check Engine plus minus | 1:47 | 3,287 | Cabin Filter Replacement Toyota Avensis T25. How to remove glove box, where is the cabin filter? |
 | 📸 2 HD | [`Xr3hiCltozI`](https://www.youtube.com/watch?v=Xr3hiCltozI) | Altcoinwolf | 1:36 | 3,200 | Toyota Avensis T25 how to change rear antirollbar bushings / takavakaajan kumien vaihto |
 | 📸 4 HD + 📝 ru | [`eYfNpWpvAQA`](https://www.youtube.com/watch?v=eYfNpWpvAQA) | MB | 1:02:08 | 3,000 | How I replaced the rear wheel hub bearing on a TOYOTA AVENSIS 2.2 D-CAT#howToKnockOutHubWithHamme... |
@@ -531,6 +592,8 @@
 | 📸 3 HD + 📝 ru | [`wGegID_Q3a0`](https://www.youtube.com/watch?v=wGegID_Q3a0) | Хочу и буду! | 15:05 | 325 | Замена тасольного (антифризного) бачка на Lexus IS 220D |
 | 📸 2 HD | [`cM-kpQMqn58`](https://www.youtube.com/watch?v=cM-kpQMqn58) | Comprobar motor | 1:05 | 286 | Problemas y debilidades de Toyota 2AD-FTV 2.2 |
 | 📸 3 HD | [`Mnev3vBgSmU`](https://www.youtube.com/watch?v=Mnev3vBgSmU) | Janka digger and my hobby channel | 10:22 | 230 | GARAŽAS STĀSTI TOYOTA, 2.2 dcat, agregāti atrodas uz dzinēja priekšpusē piedziņas siksna, devēji |
+| 📸 3 HD | [`87dd194319dc`](https://rutube.ru/video/87dd194319dcb8920d1a0552b53064ef/) [RuTube] | Техническая сторона трансмиссии | 4:31 | 208 | Замена ролика ремня навесного об. Toyota 2ad-fhv |
+| 📸 2 HD | [`nIeU8ILUxQ8`](https://www.youtube.com/watch?v=nIeU8ILUxQ8) | MaxParts Заболотного | 0:35 | 206 | 1780131170 17801-31170 Оригинал фильтр воздушный Toyota 2ADFTV Rav4 дизель Lexus 2GRFSE IS GS |
 | 📸 3 HD + 📝 ru | [`bleH9VQ-NjU`](https://www.youtube.com/watch?v=bleH9VQ-NjU) | ТехноМеханик32 | 5:18 | 183 | 17 Продолжение сборки мотора 2ad-fhv  для toyota |
 | 📸 2 HD + 📝 ru | [`BL5_9WUxWew`](https://www.youtube.com/watch?v=BL5_9WUxWew) | Yan Gubin | 1:38 | 174 | 🌳 Підсумки ремонту Лексуса 2.2D, 2AD-FHV #лексус #дизель |
 | 📸 2 HD | [`jCV6Rsp0xRw`](https://www.youtube.com/watch?v=jCV6Rsp0xRw) | cautop official | 0:24 | 171 | Automotive Water Pump for TOYOTA AVENSIS (T25) OEM1610009080 16100-29415, TOYOTA water pump, car wat |
@@ -541,8 +604,10 @@
 | 📸 3 HD | [`RKOO4gdqOqs`](https://www.youtube.com/watch?v=RKOO4gdqOqs) | JDs Garage | 5:57 | 69 | Toyota 2.2 D4D Oil Change Guide (2AD Engine – RAV4, Avensis, Auris, Verso) |
 | 📸 2 HD | [`PKJhav24EZs`](https://www.youtube.com/watch?v=PKJhav24EZs) | MickeyMouse | 1:03 | 43 | N2619 - engine test Toyota RAV4 3 XA30 2.2D-4D / 2AD-FTV / 6sp.man 4WD |
 | 📸 2 HD | [`z-nn3KcCe2o`](https://www.youtube.com/watch?v=z-nn3KcCe2o) | MickeyMouse | 1:21 | 42 | N2034 - engine test Toyota RAV4 3 XA30 2.2D-4D / 2AD-FTV / 6sp.man 4WD |
+| 📸 3 HD | [`FVj0sjLlyKE`](https://www.youtube.com/watch?v=FVj0sjLlyKE) [Filmot] | AutoProblems | 9:59 | 36 | How Good Is The Toyota RAV4 IV generation Today? |
 | 📸 1 HD + 📝 ru | [`O23TPoD88xU`](https://www.youtube.com/watch?v=O23TPoD88xU) | ТехноМеханик32 | 2:00 | 0 | Replacing the ball joint boot on a Toyota Avensis T25 from Polypro. |
 | 📸 1 HD | [`EVtQVRD8JJI`](https://www.youtube.com/watch?v=EVtQVRD8JJI) |  | 2:00 | 0 | Naprawa piątego biegu - Toyota Avensis T25 #biegi #napraw #piątka |
 | 📸 1 HD + 📝 ru | [`cH9eeqqj_ZY`](https://www.youtube.com/watch?v=cH9eeqqj_ZY) | Андраник | 2:00 | 0 | Крышки(заглушки) омывателя фар. Тойота авенсис Т25 #ремонттойота #automobile #avensis |
 | 📸 1 HD | [`vN4C4ZGW-Hk`](https://www.youtube.com/watch?v=vN4C4ZGW-Hk) | Юрій Кріль | 2:00 | 0 | Диагностика опоры стойки передней Avensis T 25 дизель 2.0.ОПОРУ ПОД ЗАМЕНУ! |
+| 📸 2 HD | [`SJtvZR6MGqE`](https://www.youtube.com/watch?v=SJtvZR6MGqE) |  | 4:00 | 0 | Установка дополнительного 2-х микронного фильтра на Toyota RAV 4 2.2d, 2ADFHV |
 | ⚠️ Video bağlı/əlçatmaz | [`D1Rp-M8tEzE`](https://www.youtube.com/watch?v=D1Rp-M8tEzE) |  | 2:00 | 0 | Naprawa mechanizmu podnoszenia szyb Toyota Avensis T25 |

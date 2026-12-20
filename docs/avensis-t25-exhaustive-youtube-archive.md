@@ -121,3 +121,23 @@
 - **`VsHlUlEsqEA` (*MB* — gizli təsvir tapıntısı, 3 HD kadr + `12,959` simvol transkript):** Almaniyada Avensis T25 `2.2 D-CAT` ekologiya sistemləri üzrə real **TÜV texniki baxış** nəticələri.
 - **`0xNqtW4IVZ0` (*Timos*):** `2.2 D-CAT` işə düşmədikdə OBD skaneri olmadan yüksək təzyiq borusu qaykasını boşaldıb `HP3/SCV` yanacaq verilişini yoxlama üsulu.
 - **`bpx_GvOSTPA` (*Avto Remont*):** 2007 Toyota Avensis `2.0 / 2.2` dizeldə alternatorun addım-addım çıxarılması.
+
+
+---
+
+## 7. Filmot.org Səs-Transkript + Tarixi Dövr (`2007–2026`) + Əlaqəli Qraf + RuTube Final Genişləndirməsi (`15,147` Video → **`562` Çıxarılmış Video, `1,643` Foto/Sxem, `132` Transkript**)
+
+- **Filmot.org Spoken-Transcript Search (11/12 sorğu CAPTCHA-sız tamamlandı):**
+  - **`MSsmkXQwO8Y`** (*GigiBelea aka JAX*, 3 HD kadr): **Toyota Ağ Tüstü — rəsmi TSB `EG-0096T-1011` Techstream ECU proqram yeniləməsi** (5-ci injektor kalibrasiyası).
+  - **`pQ3sxkLPlVk`** (*Gerard Burke*, 3 HD kadr): Toyota `D-4D` silinməyən DPF + 5-ci injektor xətasının DIY həlli.
+  - **`KahaAvEW3W8`**, **`4Buzngvat-I`**, **`Gu8fA2kl4fk`** (*MODS*, 12 HD kadr + `101,716` simvol transkript): 5-ci injektor sızması, `2.0/2.2` dizellərin düzgün servisi və 2025 texniki baxış (TÜV/DPF) qaydaları.
+  - **`8fDH32eJtVw`** (*Stanhope Auto repair*, 52 dəq, 4 HD kadr): `2AD-FTV` `P0400` + EGR tam diaqnostika araşdırması.
+  - **`-5YJ1S_ykNs`**, **`Nz7NrPeENuA`**, **`bRGX-X_nodc`**, **`_j1A8hT3F-8`**, **`2KJvmqSVo6Q`**, **`nv1b8j66m6g`**, **`cpL3QDqzs5E`**, **`ZWqfmiClte4`**: 2010-öncəsi `2AD-FHV` blok divarı deformasiyası, Piezo vs Solenoid fərqi, EGR/GBC/DPNR analizləri.
+- **Tarixi Dövr (`2007–2026`, 70 sorğu) + Əlaqəli Videolar Qrafı (45 seed) + 6 Yeni İxtisaslaşmış Kanal + RuTube (`320` video):**
+  - **`bef4045b84c4` [RuTube — `1 saat 48 dəq`, 4 HD kadr]:** YouTube-dan silinmiş Alman **`Man, Dad & Hero`** *Toyota `2.2 177PS D-CAT (2AD-FHV)` — DPF Təmizləmə & Turbo Dəyişimi* master-klassının işlək RuTube güzgüsü tapılıb kadrları çıxarıldı!
+  - **`bUhNk0d4Vu4`** (*Stanhope Auto*, 3 HD kadr): `2AD-FTV` `P0107` MAP sensoru diaqnostika işi.
+  - **`iUEiycQssgQ`** / **`4e0af4ee2862`** (*Михаил Барцевич*): `2006 Avensis T25 2.2 2AD` `HP3` nasosunun metal yonqarı (`стружка`) vurması və injektor dəyişimi.
+  - **`TYR4Hm1Szqw`**: `2.2 D-4D` mexaniki sürətlər qutusu (`EA62`) yağ dəyişimi.
+  - **`SJtvZR6MGqE`**: `2AD` dizelə əlavə 2-mikronluq yanacaq filtrinin quraşdırılması.
+  - **`e07f536a4791` [RuTube, 25 dəq]**: İspan `2AD-FHV 177Cv` qəbul kollektoru & EGR təmizliyi.
+  - **`CIELRit6GY8`**, **`hGzDGTQU2lc`**, **`DeZWvRQmUCM`** (*IS-220D Chronicles*): `2AD-FHV` silindr başlığı sökülməsi və tam yığım seriyası.
