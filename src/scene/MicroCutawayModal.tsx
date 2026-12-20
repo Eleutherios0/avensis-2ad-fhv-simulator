@@ -7,8 +7,10 @@ const CUTAWAY_TABS: Array<{ id: MicroCutawayType; label: string }> = [
   { id: 'dpf_diff_sensor', label: 'DPF Pipe No.1 (P2002)' },
   { id: 'egr_throttle_choke', label: 'EGR & 89% Throttle (P0400)' },
   { id: 'alternator_charging', label: '12.1V Alternator & B2799' },
-  { id: 'piezo_injector', label: 'Denso Piezo Injector' },
-  { id: 'vnt_turbo', label: 'VNT Variable Turbo' },
+  { id: 'piezo_injector', label: 'Denso Piezo 23670' },
+  { id: 'vnt_turbo', label: 'VNT Turbo & Vac' },
+  { id: 'balance_shaft_timing', label: 'Balans Valları (M6/B)' },
+  { id: 'head_gasket_cyl2', label: 'GBC Silindr #2' },
 ];
 
 export const MicroCutawayModal: React.FC = () => {
@@ -35,6 +37,10 @@ export const MicroCutawayModal: React.FC = () => {
                 'P0400 Soot-Clogged EGR Passage, >3mm Manifold Crust & 89% Diesel Throttle Vacuum Choke'}
               {active === 'alternator_charging' &&
                 'Hidden 12.1V Alternator Failure (No OBD DTC) & B2799 Immobiliser Bus Vulnerability'}
+              {active === 'balance_shaft_timing' &&
+                '2AD-FHV Twin Balance Shafts — Letter "B" + M6 Locking Bolt & Anti-Backlash Scissor Gear'}
+              {active === 'head_gasket_cyl2' &&
+                '2AD-FHV Classic Cyl #2 MLS Head Gasket Burn-Through & Open-Deck Block Erosion'}
             </h3>
           </div>
           <button className="icon-btn" onClick={() => setActive(null)} aria-label="Close">
@@ -111,6 +117,9 @@ export const MicroCutawayModal: React.FC = () => {
                 </div>
                 <p>
                   When energized, the piezo crystal expands and shifts the <strong>3-way valve</strong>, draining high-pressure fuel from the <strong>control chamber</strong>. Rail pressure underneath the needle overcomes the dropped top force and snaps the needle open in microseconds.
+                </p>
+                <p style={{ color: '#fca5a5', fontSize: '11px', marginTop: 6 }}>
+                  <strong>⚠ KRİTİK USTA QAYDALARI (562 Video Arxivi):</strong> Yapışmış piezo injektoru heç vaxt açarla sola-sağa burmayın (<em>СТО Ковш</em>)! Sökülüb yığılanda daxili <strong>hidrokompensatoru təmiz dizel vannasında havası tam çıxana qədər pompalayın</strong>, 2 ştifti kilidləyin, köhnə 3.0 mm mis şaybanı unutmayın və 30-simvollu kodu Techstream-ə yazın!
                 </p>
               </div>
             </div>
@@ -384,6 +393,115 @@ export const MicroCutawayModal: React.FC = () => {
                   <div>Live Bus Voltage: <strong className={telemetry.chargingFaultActive ? 'text-red' : 'text-green'}>{telemetry.batteryVoltageV.toFixed(2)} V</strong> (Must be 13.8–14.4 V running)</div>
                   <div>Action: <strong>Test B+ voltage at alternator stud @ 2,000 RPM, repair regulator/brushes FIRST, then clear B2799.</strong></div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {active === 'balance_shaft_timing' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                <text x="190" y="24" textAnchor="middle" fill="#fde047" fontSize="11.5" fontWeight="700">
+                  2AD-FHV Balance Shaft Timing (Cyl #1 TDC = 0°)
+                </text>
+                {/* Crankshaft Gear */}
+                <circle cx="190" cy="108" r="56" fill="#1e293b" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="7 4" />
+                <circle cx="190" cy="108" r="14" fill="#38bdf8" />
+                <circle cx="190" cy="160" r="5" fill="#facc15" />
+                <text x="190" y="88" textAnchor="middle" fill="#7dd3fc" fontSize="10.5" fontWeight="700">Crankshaft Gear (1×)</text>
+                <text x="262" y="156" fill="#fde047" fontSize="9.5" fontWeight="700">← TDC Dot Mark</text>
+
+                {/* Left Balance Shaft + Pre-Loaded Scissor Gear */}
+                <circle cx="132" cy="224" r="46" fill="#451a03" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="6 3" />
+                <circle cx="132" cy="224" r="37" fill="none" stroke="#fde047" strokeWidth="2" strokeDasharray="4 4" />
+                <circle cx="132" cy="224" r="11" fill="#f59e0b" />
+                <text x="132" y="290" textAnchor="middle" fill="#fbbf24" fontSize="10" fontWeight="700">Shaft #1 (2× CCW)</text>
+                <text x="132" y="304" textAnchor="middle" fill="#fde047" fontSize="9">Scissor Gear ("Взвод")</text>
+
+                {/* M6 Locking Bolt & Letter B */}
+                <rect x="78" y="182" width="16" height="24" rx="2" fill="#22c55e" stroke="#86efac" strokeWidth="1.5" />
+                <text x="36" y="196" fill="#4ade80" fontSize="10" fontWeight="800">M6 Bolt</text>
+                <text x="36" y="210" fill="#86efac" fontSize="9.5">Mark "B"</text>
+
+                {/* Right Balance Shaft */}
+                <circle cx="248" cy="224" r="46" fill="#0c4a6e" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="6 3" />
+                <circle cx="248" cy="224" r="11" fill="#38bdf8" />
+                <text x="248" y="290" textAnchor="middle" fill="#7dd3fc" fontSize="10" fontWeight="700">Shaft #2 (2× CW)</text>
+                <text x="248" y="304" textAnchor="middle" fill="#94a3b8" fontSize="9">Counter-rotating</text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>2AD-FHV Balans Vallarının Mütləq Quraşdırma Qaydaları</h4>
+                <div className="metric-list">
+                  <div>Canlı Dövriyyə: <strong>{telemetry.rpm} RPM</strong> → Balans Valları: <strong>{telemetry.rpm * 2} RPM (2×)</strong></div>
+                  <div>Mənbə: <strong>ТехноМеханик32 (<code>0L3dQgq8eP8</code> &amp; <code>f_RyUEq8aPs</code>)</strong></div>
+                </div>
+                <p>
+                  <strong>1. M6 Kilid Boltu &amp; "B" Metkası:</strong> Balans blokunu sökmədən <strong>əvvəl</strong> 1-ci silindri ÜÖN (TDC) vəziyyətinə gətirib, <strong>"B"</strong> hərfinin qarşısındakı yivli dəliyə <strong>M6 kilid boltu</strong> bağlayın.
+                </p>
+                <p>
+                  <strong>2. Kəsikli Dişlinin Qurulması ("Взвод"):</strong> Quraşdırarkən yaylı kəsikli dişlini (<em>разрезная шестерня</em>) mütləq öncədən qurub saxlayın — əks halda boşluq qalır və mühərrik yüksək vıyıltı verir. Yağ quyusundakı şlamı tam yuyun!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {active === 'head_gasket_cyl2' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                <text x="190" y="24" textAnchor="middle" fill="#f87171" fontSize="11.5" fontWeight="700">
+                  2AD-FHV Open-Deck Block — Classic Cyl #2 MLS Burn Path
+                </text>
+                {/* Open-Deck Block Contour */}
+                <rect x="28" y="54" width="324" height="148" rx="14" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
+                {/* Water Jacket Channel */}
+                <rect x="40" y="66" width="300" height="124" rx="10" fill="#083344" stroke="#22d3ee" strokeWidth="1.5" />
+                {/* 4 Cylinders */}
+                {[82, 154, 226, 298].map((cx, i) => (
+                  <g key={i}>
+                    <circle
+                      cx={cx}
+                      cy="128"
+                      r="30"
+                      fill="#0f172a"
+                      stroke={i === 1 && (faults.headGasketCyl2Leak ?? 0) > 0.25 ? '#ff2e4c' : '#94a3b8'}
+                      strokeWidth={i === 1 ? '3.5' : '2.5'}
+                    />
+                    <text x={cx} y="132" textAnchor="middle" fill="#e2e8f0" fontSize="11" fontWeight="700">#{i + 1}</text>
+                  </g>
+                ))}
+                {/* Cyl #2 Burn-Through Crescent Breach */}
+                <path d="M 146 95 Q 154 78 164 95" fill="none" stroke="#ff2e4c" strokeWidth="5" />
+                <circle cx="154" cy="82" r="6" fill="#facc15" />
+                <text x="154" y="46" textAnchor="middle" fill="#fde047" fontSize="9.5" fontWeight="800">
+                  ↓ Cyl #2 Burn-Through (160 bar gas → Coolant!)
+                </text>
+
+                {/* Live Telemetry Box */}
+                <rect x="36" y="220" width="308" height="80" rx="8" fill="#131c2b" stroke={(faults.headGasketCyl2Leak ?? 0) > 0.25 ? '#f87171' : '#38bdf8'} strokeWidth="1.5" />
+                <text x="54" y="246" fill="#cbd5e1" fontSize="11">
+                  Coolant Temp: <tspan fill="#fbbf24" fontWeight="700">{telemetry.coolantTempC.toFixed(1)} °C</tspan> • Pressure: <tspan fill={telemetry.coolantPressureBar > 1.35 ? '#ff2e4c' : '#4ade80'} fontWeight="700">{telemetry.coolantPressureBar.toFixed(2)} bar</tspan>
+                </text>
+                <text x="54" y="268" fill="#cbd5e1" fontSize="10.5">
+                  Expansion Tank: <tspan fill={(faults.headGasketCyl2Leak ?? 0) > 0.25 ? '#fde047' : '#4ade80'} fontWeight="700">{(faults.headGasketCyl2Leak ?? 0) > 0.25 ? 'BOILING EXHAUST BUBBLES (CO2 +)' : 'SEALED / NO BUBBLES'}</tspan>
+                </text>
+                <text x="54" y="288" fill="#94a3b8" fontSize="9.5">
+                  Spec: Normal 0.85–1.05 bar • Open-deck block must be checked with straightedge!
+                </text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>2AD-FHV 2-ci Silindr Başlıq Araqatı (`GBC`) Diaqnostikası</h4>
+                <p>
+                  200,000–350,000 km aralığında (<em>ZB8mi-9ECXs</em>, <em>YECtn5Xcdk4</em>, <em>lyJqZ4c_6Ew</em>) 2AD-FHV alüminium blokunda başlıq araqatı demək olar həmişə <strong>2-ci silindr kənarından</strong> su köynəyinə yanır.
+                </p>
+                <p>
+                  <strong>Simptomlar:</strong> Radiator şlanqları "qazlı su şüşəsi" kimi şişir, antifriz çənindən çölə atır, soba soyuyur.
+                </p>
+                <p style={{ color: '#fde047', fontSize: '11px' }}>
+                  <strong>Təmir Qaydası:</strong> Əvvəlcə EGR soyuducusunu təzyiqlə yoxlayın. Başlıq açıldıqda 2-ci silindr kənarındakı aypara eroziyasını cilalayın və alüminium blokun çökməsini (<em>просел блок</em>) mütləq xətkeşlə ölçün!
+                </p>
               </div>
             </div>
           )}

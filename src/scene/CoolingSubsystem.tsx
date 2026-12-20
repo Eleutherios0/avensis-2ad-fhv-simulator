@@ -25,11 +25,13 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
   const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
+  const faults = useSimulatorStore((s) => s.faults);
   const telemetry = useSimulatorStore((s) => s.telemetry);
 
   const fanLeftRef = useRef<THREE.Group>(null);
   const fanRightRef = useRef<THREE.Group>(null);
   const waterPumpPulleyRef = useRef<THREE.Group>(null);
+  const hgBubblesRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     const radCore = createRoundedBoxGeometry(3.55, 1.55, 0.2, 0.06);
@@ -74,6 +76,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
     const tankBottle = new THREE.CylinderGeometry(0.32, 0.28, 0.52, 18);
     const tankCap = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 14);
     const tankFluid = new THREE.CylinderGeometry(0.28, 0.25, 0.28, 16);
+    const gasBubble = new THREE.SphereGeometry(0.036, 8, 8);
     const overflowHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.coolantTank[0] + 0.22, POS.coolantTank[1] + 0.12, POS.coolantTank[2] + 0.12),
       new THREE.Vector3(-2.15, 2.38, 4.05),
@@ -112,6 +115,7 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       tankBottle,
       tankCap,
       tankFluid,
+      gasBubble,
       overflowHose,
       waterPump,
       waterPumpPulley,
@@ -125,11 +129,27 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
     };
   }, []);
 
-  useFrame((_, dt) => {
+  useFrame(({ clock }, dt) => {
     const state = useSimulatorStore.getState();
     const { runtime, telemetry } = liveSim;
     if (waterPumpPulleyRef.current) {
       waterPumpPulleyRef.current.rotation.x = ((runtime.crankAngleDeg * Math.PI) / 180) * 1.8;
+    }
+    if (hgBubblesRef.current) {
+      const hg = state.faults.headGasketCyl2Leak ?? 0;
+      const showBubbles = hg > 0.2 && telemetry.rpm > 150;
+      hgBubblesRef.current.visible = showBubbles;
+      if (showBubbles) {
+        const t = clock.getElapsedTime();
+        hgBubblesRef.current.children.forEach((b, i) => {
+          const phase = ((t * (1.8 + hg * 1.6) + i * 0.19) % 1);
+          const ang = i * 1.45 + t * 2.2;
+          const r = 0.06 + (i % 3) * 0.065;
+          b.position.set(Math.cos(ang) * r, -0.20 + phase * 0.38, Math.sin(ang) * r);
+          const s = 0.65 + phase * 0.85;
+          b.scale.setScalar(s);
+        });
+      }
     }
     if (state.paused || telemetry.rpm < 100) return;
     const fanSpeed = telemetry.coolantTempC >= 85 ? 11.5 : 2.5;
@@ -196,13 +216,27 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
         <PipeEndFittings curve={geos.lowerHoseCurve} pipeRadius={0.095} style="clamp" color="#cbd5e1" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.heaterLoop} edgeColor="#2dd4bf" fillOpacity={0.24} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
 
-        {/* Expansion Tank + Yellow-Label Denso Cap + Pink Toyota Super Long Life Coolant */}
+        {/* Expansion Tank + Yellow-Label Denso Cap + Pink Toyota Super Long Life Coolant + Cyl #2 Head-Gasket Gas Bubbles */}
         <group position={POS.coolantTank}>
-          <WireMesh geometry={geos.tankBottle} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.2} tempC={telemetry.coolantTempC * 0.85} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.tankBottle} edgeColor={(faults.headGasketCyl2Leak ?? 0) > 0.25 ? '#ff2e4c' : '#e2e8f0'} fillColor="#1e293b" fillOpacity={0.2} tempC={telemetry.coolantTempC * 0.85} faultLevel={faults.headGasketCyl2Leak ?? 0} selected={selectedPartId === 'coolant_pump_thermostat'} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.tankCap} position={[0, 0.3, 0]} edgeColor="#facc15" fillColor="#422006" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
           <mesh geometry={geos.tankFluid} position={[0, -0.08, 0]}>
-            <meshBasicMaterial color="#f43f5e" transparent opacity={0.45} depthWrite={false} clippingPlanes={clippingPlanes} />
+            <meshBasicMaterial color={(faults.headGasketCyl2Leak ?? 0) > 0.35 ? '#fb923c' : '#f43f5e'} transparent opacity={0.45} depthWrite={false} clippingPlanes={clippingPlanes} />
           </mesh>
+          <group ref={hgBubblesRef} visible={false}>
+            {[0, 1, 2, 3, 4, 5, 6].map((bi) => (
+              <mesh key={bi} geometry={geos.gasBubble}>
+                <meshBasicMaterial color="#fef08a" transparent opacity={0.85} depthWrite={false} />
+              </mesh>
+            ))}
+          </group>
+          {(faults.headGasketCyl2Leak ?? 0) > 0.3 && (
+            <Html position={[0, 0.56, 0]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+              <div style={{ background: 'rgba(153, 27, 27, 0.95)', border: '1px solid #facc15', color: '#fef08a', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                ⚠ GBC #2 QAZLANMA • {telemetry.coolantPressureBar.toFixed(2)} bar
+              </div>
+            </Html>
+          )}
         </group>
         <WireMesh geometry={geos.overflowHose} edgeColor="#fda4af" fillOpacity={0.25} tempC={telemetry.radiatorTempC} clippingPlanes={clippingPlanes} />
 

@@ -250,8 +250,12 @@ export const RightPanel: React.FC = () => {
                     ['boostLeakRatio', 'Intercooler Boost Leak', 0, 1, 0.05],
                     ['scvSticking', 'Sticking HP3 SCV Valve', 0, 1, 0.05],
                     ['airInFuelLine', 'Air in Fuel Supply Line', 0, 1, 0.05],
-                    ['railLeakRatio', 'Fuel Rail Large Leak (P0093)', 0, 1, 0.05],
-                    ['fifthInjectorFault', '5th Exhaust Injector Clog', 0, 1, 0.05],
+                    ['railLeakRatio', 'Fuel Rail Large Leak / PRD (P0093)', 0, 1, 0.05],
+                    ['fifthInjectorFault', '5th Exhaust Injector Clog (P1386)', 0, 1, 0.05],
+                    ['fifthInjectorLeak', '5th Injector Drip / White Smoke', 0, 1, 0.05],
+                    ['vacuumLeakRatio', 'VNT Vacuum Tank ("Бочонок") Leak', 0, 1, 0.05],
+                    ['headGasketCyl2Leak', 'Cyl #2 MLS Head Gasket Blow (GBC)', 0, 1, 0.05],
+                    ['piezoUncodedOrDoubleWasher', 'Uncoded Piezo / Double Washer', 0, 1, 0.05],
                   ] as const
                 ).map(([key, label, min, max, step]) => (
                   <label key={key} className="slider-row">

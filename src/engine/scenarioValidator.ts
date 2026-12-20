@@ -65,6 +65,10 @@ export function validateDiagnosticScenarioJson(rawText: string): ValidationResul
     'diffPressurePipe1Clog',
     'railLeakRatio',
     'fifthInjectorFault',
+    'fifthInjectorLeak',
+    'vacuumLeakRatio',
+    'headGasketCyl2Leak',
+    'piezoUncodedOrDoubleWasher',
     'alternatorFailure',
   ];
 

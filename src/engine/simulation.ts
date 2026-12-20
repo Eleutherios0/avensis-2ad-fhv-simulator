@@ -579,14 +579,36 @@ export function stepEngineSimulation(
       );
 
   const baseHealthyCorrections: [number, number, number, number] = [-0.2, -0.2, 0.4, -0.4];
+  const uncodedOffsets: [number, number, number, number] = [2.2, -1.9, 2.5, -2.3];
   const injectorCorrections: [number, number, number, number] = [0, 1, 2, 3].map((i) => {
     if (!engineRunning) return 0;
     const fInj = faults.injectorFaults[i];
-    const fComp = faults.compressionLoss[i];
-    const faultTrim = fInj * (i % 2 === 0 ? 4.1 : -3.8) + fComp * 3.1;
+    const fComp = Math.max(faults.compressionLoss[i], i === 1 ? faults.headGasketCyl2Leak * 0.65 : 0);
+    const fUncoded = (faults.piezoUncodedOrDoubleWasher ?? 0) * uncodedOffsets[i];
+    const faultTrim = fInj * (i % 2 === 0 ? 4.1 : -3.8) + fComp * 3.1 + fUncoded;
     const microJitter = Math.sin(t * (2.1 + i * 0.7)) * 0.06;
     return Number(clamp(baseHealthyCorrections[i] + faultTrim + microJitter, -5.0, 5.0).toFixed(2));
   }) as [number, number, number, number];
+
+  // Real 4-Bottle Piezo Return Leak-Off ("Обратка" mL/min: HUPmE1wa5x8 / VLNNGQ3N1D8 / AkIdl6mwhno)
+  const injectorLeakOffMlMin: [number, number, number, number] = [0, 1, 2, 3].map((i) => {
+    if (!engineRunning && !crankingActive) return 0;
+    const baseMl = crankingActive ? 8 : 17.5 + load * 6.5 + (i * 0.7 - 1.0);
+    const faultLeak = faults.injectorFaults[i] * 86 + (faults.piezoUncodedOrDoubleWasher ?? 0) * 14;
+    const railShare = faults.railLeakRatio * 24;
+    return Number(clamp(baseMl + faultLeak + railShare + Math.sin(t * (3.1 + i)) * 0.6, 0, 130).toFixed(1));
+  }) as [number, number, number, number];
+
+  // Common Rail PRD Valve Mechanical Seat Leak vs Electrical Unplug Test (ydaXBdzBYcI)
+  const prdLeakMlMin = !engineRunning && !crankingActive
+    ? 0
+    : Number(
+        clamp(
+          faults.railLeakRatio * (controls.prdUnpluggedTest ? 82 : 88) + (faults.airInFuelLine * 12),
+          0,
+          120
+        ).toFixed(1)
+      );
 
   // --- 4. EGR, Diesel Throttle Shutter, E-VRV Vacuum VNT Turbo, MAF & MAP ---
   const isIdleOrLight = engineRunning && currentRpm < 1650 && effectiveThrottle < 0.26;
@@ -631,23 +653,27 @@ export function stepEngineSimulation(
     : 0;
 
   // VNT Turbocharger (E-VRV Vacuum Actuated per NCF288E p.1190 & RM01N3E: 42.2 kPa idle vacuum)
+  // Cracked rear vacuum reservoir ("бочонок") / swollen E-VRV hose (PjgCcV9NBBM, TGoSxVU-nSk) collapses vacuum -> vanes open!
+  const vacLeak = clamp(faults.vacuumLeakRatio ?? 0, 0, 1);
   let targetVntPct = !engineRunning
     ? 0
     : clamp(82 - load * 28 - rpmNorm * 14, 32, 88);
   if (faults.vntVaneStuckPosition !== null) {
     targetVntPct = faults.vntVaneStuckPosition * 100;
+  } else if (vacLeak > 0.05) {
+    targetVntPct = lerp(targetVntPct, 10, vacLeak);
   }
   const currentVntPct = lerp(runtime.currentVntPct, targetVntPct, clamp(dt * 5, 0, 1));
   const vntVacuumKpa = engineRunning
-    ? Number(clamp((currentVntPct / 78) * 42.2, 5, 65).toFixed(1))
+    ? Number(clamp((currentVntPct / 78) * 42.2 * (1 - vacLeak * 0.92), 0.5, 65).toFixed(1))
     : 0;
 
   const vntBoostFactor =
-    faults.vntVaneStuckPosition === null
-      ? 1.0
-      : faults.vntVaneStuckPosition < 0.35
-      ? 0.38
-      : 1.32;
+    faults.vntVaneStuckPosition !== null
+      ? faults.vntVaneStuckPosition < 0.35
+        ? 0.38
+        : 1.32
+      : lerp(1.0, 0.32, vacLeak);
 
   const dpnrSpoolPenalty = 1 - faults.dpnrClogRatio * 0.45;
   const boostLeakPenalty = 1 - faults.boostLeakRatio * 0.72;
@@ -764,8 +790,13 @@ export function stepEngineSimulation(
   // NCF288E p.1205 exact sensor voltage formula: Vp = 0.75 + 0.039 * dP
   const dpfDiffSensorVoltV = Number(clamp(0.75 + 0.039 * dpfDiffPressureKpa, 0.35, 4.85).toFixed(2));
 
+  const fifthLeak = clamp(faults.fifthInjectorLeak ?? 0, 0, 1);
   const exhaustFuelAdditionFb = Number(
-    clamp(1.04 + faults.fifthInjectorFault * 0.78 + (faults.diffPressurePipe1Clog > 0.5 ? 0.22 : 0), 0.85, 2.1).toFixed(2)
+    clamp(
+      1.04 + faults.fifthInjectorFault * 0.78 - fifthLeak * 0.34 + (faults.diffPressurePipe1Clog > 0.5 ? 0.22 : 0),
+      0.65,
+      2.1
+    ).toFixed(2)
   );
 
   // Periodic NOx storage-reduction rich spike every ~18s sim time when warm (TI5 line 242: FIV pulses every 1-2 min even at warm idle!)
@@ -801,6 +832,7 @@ export function stepEngineSimulation(
 
   const regenActiveHealthy = regenRequested && !dpfRegenAborted;
   const fifthInjectorDosing =
+    fifthLeak > 0.25 ||
     noxRichSpikeActive ||
     (regenRequested && !fifthInjBlocksRegen && (!dpfRegenAborted || Math.sin(t * 2.2) > 0.2));
 
@@ -839,17 +871,18 @@ export function stepEngineSimulation(
   const ambientC = 20;
   if (!paused && controls.autoWarmupEnabled && !isDynoLock) {
     if (engineRunning) {
-      // Combustion heat input into engine block water jacket (faster under throttle/load/uphill!)
-      const heatRateCPerSec = 1.45 + load * 2.65 + rpmNorm * 0.85;
+      // Combustion heat input into engine block water jacket (faster under throttle/load/uphill + Cyl #2 head gasket blow!)
+      const hgBlow = clamp(faults.headGasketCyl2Leak ?? 0, 0, 1);
+      const heatRateCPerSec = 1.45 + load * 2.65 + rpmNorm * 0.85 + hgBlow * 2.25;
       // Wax thermostat opens between 81.5°C and 89.5°C -> dumps heat to front radiator & dual electric fans!
       const thermOpen = clamp((liveCoolantC - 81.5) / 8.0, 0, 1);
       const fanCoolingMult = liveCoolantC >= 88.0 ? 1.55 : 1.0;
-      const radiatorRejectCPerSec = thermOpen * ((liveCoolantC - ambientC) / 68) * 3.85 * fanCoolingMult;
+      const radiatorRejectCPerSec = thermOpen * ((liveCoolantC - ambientC) / 68) * 3.85 * fanCoolingMult * (1 - hgBlow * 0.38);
       const passiveLossCPerSec = ((liveCoolantC - ambientC) / 70) * 0.22;
       liveCoolantC = clamp(
         liveCoolantC + (heatRateCPerSec - radiatorRejectCPerSec - passiveLossCPerSec) * dt,
         ambientC,
-        106
+        108
       );
     } else {
       // Engine OFF / Stalled -> cools gradually toward 20°C ambient
@@ -962,19 +995,48 @@ export function stepEngineSimulation(
     dpfPmBlockStatus = 'Regenerating';
   }
 
+  // Coolant system pressure (0.85-1.05 bar normal; Cyl #2 MLS head gasket burn pushes combustion gases to 1.5-1.95 bar!)
+  const hgCyl2 = clamp(faults.headGasketCyl2Leak ?? 0, 0, 1);
+  const coolantPressureBar = Number(
+    clamp(
+      0.05 + clamp((liveCoolantC - 20) / 70, 0, 1) * 0.92 + (engineRunning ? hgCyl2 * (0.68 + load * 0.35 + Math.sin(t * 7.5) * 0.08) : hgCyl2 * 0.35),
+      0.05,
+      2.1
+    ).toFixed(2)
+  );
+
+  // Tailpipe Smoke Physics: White diesel vapor (5th inj leak / TSB EG-0096T-1011) vs Black soot (boost/vac leak / EGR stuck open)
+  const whiteSmokeLevel = engineRunning
+    ? clamp(fifthLeak * (0.55 + load * 0.45) + (coldFactor > 0.7 && (faults.piezoUncodedOrDoubleWasher ?? 0) > 0.3 ? 0.35 : 0), 0, 1)
+    : 0;
+  const blackSmokeLevel = engineRunning
+    ? clamp((faults.boostLeakRatio * 0.7 + vacLeak * 0.55 + faults.egrStuckOpen * 0.65 + (faults.piezoUncodedOrDoubleWasher ?? 0) * 0.3) * (0.35 + load * 0.65), 0, 1)
+    : 0;
+  const tailpipeSmokeType: TelemetryFrame['tailpipeSmokeType'] =
+    whiteSmokeLevel >= 0.18 && whiteSmokeLevel >= blackSmokeLevel
+      ? 'white_diesel'
+      : blackSmokeLevel >= 0.18
+      ? 'black_soot'
+      : 'none';
+  const tailpipeSmokeIntensity = Number(
+    (tailpipeSmokeType === 'white_diesel' ? whiteSmokeLevel : tailpipeSmokeType === 'black_soot' ? blackSmokeLevel : 0).toFixed(2)
+  );
+
   // --- 6. Per-Cylinder Combustion Quality ---
   const railFactor = engineRunning
     ? clamp(currentRailMpa / Math.max(25, targetRailPressureMpa), 0.2, 1.05)
     : 0;
-  const airFactor = clamp(1 - faults.egrStuckOpen * 0.55 - faults.boostLeakRatio * 0.28, 0.25, 1);
+  const airFactor = clamp(1 - faults.egrStuckOpen * 0.55 - faults.boostLeakRatio * 0.28 - vacLeak * 0.22, 0.25, 1);
 
   const cylinderCombustionQuality: [number, number, number, number] = [0, 1, 2, 3].map((i) => {
     if (!engineRunning) return 0;
+    const effCompLoss = Math.max(faults.compressionLoss[i], i === 1 ? hgCyl2 * 0.65 : 0);
     const q =
       railFactor *
       airFactor *
       (1 - faults.injectorFaults[i] * 0.65) *
-      (1 - faults.compressionLoss[i] * 0.75) *
+      (1 - effCompLoss * 0.75) *
+      (1 - (faults.piezoUncodedOrDoubleWasher ?? 0) * 0.24) *
       (1 - airBubblePulse * 0.45);
     return Number(clamp(q, 0.08, 1.0).toFixed(2));
   }) as [number, number, number, number];
@@ -1035,12 +1097,47 @@ export function stepEngineSimulation(
     });
   }
 
-  if (faults.boostLeakRatio > 0.3 || (faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition < 0.35)) {
+  if (faults.boostLeakRatio > 0.3 || vacLeak > 0.35 || (faults.vntVaneStuckPosition !== null && faults.vntVaneStuckPosition < 0.35)) {
     activeDtcs.push({
       code: 'P0299',
-      title: 'Turbocharger / Supercharger Underboost (VNT / Charge Leak)',
+      title: vacLeak > 0.35
+        ? 'Turbo Underboost — Rear Vacuum Reservoir ("Бочонок") / E-VRV Hose Leak'
+        : 'Turbocharger / Supercharger Underboost (VNT / Charge Leak)',
       severity: 'warning',
       system: 'IHI VNT & E-VRV',
+      note: vacLeak > 0.35
+        ? `VNT actuator vacuum collapsed to ${vntVacuumKpa} kPa (spec 42.2 kPa idle). Inspect rear vacuum tank & swollen E-VRV rubber hoses (PjgCcV9NBBM / TGoSxVU-nSk).`
+        : undefined,
+    });
+  }
+
+  if (fifthLeak > 0.35) {
+    activeDtcs.push({
+      code: 'TSB-0096T',
+      title: '5th Exhaust Injector Dripping / White Diesel Smoke (EG-0096T-1011)',
+      severity: 'critical',
+      system: '5th Exhaust Injector & DPNR',
+      note: `Unburned diesel dripping into Cyl #4 exhaust port (FB = ${exhaustFuelAdditionFb} low). Inspect 5th injector seal & apply GTS Techstream ECU update EG-0096T-1011 (MSsmkXQwO8Y).`,
+    });
+  }
+
+  if (hgCyl2 > 0.35) {
+    activeDtcs.push({
+      code: 'GBC-CYL2',
+      title: 'Cyl #2 MLS Head Gasket Burn-Through (Coolant Gas Pressurization)',
+      severity: 'critical',
+      system: 'Cylinder Head & Cooling',
+      note: `Combustion gas pushing coolant to ${coolantPressureBar} bar with expansion-tank bubbles! Classic 2AD-FHV 200k–350k km Cyl #2 erosion — skim head & check aluminum block deck drop (ZB8mi-9ECXs / lyJqZ4c_6Ew).`,
+    });
+  }
+
+  if ((faults.piezoUncodedOrDoubleWasher ?? 0) > 0.35) {
+    activeDtcs.push({
+      code: 'INJ-CODE',
+      title: 'Uncoded 30-Digit Piezo IDs / Double 3.0mm Copper Washer Fault',
+      severity: 'warning',
+      system: 'Denso G2P Piezo (23670-0R040)',
+      note: 'Weak low-end torque & rough trims! Code all 4 injector 30-digit compensation IDs in Techstream (GDqpOX4VV8A) and verify single 3.0mm OEM washer + milled bore seat (Tw3sUeFnCb8 / pfX6oLti6-A).',
     });
   }
 
@@ -1226,6 +1323,11 @@ export function stepEngineSimulation(
     wheelRpm: drivetrain.wheelRpm,
     vehicleSpeedKmh: drivetrain.vehicleSpeedKmh,
     cylinderCombustionQuality,
+    injectorLeakOffMlMin,
+    coolantPressureBar,
+    tailpipeSmokeType,
+    tailpipeSmokeIntensity,
+    prdLeakMlMin,
     activeDtcs,
     statusLevel,
     statusLabel,

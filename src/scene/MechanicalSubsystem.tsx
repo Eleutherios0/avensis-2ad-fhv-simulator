@@ -561,14 +561,33 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           </group>
         ))}
 
+        {/* Counter-Rotating 2x-Speed Twin Balance Shafts + Pre-Loaded Anti-Backlash Scissor Gear ("разрезная шестерня") & M6 Locking Pin Boss (f_RyUEq8aPs / 0L3dQgq8eP8) */}
         <group ref={balLeftRef} position={POS.balanceShaftLeft}>
           <WireMesh
             geometry={geos.balShaft}
             rotation={[0, 0, Math.PI / 2]}
             edgeColor="#64748b"
             fillColor="#1e293b"
-            fillOpacity={0.28}
+            fillOpacity={0.32}
             xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.sprocketSmall}
+            position={[-1.45, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#f59e0b"
+            fillColor="#78350f"
+            fillOpacity={0.62}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.sprocketSmall}
+            position={[-1.56, 0, 0]}
+            rotation={[0.08, 0, Math.PI / 2]}
+            edgeColor="#fde047"
+            fillColor="#a16207"
+            fillOpacity={0.52}
             clippingPlanes={clippingPlanes}
           />
         </group>
@@ -578,8 +597,17 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
             rotation={[0, 0, Math.PI / 2]}
             edgeColor="#64748b"
             fillColor="#1e293b"
-            fillOpacity={0.28}
+            fillOpacity={0.32}
             xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          <WireMesh
+            geometry={geos.sprocketSmall}
+            position={[-1.45, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+            edgeColor="#38bdf8"
+            fillColor="#0c4a6e"
+            fillOpacity={0.62}
             clippingPlanes={clippingPlanes}
           />
         </group>

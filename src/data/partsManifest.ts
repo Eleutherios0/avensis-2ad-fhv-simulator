@@ -12,7 +12,9 @@ export type MicroCutawayType =
   | 'vnt_turbo'
   | 'dpf_diff_sensor'
   | 'egr_throttle_choke'
-  | 'alternator_charging';
+  | 'alternator_charging'
+  | 'balance_shaft_timing'
+  | 'head_gasket_cyl2';
 
 export interface PartManifestEntry {
   id: string;
@@ -438,7 +440,8 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Leaking pressure discharge valve collapses actual rail pressure below target (P0093)',
     ],
     relatedSensors: ['Target vs Actual Fuel Press (MPa)'],
-    repairGuidance: 'Verify zero leak-off from rail discharge valve during cranking/idle if P0093 occurs.',
+    repairGuidance:
+      'Unplug Common Rail PRD electrical connector during cranking (ydaXBdzBYcI): if diesel still gushes out the return line, the mechanical PRD seat is worn; if dry, check ECU/fueling.',
     realCaseStatus: 'healthy',
     realCaseNote: 'Tracks target rail pressure accurately (~100–111 MPa under load).',
   },
@@ -456,7 +459,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Injection Feedback #1–#4 (±3.0 mm³/st)', 'EDU INJF (B32-51)', 'IDLO (B32-62)'],
     repairGuidance:
-      'Factory Denso copper washers are strictly 3.0 mm (NEVER leave old washer in well — double washers kill power!; 3.5 mm ONLY if seat milled deep!). Check piezo capacitance (2.5–3.6 µF) & insulation (>10 MΩ, ideal >300 MΩ @100–250V); pull stuck washers with a long M8 bolt and coat body with Liqui Moly 3418 ceramic paste.',
+      'CRITICAL (СТО Ковш OG8zpZszoRk): NEVER twist/rock seized 2AD-FHV piezo injectors left-right with a wrench — even unbroken ones suffer internal back-leakage and engine will not start (use axial puller only!). Disassembly (p3rDJRbPUlA): 5 mm hex; bleed internal hydraulic coupler submerged in clean diesel until rock-solid; lock 2 alignment pins. Factory copper washers strictly 3.0 mm (NEVER double-stack!); mill burned well seats (pfX6oLti6-A) and ALWAYS code 30-digit IDs in Techstream (GDqpOX4VV8A).',
     realCaseStatus: 'healthy',
     realCaseNote: 'VERIFIED HEALTHY: Load trims -0.2, -0.2, +0.4, -0.4 mm³/st (spec ±3.0); No Memory Error.',
     microCutaway: 'piezo_injector',
@@ -543,7 +546,9 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Forged crankshaft (1-3-4-2 firing order) with re-entrant piston bowls for 15.8:1 swirl combustion, plus twin gear-driven 2× counter-rotating balance shafts.',
     faultSymptoms: ['Dual-mass flywheel chatter at idle', 'Uneven crank angular velocity on misfire/compression loss'],
     relatedSensors: ['Engine Speed (RPM)', 'CKP Sensor'],
-    repairGuidance: 'Always align balance shaft gear marks strictly with crankshaft timing mark during bottom-end assembly.',
+    repairGuidance:
+      'CRITICAL (0L3dQgq8eP8 / f_RyUEq8aPs): Before removing balance shaft housing, insert an M6 locking bolt into the threaded hole aligned with letter "B" at Cyl #1 TDC! Clean sludge from oil wells and ALWAYS pre-load ("взводить") the anti-backlash scissor gear ("разрезная шестерня") before reinstalling to prevent loud gear whine.',
+    microCutaway: 'balance_shaft_timing',
   },
 
   // --- FULL EXHAUST SYSTEM (RESONATOR, MUFFLER & TAILPIPE) ---
@@ -721,9 +726,10 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['Coolant Temp ECT (°C)', 'Cylinder Compression Balance'],
     repairGuidance:
-      'Always pressure-test EGR cooler before condemning the 2AD MLS head gasket; verify zero CO2 in coolant reservoir.',
+      'Classic 200k–350k km 2AD-FHV failure (ZB8mi-9ECXs / YECtn5Xcdk4 / lyJqZ4c_6Ew): MLS gasket burns at Cylinder #2 into the cooling jacket, pressurizing hoses like soda. Always pressure-test EGR cooler first; if head is pulled, inspect Cyl #2 crescent erosion, skim cylinder head, AND straightedge-check aluminum block deck drop ("просел блок").',
     realCaseStatus: 'healthy',
     realCaseNote: 'Coolant holds steady 89 °C under 70.5% load — head gasket seal verified healthy.',
+    microCutaway: 'head_gasket_cyl2',
   },
   {
     id: 'engine_bay_sensors',

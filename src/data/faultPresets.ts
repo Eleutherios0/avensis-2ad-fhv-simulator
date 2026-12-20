@@ -197,14 +197,58 @@ export const FAULT_PRESETS: FaultPreset[] = [
   },
   {
     id: 'compression-loss-cyl2',
-    name: '13. Single-Cylinder Compression Loss (Cylinder #2)',
-    badge: 'MECHANICAL',
-    dtcs: ['P0302'],
+    name: '13. Cyl #2 MLS Head Gasket Blown & Coolant Gas Bubbles (Classic 2AD-FHV)',
+    badge: 'GBC CYL #2',
+    dtcs: ['GBC-CYL2', 'P0302'],
     summary:
-      'Blown head gasket / worn rings in Cylinder #2 dim compression flash, weaken power stroke, cause cyclic RPM dip, and push Cyl #2 trim compensation high.',
-    controls: { targetRpm: 1150, throttle: 0.22, engineTempC: 88 },
-    faults: { compressionLoss: [0, 0.82, 0, 0] },
-    recommendedCamera: 'cylinders',
+      'Iconic 200k–350k km 2AD-FHV failure (ZB8mi-9ECXs / lyJqZ4c_6Ew): MLS head gasket burns at Cylinder #2 into the cooling jacket, pressurizing radiator hoses to ~1.7 bar with boiling expansion-tank bubbles & Cyl #2 misfire.',
+    controls: { targetRpm: 1650, throttle: 0.38, engineTempC: 96 },
+    faults: { headGasketCyl2Leak: 0.88, compressionLoss: [0, 0.72, 0, 0] },
+    recommendedCamera: 'cooling',
+  },
+  {
+    id: 'vacuum-reservoir-leak',
+    name: '14. VNT Vacuum Reservoir ("Бочонок") / E-VRV Hose Leak (P0299)',
+    badge: 'VNT VACUUM',
+    dtcs: ['P0299'],
+    summary:
+      'Cracked rear vacuum tank ("бочонок") or swollen brown Denso E-VRV rubber hose (PjgCcV9NBBM / TGoSxVU-nSk) drops actuator vacuum from 42 kPa to ~3 kPa — sudden total boost loss despite a healthy CT16V turbo!',
+    controls: { targetRpm: 2600, throttle: 0.74, engineTempC: 89 },
+    faults: { vacuumLeakRatio: 0.92 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'fifth-injector-white-smoke',
+    name: '15. Leaking 5th Injector — Dense White Diesel Smoke (TSB EG-0096T-1011)',
+    badge: 'WHITE SMOKE',
+    dtcs: ['TSB-0096T'],
+    summary:
+      'Dripping 5th exhaust injector (maWPOLqa1aE / KahaAvEW3W8 / MSsmkXQwO8Y) dumps unburned diesel into Cyl #4 exhaust port, sending thick white vapor plumes from the tailpipe & lowering FB to ~0.72. Fix: replace/clean 5th injector + GTS Techstream EG-0096T-1011 update.',
+    controls: { targetRpm: 1950, throttle: 0.42, engineTempC: 89 },
+    faults: { fifthInjectorLeak: 0.88 },
+    recommendedCamera: 'dpnr_diff',
+  },
+  {
+    id: 'piezo-uncoded-double-washer',
+    name: '16. Uncoded 30-Digit Piezo IDs / Double Copper Washer Trap',
+    badge: 'PIEZO TRAP',
+    dtcs: ['INJ-CODE'],
+    summary:
+      'Common workshop mistake (GDqpOX4VV8A / Tw3sUeFnCb8 / pfX6oLti6-A): installing 23670-0R040 Piezo injectors without coding 30-digit ECU IDs or leaving an old 3.0 mm copper washer under the new one kills low-end torque & throws all 4 trims wild.',
+    controls: { targetRpm: 1350, throttle: 0.35, engineTempC: 87 },
+    faults: { piezoUncodedOrDoubleWasher: 0.88 },
+    recommendedCamera: 'fuel_piezo',
+  },
+  {
+    id: 'prd-valve-mechanical-leak',
+    name: '17. Common Rail PRD Valve Mechanical Seat Leak & Unplug Test (P0093)',
+    badge: 'PRD LEAK',
+    dtcs: ['P0093'],
+    summary:
+      'Worn electronic Pressure Discharge Valve (PRD) on the Common Rail dumps fuel to return even when its electrical plug is disconnected (ydaXBdzBYcI test), collapsing rail pressure below start threshold.',
+    controls: { targetRpm: 1200, throttle: 0.25, engineTempC: 85, prdUnpluggedTest: true },
+    faults: { railLeakRatio: 0.78 },
+    recommendedCamera: 'fuel_piezo',
   },
 ];
 

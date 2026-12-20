@@ -36,6 +36,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
   const dpnrCoreGlowRef = useRef<THREE.Mesh>(null);
   const pipe1PuffRef = useRef<THREE.Mesh>(null);
   const pipe2PuffRef = useRef<THREE.Mesh>(null);
+  const vacLeakRingRef = useRef<THREE.Mesh>(null);
+  const tailpipeSmokeRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     // 1. Sculpted 4-to-1 curved cast exhaust manifold runners merging into turbine collector
@@ -194,6 +196,17 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     const m8BoltShaft = new THREE.CylinderGeometry(0.052, 0.052, 0.22, 8);
     const puffSphere = new THREE.SphereGeometry(0.14, 10, 10);
 
+    // 6. Rear VNT Vacuum Reservoir ("Бочонок" — PjgCcV9NBBM) + Vacuum Hose to Turbo Actuator
+    const vacReservoirCan = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 14);
+    const vacHoseCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.evrvTurboSolenoid[0], POS.evrvTurboSolenoid[1], POS.evrvTurboSolenoid[2]),
+      new THREE.Vector3(1.52, 3.08, -2.02),
+      new THREE.Vector3(POS.turboCenter[0] - 0.06, POS.turboCenter[1] + 0.78, POS.turboCenter[2] + 0.14),
+    ]);
+    const vacHoseTube = new THREE.TubeGeometry(vacHoseCurve, 22, 0.024, 10, false);
+    const vacLeakRing = new THREE.TorusGeometry(0.14, 0.02, 8, 18);
+    const smokePuff = new THREE.SphereGeometry(0.28, 10, 10);
+
     return {
       exhRunners,
       toTurbineCurve,
@@ -246,6 +259,10 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       m8BoltHead,
       m8BoltShaft,
       puffSphere,
+      vacReservoirCan,
+      vacHoseTube,
+      vacLeakRing,
+      smokePuff,
     };
   }, []);
 
@@ -308,6 +325,39 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       if (vis2) {
         const pulse = (Math.sin(t * 12 + 1.2) * 0.5 + 0.5) * s2;
         pipe2PuffRef.current.scale.setScalar(0.45 + pulse * 1.15);
+      }
+    }
+
+    if (vacLeakRingRef.current) {
+      const vl = state.faults.vacuumLeakRatio ?? 0;
+      const showVl = vl > 0.2 && liveTel.rpm > 150;
+      vacLeakRingRef.current.visible = showVl;
+      if (showVl) {
+        const p = (t * 2.6) % 1;
+        vacLeakRingRef.current.scale.setScalar(0.55 + p * 1.8);
+        (vacLeakRingRef.current.material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.85;
+      }
+    }
+
+    if (tailpipeSmokeRef.current) {
+      const showSmoke = liveTel.tailpipeSmokeType !== 'none' && liveTel.tailpipeSmokeIntensity > 0.15 && liveTel.rpm > 150;
+      tailpipeSmokeRef.current.visible = showSmoke;
+      if (showSmoke) {
+        const isWhite = liveTel.tailpipeSmokeType === 'white_diesel';
+        const inten = liveTel.tailpipeSmokeIntensity;
+        tailpipeSmokeRef.current.children.forEach((child, i) => {
+          const mesh = child as THREE.Mesh;
+          const phase = ((t * (1.25 + liveTel.rpm / 2400) + i * 0.14) % 1);
+          mesh.position.set(
+            Math.sin(t * 2.5 + i) * 0.22 * phase,
+            phase * 0.85,
+            -phase * 4.4
+          );
+          mesh.scale.setScalar(0.55 + phase * (2.6 + inten * 1.4));
+          const mat = mesh.material as THREE.MeshBasicMaterial;
+          mat.color.set(isWhite ? '#e2e8f0' : '#1e293b');
+          mat.opacity = (1 - phase) * (isWhite ? 0.58 : 0.68) * inten;
+        });
       }
     }
   });
@@ -385,6 +435,34 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             })}
           </group>
         </group>
+        {/* Rear VNT Vacuum Reservoir ("Бочонок") + Vacuum Hose to Mushroom Actuator (PjgCcV9NBBM / TGoSxVU-nSk) */}
+        <WireMesh
+          geometry={geos.vacReservoirCan}
+          position={[1.52, 3.08, -2.02]}
+          rotation={[0, 0, Math.PI / 2]}
+          edgeColor={(faults.vacuumLeakRatio ?? 0) > 0.25 ? '#ff2e4c' : '#38bdf8'}
+          fillColor="#0f172a"
+          fillOpacity={0.55}
+          faultLevel={faults.vacuumLeakRatio ?? 0}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh
+          geometry={geos.vacHoseTube}
+          edgeColor={(faults.vacuumLeakRatio ?? 0) > 0.25 ? '#f87171' : '#7dd3fc'}
+          fillOpacity={0.35}
+          faultLevel={faults.vacuumLeakRatio ?? 0}
+          clippingPlanes={clippingPlanes}
+        />
+        <mesh ref={vacLeakRingRef} geometry={geos.vacLeakRing} position={[1.52, 3.08, -2.02]} visible={false}>
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.8} depthWrite={false} />
+        </mesh>
+        {!activeMicroCutaway && (faults.vacuumLeakRatio ?? 0) > 0.25 && (
+          <Html position={[1.52, 3.55, -2.02]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #38bdf8', color: '#e0f2fe', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+              ⚠ VAKUUM SIZMASI ({telemetry.vntVacuumKpa} kPa)
+            </div>
+          </Html>
+        )}
       </PartGroup>
 
       {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER + BYPASS VSV + STAINLESS PIPE WRAPPING -X SIDE */}
@@ -613,6 +691,15 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           </group>
         )}
       </PartGroup>
+
+      {/* 10. ANIMATED REAR TAILPIPE SMOKE PLUME (White Diesel Vapor on 5th Inj Leak / Black Soot on Boost/EGR Leak) */}
+      <group ref={tailpipeSmokeRef} position={POS.tailpipeExit} visible={false}>
+        {[0, 1, 2, 3, 4, 5, 6].map((si) => (
+          <mesh key={si} geometry={geos.smokePuff}>
+            <meshBasicMaterial color="#e2e8f0" transparent opacity={0.45} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 };

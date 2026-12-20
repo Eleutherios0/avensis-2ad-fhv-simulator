@@ -1,6 +1,7 @@
 import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { computeEngineKinematics } from '../engine/kinematics';
@@ -18,10 +19,12 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
   const faults = useSimulatorStore((s) => s.faults);
+  const controls = useSimulatorStore((s) => s.controls);
   const telemetry = useSimulatorStore((s) => s.telemetry);
 
   const sprayRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const railScaleRef = useRef<THREE.Group>(null);
+  const airBubblesRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
     // 0. Rear 60L Saddle Fuel Tank + Filler Neck + Underbody Supply/Return Lines routed up Driver-Rear (+X) Firewall
@@ -109,6 +112,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
     const injectorNozzle = new THREE.CylinderGeometry(0.055, 0.028, 0.56, 8);
     const copperWasher = new THREE.CylinderGeometry(0.078, 0.078, 0.032, 12);
     const sprayCone = new THREE.ConeGeometry(0.28, 0.48, 12, 1, true);
+    const fuelAirBubble = new THREE.SphereGeometry(0.036, 8, 8);
 
     const returnRailCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(CYLINDER_X[0], 3.94, -0.14),
@@ -148,6 +152,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       injectorNozzle,
       copperWasher,
       sprayCone,
+      fuelAirBubble,
       returnRailPipe,
     };
   }, []);
@@ -173,6 +178,19 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       const instability = f.scvSticking * 0.14 * Math.sin(t * 14) + f.railLeakRatio * -0.1;
       const pNorm = Math.min(1.18, Math.max(0.75, 0.92 + telemetry.actualRailPressureMpa / 650 + instability));
       railScaleRef.current.scale.set(1, pNorm, pNorm);
+    }
+
+    // Transparent Filter->HP3 Air-Bubble Inspection Line (fbaiuCg0vD8)
+    if (airBubblesRef.current) {
+      const showAir = f.airInFuelLine > 0.2 && telemetry.rpm > 120;
+      airBubblesRef.current.visible = showAir;
+      if (showAir) {
+        airBubblesRef.current.children.forEach((b, i) => {
+          const u = ((t * (0.55 + f.airInFuelLine * 0.85) + i * 0.16) % 1);
+          const pt = geos.lpLineCurve.getPointAt(u);
+          b.position.set(pt.x, pt.y, pt.z);
+        });
+      }
     }
 
     kin.cylinders.forEach((c, idx) => {
@@ -267,8 +285,15 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
           fillOpacity={0.62}
           clippingPlanes={clippingPlanes}
         />
-        <WireMesh geometry={geos.lpLine} edgeColor={faults.airInFuelLine > 0.25 ? '#fb923c' : '#4ade80'} fillOpacity={0.26} faultLevel={faults.airInFuelLine} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.lpLine} edgeColor={faults.airInFuelLine > 0.25 ? '#fb923c' : '#4ade80'} fillOpacity={faults.airInFuelLine > 0.25 ? 0.14 : 0.26} faultLevel={faults.airInFuelLine} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.lpLineCurve} pipeRadius={0.042} style="clamp" color="#86efac" clippingPlanes={clippingPlanes} />
+        <group ref={airBubblesRef} visible={false}>
+          {[0, 1, 2, 3, 4, 5].map((bi) => (
+            <mesh key={bi} geometry={geos.fuelAirBubble}>
+              <meshBasicMaterial color="#e0f2fe" transparent opacity={0.92} depthWrite={false} />
+            </mesh>
+          ))}
+        </group>
       </PartGroup>
 
       {/* 2. DENSO HP3 SUPPLY PUMP & SCV (INTAKE-CAM DRIVEN ON +X CYLINDER #4 END!) */}
@@ -334,8 +359,15 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             clippingPlanes={clippingPlanes}
           />
           <WireMesh geometry={geos.frpSensor} position={[-1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#a7f3d0" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.frpSensor} position={[1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={faults.railLeakRatio > 0.25 ? '#ff2e4c' : '#fde047'} fillOpacity={0.42} faultLevel={faults.railLeakRatio} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.frpSensor} position={[1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={controls.prdUnpluggedTest ? '#38bdf8' : faults.railLeakRatio > 0.25 ? '#ff2e4c' : '#fde047'} fillOpacity={0.55} faultLevel={faults.railLeakRatio} clippingPlanes={clippingPlanes} />
         </group>
+        {controls.prdUnpluggedTest && (
+          <Html position={[POS.commonRail[0] + 1.85, POS.commonRail[1] + 0.42, POS.commonRail[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div style={{ background: faults.railLeakRatio > 0.3 ? 'rgba(153,27,27,0.95)' : 'rgba(20,83,45,0.95)', border: '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+              PRD FİŞ ÇIXARILIB: {telemetry.prdLeakMlMin > 15 ? `SIZIR (${telemetry.prdLeakMlMin} mL/dəq)` : 'QURU (OK ✓)'}
+            </div>
+          </Html>
+        )}
         {geos.hpPipes.map((pipeGeo, idx) => (
           <WireMesh key={idx} geometry={pipeGeo} edgeColor="#4ade80" fillOpacity={0.25} faultLevel={faults.railLeakRatio * 0.7} clippingPlanes={clippingPlanes} />
         ))}
@@ -353,8 +385,11 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             <WireMesh geometry={geos.injectorPiezoHead} position={[0, 4.02, 0]} edgeColor={faults.injectorFaults[idx] > 0.25 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.42} tempC={telemetry.coolantTempC * 0.72 + 12} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} selected={selectedPartId === 'piezo_injectors'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.injectorUpper} position={[0, 3.55, 0]} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.34} tempC={telemetry.coolantTempC * 0.8 + 10} faultLevel={faults.injectorFaults[idx]} verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0} clippingPlanes={clippingPlanes} />
             <WireMesh geometry={geos.injectorNozzle} position={[0, 2.86, 0]} edgeColor="#86efac" fillColor="#064e3b" fillOpacity={0.4} clippingPlanes={clippingPlanes} />
-            {/* 3.0 mm Factory Denso Copper Fire-Seal Washer (pfX6oLti6-A / RAM48RXRmPA) */}
+            {/* 3.0 mm Factory Denso Copper Fire-Seal Washer (pfX6oLti6-A / RAM48RXRmPA — doubles visually when double-washer fault active!) */}
             <WireMesh geometry={geos.copperWasher} position={[0, 2.58, 0]} edgeColor="#fb923c" fillColor="#c2410c" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+            {(faults.piezoUncodedOrDoubleWasher ?? 0) > 0.3 && (
+              <WireMesh geometry={geos.copperWasher} position={[0, 2.54, 0]} edgeColor="#ff2e4c" fillColor="#991b1b" fillOpacity={0.95} faultLevel={0.9} clippingPlanes={clippingPlanes} />
+            )}
             <mesh ref={(el) => { sprayRefs.current[idx] = el; }} geometry={geos.sprayCone} position={[0, DECK_Y - 0.14, 0]} visible={false}>
               <meshBasicMaterial color="#4ade80" transparent opacity={0.8} side={THREE.DoubleSide} depthWrite={false} clippingPlanes={clippingPlanes} />
             </mesh>

@@ -11,7 +11,11 @@ export interface FaultState {
   diffPressureSensorOffsetKpa: number; // e.g. -0.83 kPa zero-point drift
   diffPressureHosesSwapped: boolean;   // inverted hose test
   railLeakRatio: number;               // 0..1 (P0093 internal injector return leak-off or PRD leak)
-  fifthInjectorFault: number;          // 0..1 (pushes Exhaust Fuel Addition FB > 1.4 -> P1386)
+  fifthInjectorFault: number;          // 0..1 (clogged -> pushes Exhaust Fuel Addition FB > 1.4 -> P1386)
+  fifthInjectorLeak: number;           // 0..1 (dripping/leaking 5th injector -> dense white vapor smoke, TSB EG-0096T-1011)
+  vacuumLeakRatio: number;             // 0..1 (cracked rear VNT vacuum tank "бочонок" / E-VRV hose -> 0 kPa boost loss)
+  headGasketCyl2Leak: number;          // 0..1 (classic 2AD-FHV Cyl #2 MLS gasket burn-through -> coolant bubbles & overheat)
+  piezoUncodedOrDoubleWasher: number;  // 0..1 (uncoded 30-digit piezo IDs or double 3.0mm copper washer -> low-end torque loss)
   alternatorFailure: number;           // 0..1 (worn brushes <4.5 mm / slip ring / OAD slip -> stuck 12.1V)
   injectorFaults: [number, number, number, number];
   compressionLoss: [number, number, number, number];
@@ -31,6 +35,10 @@ export const DEFAULT_FAULT_STATE: FaultState = {
   diffPressureHosesSwapped: false,
   railLeakRatio: 0,
   fifthInjectorFault: 0,
+  fifthInjectorLeak: 0,
+  vacuumLeakRatio: 0,
+  headGasketCyl2Leak: 0,
+  piezoUncodedOrDoubleWasher: 0,
   alternatorFailure: 0,
   injectorFaults: [0, 0, 0, 0],
   compressionLoss: [0, 0, 0, 0],
@@ -66,6 +74,8 @@ export interface EngineControls {
   tsbHosesDisconnected: boolean;    // TSB Test 1: Idle hose pulsation & zero check
   tsbPluggedHoseRegenTest: boolean; // TSB Step 9B: M8 bolt plugged-hose forced regen
   tsbMaf3000Test: boolean;          // TSB Test 3: 3,000 RPM no-load MAF carbon check (49-60 g/s)
+  piezoLeakOffTestActive: boolean;  // 4-bottle return leak-off bench test ("обратка" mL/min, HUPmE1wa5x8 / AkIdl6mwhno)
+  prdUnpluggedTest: boolean;        // Unplug Common Rail PRD electrical connector test (ydaXBdzBYcI)
   keyOnEngineOff: boolean;          // 0 RPM KOEO diagnostic mode
 }
 
@@ -88,6 +98,8 @@ export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   tsbHosesDisconnected: false,
   tsbPluggedHoseRegenTest: false,
   tsbMaf3000Test: false,
+  piezoLeakOffTestActive: false,
+  prdUnpluggedTest: false,
   keyOnEngineOff: false,
 };
 
@@ -194,6 +206,12 @@ export interface TelemetryFrame {
   wheelRpm: number;                 // Signed wheel RPM (+ forward, - reverse)
   vehicleSpeedKmh: number;          // Absolute vehicle road speed (km/h, 205/55 R16)
   cylinderCombustionQuality: [number, number, number, number]; // 0..1
+  // Real Mechanic Diagnostic Telemetry (562-video research additions)
+  injectorLeakOffMlMin: [number, number, number, number];      // 4-bottle return flow (16-22 mL/min healthy, >55 failed!)
+  coolantPressureBar: number;                                  // 0.85-1.05 bar normal; >1.45 bar = Cyl #2 head gasket gas!
+  tailpipeSmokeType: 'none' | 'white_diesel' | 'black_soot';   // White vapor (5th inj leak) vs black soot (boost/EGR)
+  tailpipeSmokeIntensity: number;                              // 0..1
+  prdLeakMlMin: number;                                        // Rail PRD return leak-off (ydaXBdzBYcI test)
   activeDtcs: ActiveDtc[];
   statusLevel: 'healthy' | 'fault' | 'charging_alert' | 'stalled';
   statusLabel: string;

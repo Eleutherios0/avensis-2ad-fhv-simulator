@@ -67,6 +67,7 @@ export const LeftPanel: React.FC = () => {
   const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
 
   const setControl = useSimulatorStore((s) => s.setControl);
+  const setFault = useSimulatorStore((s) => s.setFault);
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
   const turnIgnitionOn = useSimulatorStore((s) => s.turnIgnitionOn);
   const startEngine = useSimulatorStore((s) => s.startEngine);
@@ -827,6 +828,108 @@ export const LeftPanel: React.FC = () => {
               ℹ RLO Smart Eco Rejimi ({telemetry.batteryVoltageV}V — zavod norması 12.1–15.4V, DTC yazmır).
             </div>
           ) : null}
+        </div>
+      </div>
+      )}
+
+      {/* NEW: 2AD-FHV Usta Diaqnostika Stendi (562 Video Arxivi: 4-Şüşə Obratka, PRD Fiş Testi, TSB EG-0096T-1011, Yeni Kəsiklər) */}
+      {panelTab === 'diag' && (
+      <div className="panel-section tsb-box">
+        <div className="section-header">
+          <Microscope size={13} />
+          <span>2AD-FHV Usta Diaqnostika Stendi</span>
+        </div>
+
+        <button
+          className={`tsb-btn ${controls.piezoLeakOffTestActive ? 'tsb-active' : ''}`}
+          onClick={() => {
+            const next = !controls.piezoLeakOffTestActive;
+            setControl('piezoLeakOffTestActive', next);
+            if (next) requestCameraPreset('fuel_piezo');
+          }}
+        >
+          <span>4-Şüşə Piezo Qayıdış ("Обратка" mL/dəq)</span>
+          <span className="tsb-pill">{controls.piezoLeakOffTestActive ? 'ON' : 'TEST'}</span>
+        </button>
+
+        {controls.piezoLeakOffTestActive && (
+          <div className="tsb-readout" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: '10px', color: '#94a3b8' }}>
+              Norma: <strong>16–28 mL/dəq</strong> (&gt;50 mL = sızdıran piezo!)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
+              {telemetry.injectorLeakOffMlMin.map((ml, idx) => {
+                const bad = ml >= 48;
+                const pct = Math.min(100, Math.round((ml / 110) * 100));
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      background: '#0f172a',
+                      border: `1px solid ${bad ? '#f87171' : '#334155'}`,
+                      borderRadius: 4,
+                      padding: '4px 3px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontSize: '9px', color: '#94a3b8' }}>Cyl #{idx + 1}</div>
+                    <div style={{ height: 30, background: '#1e293b', borderRadius: 3, margin: '3px 4px', display: 'flex', alignItems: 'flex-end', overflow: 'hidden' }}>
+                      <div style={{ width: '100%', height: `${pct}%`, background: bad ? '#ef4444' : '#22c55e', transition: 'height 0.25s' }} />
+                    </div>
+                    <div style={{ fontSize: '9.5px', fontWeight: 700, color: bad ? '#fca5a5' : '#86efac' }}>
+                      {ml.toFixed(0)} mL
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <button
+          className={`tsb-btn ${controls.prdUnpluggedTest ? 'tsb-active' : ''}`}
+          onClick={() => {
+            const next = !controls.prdUnpluggedTest;
+            setControl('prdUnpluggedTest', next);
+            if (next) requestCameraPreset('fuel_piezo');
+          }}
+        >
+          <span>Rail PRD Fiş Çıxarma Testi (ydaXBdzBYcI)</span>
+          <span className="tsb-pill">{controls.prdUnpluggedTest ? 'UNPLUG' : 'RUN'}</span>
+        </button>
+
+        {controls.prdUnpluggedTest && (
+          <div className="tsb-readout">
+            <div>
+              PRD Qayıdış:{' '}
+              <strong className={telemetry.prdLeakMlMin > 15 ? 'text-red' : 'text-green'}>
+                {telemetry.prdLeakMlMin.toFixed(1)} mL/dəq
+              </strong>{' '}
+              — {telemetry.prdLeakMlMin > 15 ? '✗ Mexaniki yataq sızması!' : '✓ Yataq hermetikdir'}
+            </div>
+          </div>
+        )}
+
+        {((faults.fifthInjectorLeak ?? 0) > 0.2 || (faults.piezoUncodedOrDoubleWasher ?? 0) > 0.2) && (
+          <button
+            className="tsb-btn tsb-active-ok"
+            onClick={() => {
+              setFault('fifthInjectorLeak', 0);
+              setFault('piezoUncodedOrDoubleWasher', 0);
+            }}
+          >
+            <span>TSB EG-0096T-1011 &amp; 30-Simvol Piezo Kodla</span>
+            <span className="tsb-pill">FIX</span>
+          </button>
+        )}
+
+        <div className="snapshot-strip" style={{ gridTemplateColumns: 'repeat(2, 1fr)', marginTop: 4 }}>
+          <button className="snap-btn" onClick={() => setActiveMicroCutaway('balance_shaft_timing')}>
+            Balans M6 / "B" Kəsiyi
+          </button>
+          <button className="snap-btn" onClick={() => setActiveMicroCutaway('head_gasket_cyl2')}>
+            GBC Silindr #2 Kəsiyi
+          </button>
         </div>
       </div>
       )}
