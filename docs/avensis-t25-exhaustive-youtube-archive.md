@@ -100,3 +100,24 @@
 8. **Alternator yağlanması & `ABS` sensoru (`h5wtC3aQ8tI`, `iPKHo4KGzqA` — *ТехноМеханик32*):** `2AD-FHV` Denso alternatoru üstündən yağ axdıqda içi yağla dolur (yuyulub üfürüldükdə fırçalar/kollektor sağlam çıxa bilir); aşağı sürətdə tormozda uğultu + `ABS` kod 31 bəzən yerindən çıxmış ABS sensorundan olur.
 9. **Turbo kartric bərpası (`sjlZlb-Suvk` — *Johann Auto Reparatur*):** Bütün turbonu dəyişmək əvəzinə yalnız daxili kartrici (`Rumpfgruppe` / CHRA, ~250€) dəyişməklə `2.2` turbo tam bərpa olunur.
 10. **Qızdırıcı şamlar (`c3ky4c_q1HA` — *MB*) & yağ dəyişmə qapaqları (`FT3LGj_JkRc` — *ТехноМеханик32*) & arxa stupitsa (`eYfNpWpvAQA` — *MB*):** `-10°C`-də çətin işə düşmə zamanı 4 şamın ardıcıl dəyişilməsi; alt qoruyucuda yağ boşaltma və filtr üçün 2 ayrı zavod lyuku; arxa təkər podşipniki ayrılmır, bütöv stupitsa bloku kimi dəyişilir.
+
+
+---
+
+## 6. OSINT 100% Limitsiz Tamamlanma — 202 Sorğu + 95 Kanal + Başlıqsız Təsvir Auditi (13,264 Video → 498 Çıxarılmış Video, 1,456 Foto/Sxem, 122 Transkript)
+
+> **Tam 100% Limitsiz Kataloq:** [`docs/youtube-mega-catalog-all-videos.md`](./youtube-mega-catalog-all-videos.md)
+> **Ümumi `youtube-mega-archive/`:** **1,277 HD foto-kadr (`65.11 MB`)** | **Layihənin ümumi vizual arxivi:** **1,456 foto & zavod sxemi** | **Tam transkript sayı:** **122** | **Gözləyən mexaniki video (`✅ İndekslənib`): `0`**
+
+### 6.1. Əlavə OSINT Axtarış Metodları
+- **23 OEM detal kodu** (`23670-0R040`, `23710-26010`, `25620-26090`, `89480-20030`, `294200-0300`, `17201-0R020`, `11115-26050`, `22100-0R030` və s.), **səhv yazılışlar** (`touota`, `таёта`, `leksus`, `d-kat`, `t250`, `130kw`, `adt251`), **9 əlavə dil** (FI, CS, RO, HU, BG, SV, PT), **25 YouTube playlist**, **18 kanalın `/shorts` bölməsi**, **böyük kanallarda daxili axtarış** (*СТО Ковш*, *Cars Doctor*, *Auto Strong*, *Master Service*) və **30 yeni usta kanalının** tam taraması (cəmi **95 tam kanal**, **13,264 unikal video**).
+- **Başlıqsız gizli videoların təsvir/teq auditi:** *ТехноМеханик32*, *MB*, *Savo Cenkov* və *matg0* kanallarındakı 124 başlıqsız videonun təsvirləri yoxlanıldı — başlıqda `Toyota/Avensis/2AD` yazılmayan **3 gizli Avensis T25 `2.2 D-CAT` videosu** (`VsHlUlEsqEA`, `UfoQq_bd2s0`, `jkYLi2Covr4`) aşkarlandı.
+- **Spoken-Transcript Axtarış Aləti:** İnternetdə səs/transkript içi axtarış üçün ən güclü alət **[Filmot.com](https://filmot.com)**-dur (CAPTCHA qoruması olduğu üçün birbaşa istifadəçi brauzerində işlədilə bilər).
+
+### 6.2. Yeni Çıxarılan Əsas Texniki Tapıntılar (Batch 2 — 337 Video, +813 HD Kadr, +60 Transkript)
+- **`f_RyUEq8aPs` (*ТехноМеханик32* — `"14 Continuing 2AD-FHV Engine Assembly"`, 3 HD kadr + transkript):** `2AD-FHV` balans vallarının (`балансиры`) yatağında güclü yağ şlamı/zibil yığılır; **KRİTİK:** yığarkən balans valının **kəsikli boşluq-öldürən dişli çarxını (`разрезная шестерня`) mütləq öncədən qurub ("взводить") yerləşdirmək lazımdır**, əks halda mühərrik vıyıltı ilə işləyir.
+- **`nQ7iVMnMgkU` (*ТехноМеханик32* — `"16 некоторые моменты по сборке мотора 2ad-fhv"`, 2 HD kadr + transkript):** Dərinlikdə gizlənən `TDC` (`ВМТ`) nöqtə metkasının tapılma qaydası.
+- **`9lc8KhThQ14`, `BFqeoRbFG3Y`, `eK1iVMf_A94`, `bMc85uoCagw` (*ТехноМеханик32*, 8 HD kadr):** `350,000 km` `2AD-FHV` mühərrikinin 1, 4, 5, 8-ci sökülmə və yuyulma mərhələləri tam kadrlarla arxivləndi.
+- **`VsHlUlEsqEA` (*MB* — gizli təsvir tapıntısı, 3 HD kadr + `12,959` simvol transkript):** Almaniyada Avensis T25 `2.2 D-CAT` ekologiya sistemləri üzrə real **TÜV texniki baxış** nəticələri.
+- **`0xNqtW4IVZ0` (*Timos*):** `2.2 D-CAT` işə düşmədikdə OBD skaneri olmadan yüksək təzyiq borusu qaykasını boşaldıb `HP3/SCV` yanacaq verilişini yoxlama üsulu.
+- **`bpx_GvOSTPA` (*Avto Remont*):** 2007 Toyota Avensis `2.0 / 2.2` dizeldə alternatorun addım-addım çıxarılması.

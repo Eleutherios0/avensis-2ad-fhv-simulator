@@ -111,5 +111,5 @@ npm run preview      # Preview built dist/ on :5173
 - `docs/my-avensis-techstream-datalist.md` — Exact 117 Techstream PIDs from the owner's car.
 - `docs/avensis-t25-3d-spatial-blueprint.md` & `docs/avensis-t25-dcat-bay-locations.md` — Verified engine-bay spatial layout.
 - `docs/avensis-t25-oem-tsb-recalls-forums.md`, `docs/forum-knowledge-base.md`, `docs/avensis-t25-exhaustive-youtube-archive.md` — Forum, OEM/TSB, and deep YouTube teardown findings.
-- `docs/youtube-mega-catalog-all-videos.md` — Exhaustive searchable catalog of **763** categorized `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` YouTube videos across 65 crawled mechanic channels & 8 engineering subsystems.
-- `docs/reference-media/INDEX.md` — Master index of **629** real HD teardown photos (`youtube-mega-archive/` + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.
+- `docs/youtube-mega-catalog-all-videos.md` — Exhaustive 100% zero-cap catalog of **498 fully extracted** `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` mechanical/diagnostic videos (discovered from **13,264** scanned videos across **95 mechanic channels**, 202 multilingual/OEM/typo/playlist/shorts queries, and 122 captured transcripts).
+- `docs/reference-media/INDEX.md` — Master index of **1,456** real HD teardown photos (`youtube-mega-archive/` [1,277 frames] + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.
