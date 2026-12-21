@@ -35,21 +35,21 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
 
   const geos = useMemo(() => {
     const radCore = createRoundedBoxGeometry(3.55, 1.55, 0.2, 0.06);
-    const radEndTank = new THREE.CylinderGeometry(0.14, 0.14, 1.62, 12);
+    const radEndTank = new THREE.CylinderGeometry(0.14, 0.14, 1.62, 28);
     const radFinLine = new THREE.BoxGeometry(3.52, 0.025, 0.2);
-    const fanShroud = new THREE.TorusGeometry(0.56, 0.045, 8, 20);
-    const fanHub = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12);
-    const fanBlade = new THREE.BoxGeometry(0.46, 0.09, 0.02);
+    const fanShroud = new THREE.TorusGeometry(0.56, 0.045, 14, 36);
+    const fanHub = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 24);
+    const fanBlade = createRoundedBoxGeometry(0.46, 0.09, 0.02, 0.008);
 
-    // Upper Hot Coolant Hose (Front-Left Cylinder Head Water Outlet -> Top of Radiator)
+    // Upper Hot Coolant Hose (High-Poly 48x24)
     const upperHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.58, 2.45, 0.88),
       new THREE.Vector3(-1.95, 2.38, 2.45),
       new THREE.Vector3(-1.62, 2.15, POS.radiator[2] - 0.12),
     ]);
-    const upperHose = new THREE.TubeGeometry(upperHoseCurve, 32, 0.095, 18, false);
+    const upperHose = new THREE.TubeGeometry(upperHoseCurve, 48, 0.095, 24, false);
 
-    // Lower Cold Coolant Hose (Bottom of Radiator -> -X Thermostat -> Inboard Water Pump neck, ZERO belt crossing!)
+    // Lower Cold Coolant Hose (High-Poly 52x24)
     const lowerHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(1.65, 0.78, POS.radiator[2] - 0.12),
       new THREE.Vector3(-0.65, 0.62, 3.25),
@@ -57,9 +57,9 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       new THREE.Vector3(-1.95, 0.48, 1.05),
       new THREE.Vector3(POS.waterPump[0] + 0.22, POS.waterPump[1], POS.waterPump[2] + 0.12),
     ]);
-    const lowerHose = new THREE.TubeGeometry(lowerHoseCurve, 36, 0.095, 18, false);
+    const lowerHose = new THREE.TubeGeometry(lowerHoseCurve, 52, 0.095, 24, false);
 
-    // Verified NCF288E / ad_cooling.png Coolant Loop: Rear-Left EGR Cooler -> Bottom Turbo Water Jacket (Y=1.72, ZERO exhaust/oil crossing!) -> Cabin Heater Core -> Outboard Return -> Water Pump!
+    // Verified NCF288E / ad_cooling.png Coolant Loop (High-Poly 64x20)
     const heaterLoopCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.35, 1.72, -1.05),
       new THREE.Vector3(POS.egrCooler[0], POS.egrCooler[1] - 0.24, POS.egrCooler[2]),
@@ -70,23 +70,23 @@ export const CoolingSubsystem: React.FC<CoolingSubsystemProps> = ({ clippingPlan
       new THREE.Vector3(-2.62, 0.95, 0.45),
       new THREE.Vector3(POS.waterPump[0] + 0.18, POS.waterPump[1] + 0.14, POS.waterPump[2] - 0.16),
     ]);
-    const heaterLoop = new THREE.TubeGeometry(heaterLoopCurve, 48, 0.052, 14, false);
+    const heaterLoop = new THREE.TubeGeometry(heaterLoopCurve, 64, 0.052, 20, false);
 
-    // Translucent Coolant Expansion Tank mounted behind left (-X) side of radiator shroud (EGtDR7JFO2Y)
-    const tankBottle = new THREE.CylinderGeometry(0.32, 0.28, 0.52, 18);
-    const tankCap = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 14);
-    const tankFluid = new THREE.CylinderGeometry(0.28, 0.25, 0.28, 16);
-    const gasBubble = new THREE.SphereGeometry(0.036, 8, 8);
+    // Translucent Coolant Expansion Tank (High-Poly 32-seg)
+    const tankBottle = new THREE.CylinderGeometry(0.32, 0.28, 0.52, 32);
+    const tankCap = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 24);
+    const tankFluid = new THREE.CylinderGeometry(0.28, 0.25, 0.28, 28);
+    const gasBubble = new THREE.SphereGeometry(0.036, 12, 12);
     const overflowHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.coolantTank[0] + 0.22, POS.coolantTank[1] + 0.12, POS.coolantTank[2] + 0.12),
       new THREE.Vector3(-2.15, 2.38, 4.05),
       new THREE.Vector3(-1.72, 2.18, POS.radiator[2] - 0.08),
     ]);
-    const overflowHose = new THREE.TubeGeometry(overflowHoseCurve, 20, 0.032, 12, false);
+    const overflowHose = new THREE.TubeGeometry(overflowHoseCurve, 32, 0.032, 18, false);
 
-    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 16);
-    const waterPumpPulley = new THREE.CylinderGeometry(0.21, 0.21, 0.12, 18);
-    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 16);
+    const waterPump = new THREE.CylinderGeometry(0.22, 0.25, 0.28, 28);
+    const waterPumpPulley = new THREE.CylinderGeometry(0.21, 0.21, 0.12, 32);
+    const thermostat = new THREE.CylinderGeometry(0.18, 0.2, 0.34, 28);
     const heaterCore = createRoundedBoxGeometry(1.05, 0.55, 0.24, 0.05);
 
     // Group A: Front A/C Condenser Radiator + Aluminum Refrigerant Hard-Lines + Verified -X A/C Pressure Switch & Service Ports (UwsfrwwVKFk_frame2.jpg!)

@@ -8,8 +8,12 @@ import { CYLINDER_X, POS } from '../data/dimensions';
 import {
   createOvalMufflerGeometry,
   createRoundedBoxGeometry,
+  createSculptedEgrValveGeometry,
+  createSculptedFifthInjectorGeometry,
   createTaperedCanisterGeometry,
+  createTurboChraGeometry,
   createTurboVoluteGeometry,
+  createTwoBoltOvalFlangeGeometry,
 } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
@@ -33,6 +37,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
   const vntVanesRef = useRef<THREE.Group>(null);
   const egrPintleRef = useRef<THREE.Group>(null);
   const fifthSprayRef = useRef<THREE.Mesh>(null);
+  const fifthDropletsRef = useRef<THREE.Group>(null);
   const dpnrCoreGlowRef = useRef<THREE.Mesh>(null);
   const pipe1PuffRef = useRef<THREE.Mesh>(null);
   const pipe2PuffRef = useRef<THREE.Mesh>(null);
@@ -40,58 +45,62 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
   const tailpipeSmokeRef = useRef<THREE.Group>(null);
 
   const geos = useMemo(() => {
-    // 1. Sculpted 4-to-1 curved cast exhaust manifold runners merging into turbine collector
+    // 1. High-Poly Sculpted 4-to-1 Cast Exhaust Manifold Runners + Cylinder-Head Mounting Flange & 8 Stud Nuts
     const exhRunners = CYLINDER_X.map((cx) => {
       const c = new THREE.CatmullRomCurve3([
         new THREE.Vector3(cx, POS.exhaustManifold[1], -0.78),
-        new THREE.Vector3(cx * 0.68 + 0.08, POS.exhaustManifold[1] - 0.16, -1.28),
+        new THREE.Vector3(cx * 0.72 + 0.06, POS.exhaustManifold[1] - 0.14, -1.28),
         new THREE.Vector3(0.16, 2.28, -1.62),
       ]);
-      return new THREE.TubeGeometry(c, 18, 0.125, 16, false);
+      return new THREE.TubeGeometry(c, 36, 0.128, 22, false);
     });
+    const exhHeadFlange = createRoundedBoxGeometry(3.46, 0.42, 0.08, 0.035);
+    const hexBoltHead = new THREE.CylinderGeometry(0.042, 0.042, 0.055, 6);
     const toTurbineCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.16, 2.28, -1.62),
       new THREE.Vector3(POS.turboCenter[0] - 0.36, POS.turboCenter[1] + 0.1, POS.turboCenter[2]),
     ]);
-    const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 16, 0.16, 18, false);
+    const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 28, 0.162, 24, false);
 
-    // 2. VNT Turbine volute (-X side of turboCenter; Compressor is on +X facing Airbox!) + Top E-VRV Vacuum Mushroom Actuator!
-    const turbVolute = createTurboVoluteGeometry(0.38, 0.16);
-    const turbWheel = new THREE.CylinderGeometry(0.24, 0.1, 0.22, 12);
-    const vntVane = new THREE.BoxGeometry(0.03, 0.14, 0.08);
-    const turboShaft = new THREE.CylinderGeometry(0.06, 0.06, 0.85, 10);
-    const vacDiaphragmCan = new THREE.CylinderGeometry(0.22, 0.2, 0.2, 16);
-    const vacDiaphragmDome = new THREE.CylinderGeometry(0.11, 0.22, 0.09, 16);
-    const vacLinkageRod = new THREE.CylinderGeometry(0.022, 0.022, 0.38, 8);
+    // 2. High-Poly VNT Turbine Volute + Center CHRA Bearing Cartridge + 12-Blade Impeller + E-VRV Vacuum Mushroom Actuator!
+    const turbVolute = createTurboVoluteGeometry(0.38, 0.165);
+    const turboChra = createTurboChraGeometry();
+    const turbWheel = new THREE.CylinderGeometry(0.24, 0.095, 0.22, 28);
+    const turbBlade = new THREE.BoxGeometry(0.19, 0.14, 0.018);
+    const vntVane = createRoundedBoxGeometry(0.032, 0.14, 0.085, 0.008);
+    const turboShaft = new THREE.CylinderGeometry(0.055, 0.055, 0.88, 24);
+    const vacDiaphragmCan = new THREE.CylinderGeometry(0.22, 0.2, 0.21, 28);
+    const vacDiaphragmDome = new THREE.CylinderGeometry(0.105, 0.22, 0.095, 28);
+    const vacLinkageRod = new THREE.CylinderGeometry(0.024, 0.024, 0.38, 16);
 
-    // Downpipe + Braided Flex Section: VNT Turbine -> 5th Injector -> NSR+DPNR Catalyst
+    // Downpipe + Ribbed Braided Flex Section: VNT Turbine -> NSR+DPNR Catalyst
     const downpipeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.turboCenter[0] - 0.42, POS.turboCenter[1] - 0.14, POS.turboCenter[2] - 0.16),
       new THREE.Vector3(0.36, 1.12, -2.42),
       new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1] + 0.05, POS.dpnrCenter[2] + 1.25),
     ]);
-    const downpipe = new THREE.TubeGeometry(downpipeCurve, 30, 0.16, 18, false);
-    const flexBellows = new THREE.CylinderGeometry(0.21, 0.21, 0.56, 18, 5, true);
+    const downpipe = new THREE.TubeGeometry(downpipeCurve, 44, 0.162, 24, false);
+    const flexBellows = new THREE.CylinderGeometry(0.215, 0.215, 0.56, 28, 8, true);
 
-    // Tapered Cone-Ended NSR+DPNR Dual-Monolith Catalyst Canister + Underfloor DOC (NCF288E p.1183)
-    const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 22, 0.85);
+    // High-Poly Ribbed & Flanged NSR+DPNR Dual-Monolith Catalyst Canister + Underfloor DOC (NCF288E p.1183)
+    const dpnrCan = createTaperedCanisterGeometry(0.54, 0.18, 1.55, 0.55, 40, 0.85);
     dpnrCan.rotateX(Math.PI / 2);
-    const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 18, 3, true);
+    const dpnrHoneycomb = new THREE.CylinderGeometry(0.42, 0.42, 1.45, 32, 4, true);
     dpnrHoneycomb.rotateX(Math.PI / 2);
-    const nsrSplitRing = new THREE.TorusGeometry(0.48, 0.03, 10, 24);
-    const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 20, 0.82);
+    const nsrSplitRing = new THREE.TorusGeometry(0.48, 0.032, 14, 36);
+    const docCan = createTaperedCanisterGeometry(0.36, 0.15, 0.92, 0.32, 36, 0.82);
     docCan.rotateX(Math.PI / 2);
 
-    // True 1:100mm Scale Underbody Exhaust System (3.56 m): DPNR -> DOC (-8.2) -> Center Resonator (-16.8) -> Over Rear Subframe (-27.55) -> Rear Muffler (-32.4) -> Tailpipe (-35.6)!
+    // True 1:100mm Scale High-Poly Underbody Exhaust System (3.56 m): DPNR -> DOC -> Resonator -> Over-Axle -> Muffler -> Tailpipe
     const midPipeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.dpnrCenter[0], POS.dpnrCenter[1], POS.dpnrCenter[2] - 1.25),
       new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2] + 0.75),
       new THREE.Vector3(POS.docCatalyst[0], POS.docCatalyst[1], POS.docCatalyst[2] - 0.75),
       new THREE.Vector3(POS.resonator[0], POS.resonator[1], POS.resonator[2] + 1.05),
     ]);
-    const midPipe = new THREE.TubeGeometry(midPipeCurve, 38, 0.16, 18, false);
+    const midPipe = new THREE.TubeGeometry(midPipeCurve, 52, 0.16, 24, false);
 
-    const resonatorCan = createTaperedCanisterGeometry(0.36, 0.16, 1.85, 0.42, 18, 0.72);
+    const resonatorCan = createTaperedCanisterGeometry(0.36, 0.16, 1.85, 0.42, 36, 0.72);
     resonatorCan.rotateX(Math.PI / 2);
 
     const overAxleCurve = new THREE.CatmullRomCurve3([
@@ -100,7 +109,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(1.15, -0.18, -27.55), // Clears cleanly over Rear Double-Wishbone Subframe!
       new THREE.Vector3(POS.rearMuffler[0] - 0.15, POS.rearMuffler[1], POS.rearMuffler[2] + 1.15),
     ]);
-    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 38, 0.155, 18, false);
+    const overAxlePipe = new THREE.TubeGeometry(overAxleCurve, 56, 0.155, 24, false);
 
     const rearMuffler = createOvalMufflerGeometry(1.25, 0.72, 2.35);
     const tailpipeCurve = new THREE.CatmullRomCurve3([
@@ -108,20 +117,20 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2] + 0.85),
       new THREE.Vector3(POS.tailpipeExit[0], POS.tailpipeExit[1], POS.tailpipeExit[2]),
     ]);
-    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 18, 0.17, 18, false);
-    const tailpipeTip = new THREE.CylinderGeometry(0.21, 0.18, 0.45, 18, 1, true);
+    const tailpipe = new THREE.TubeGeometry(tailpipeCurve, 28, 0.17, 24, false);
+    const tailpipeTip = new THREE.CylinderGeometry(0.215, 0.185, 0.46, 32, 1, true);
     tailpipeTip.rotateX(Math.PI / 2);
 
-    // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler (ad_cooling.png #1) + Corrugated Pipe wrapping -X side to Front-Left EGR Valve!
+    // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler + Stamped Ribs + Corrugated Stainless Pipe -> Sculpted EGR Valve!
     const egrCoolerCan = createRoundedBoxGeometry(1.18, 0.38, 0.42, 0.09);
-    const egrBypassPod = new THREE.CylinderGeometry(0.13, 0.13, 0.16, 12);
+    const egrCoolerRib = new THREE.BoxGeometry(0.035, 0.41, 0.44);
+    const egrBypassPod = new THREE.CylinderGeometry(0.13, 0.13, 0.16, 24);
     const egrFeedFromExhCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
       new THREE.Vector3(POS.egrCooler[0] + 0.45, POS.egrCooler[1] + 0.12, POS.egrCooler[2]),
     ]);
-    const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 16, 0.095, 16, false);
+    const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 24, 0.095, 22, false);
 
-    // Shiny Stainless Corrugated Pipe wrapping cleanly OUTSIDE the Passenger (-X) Timing Cover to Front-Left EGR Valve (ZERO chain crossing!)
     const egrPipeCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.egrCooler[0] - 0.58, POS.egrCooler[1] + 0.08, POS.egrCooler[2]),
       new THREE.Vector3(-2.58, 2.62, -0.58),
@@ -130,31 +139,40 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
       new THREE.Vector3(-1.05, POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
     ]);
-    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 38, 0.1, 16, false);
-    const egrMotorBody = new THREE.CylinderGeometry(0.2, 0.2, 0.48, 12);
-    const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10);
-    const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 8);
+    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 56, 0.1, 22, false);
+    const egrMotorBody = createSculptedEgrValveGeometry();
+    const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 20);
+    const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 16);
 
-    // 5. 5th Exhaust Injector seated directly on Cylinder #4 Exhaust Port Boss (NCF288E p.86) spraying INSIDE the #4 runner toward the VNT Turbo!
-    const fifthBody = new THREE.CylinderGeometry(0.08, 0.06, 0.44, 10);
-    const fifthPortBoss = new THREE.CylinderGeometry(0.145, 0.165, 0.22, 12);
-    const fifthUClip = new THREE.TorusGeometry(0.115, 0.022, 6, 12, Math.PI * 1.35);
-    const fifthCurvedPortCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.fifthInjector[0] - 0.06, POS.fifthInjector[1] - 0.06, POS.fifthInjector[2] + 0.04),
-      new THREE.Vector3(1.12, 2.54, -1.26),
-      new THREE.Vector3(0.45, 2.34, -1.56),
-      new THREE.Vector3(0.16, 2.28, -1.62),
+    // 5. HIGH-DETAIL 5TH EXHAUST FUEL ADDITION INJECTOR (23710-26010) SEATED ON CYL #4 EXHAUST PORT BOSS!
+    // Shows: HP3 steel fuel line -> Banjo top collar -> Solenoid + U-Clip -> 2-Bolt Water-Cooled Oval Flange ->
+    // Machined #4 Port Boss -> Precision Nozzle Tip INSIDE #4 Runner -> Animated Diesel Vapor Jet -> VNT Turbo -> DPNR!
+    const fifthBody = createSculptedFifthInjectorGeometry();
+    const fifthOvalFlange = createTwoBoltOvalFlangeGeometry(0.19, 0.095, 0.052);
+    const fifthPortBoss = new THREE.CylinderGeometry(0.148, 0.175, 0.24, 28);
+    const fifthUClip = new THREE.TorusGeometry(0.105, 0.022, 12, 24, Math.PI * 1.38);
+    const fifthConnector = createRoundedBoxGeometry(0.14, 0.11, 0.12, 0.022);
+    // Exact internal fuel-mist flow path INSIDE Cyl #4 exhaust runner -> Collector -> VNT Turbine -> Downpipe -> DPNR!
+    const fifthPortToDpnrCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.32, 2.62, -1.10), // 5th injector nozzle tip inside #4 exhaust port!
+      new THREE.Vector3(1.06, 2.52, -1.28), // Inside #4 cast exhaust runner
+      new THREE.Vector3(0.45, 2.34, -1.54), // Merging into collector
+      new THREE.Vector3(0.16, 2.28, -1.62), // Manifold collector
+      new THREE.Vector3(0.19, 2.18, -1.92), // Sweeping through VNT turbine
+      new THREE.Vector3(0.36, 1.12, -2.42), // Downpipe
+      new THREE.Vector3(0.55, 0.50, -3.35), // Directly into NSR+DPNR honeycomb!
     ]);
-    const fifthCurvedPort = new THREE.TubeGeometry(fifthCurvedPortCurve, 22, 0.058, 14, false);
-    // Atomized diesel mist cone oriented INSIDE the #4 exhaust port runner (NOT into open air!)
-    const fifthSpray = new THREE.ConeGeometry(0.14, 0.68, 12, 1, true);
+    const fifthCurvedPort = new THREE.TubeGeometry(fifthPortToDpnrCurve, 44, 0.038, 16, false);
+    const fifthSpray = new THREE.ConeGeometry(0.115, 0.56, 24, 1, true);
+    const fifthDroplet = new THREE.SphereGeometry(0.052, 12, 12);
 
-    // EGT Sensors B1S1 & B1S2 + A/F Lambda Probe
-    const egtProbe = new THREE.CylinderGeometry(0.045, 0.045, 0.46, 8);
+    // EGT Sensors B1S1 & B1S2 + A/F Lambda Probe + Hex Mounting Bungs
+    const egtProbe = new THREE.CylinderGeometry(0.045, 0.045, 0.46, 20);
+    const egtHexBung = new THREE.CylinderGeometry(0.082, 0.082, 0.09, 6);
 
     // Firewall DPF Differential Pressure Sensor (Denso 89480-20030) + Pipe No.1 (Upstream) & Pipe No.2 (Downstream)
     const diffSensorBox = createRoundedBoxGeometry(0.46, 0.34, 0.26, 0.065);
-    const diffPortNipple = new THREE.CylinderGeometry(0.038, 0.038, 0.18, 8);
+    const diffPortNipple = new THREE.CylinderGeometry(0.038, 0.038, 0.18, 18);
 
     const pipe1Curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1], POS.pipe1Tap[2]),
@@ -162,20 +180,20 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, 2.95, POS.diffPressureSensor[2]),
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
     ]);
-    const pipe1Connected = new THREE.TubeGeometry(pipe1Curve, 30, 0.04, 14, false);
+    const pipe1Connected = new THREE.TubeGeometry(pipe1Curve, 44, 0.04, 20, false);
 
     const pipe1DiscCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1], POS.pipe1Tap[2]),
       new THREE.Vector3(POS.pipe1Tap[0] + 0.38, 2.05, POS.pipe1Tap[2] - 0.12),
       new THREE.Vector3(POS.diffPressureSensor[0] - 0.52, 2.9, POS.diffPressureSensor[2]),
     ]);
-    const pipe1Disconnected = new THREE.TubeGeometry(pipe1DiscCurve, 24, 0.04, 14, false);
+    const pipe1Disconnected = new THREE.TubeGeometry(pipe1DiscCurve, 32, 0.04, 20, false);
 
     const sootPlugCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe1Tap[0], POS.pipe1Tap[1] + 0.1, POS.pipe1Tap[2]),
       new THREE.Vector3(POS.pipe1Tap[0] + 0.32, 1.85, POS.pipe1Tap[2] - 0.08),
     ]);
-    const pipe1SootPlug = new THREE.TubeGeometry(sootPlugCurve, 14, 0.056, 12, false);
+    const pipe1SootPlug = new THREE.TubeGeometry(sootPlugCurve, 18, 0.056, 18, false);
 
     const pipe2Curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
@@ -183,36 +201,40 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, 2.95, POS.diffPressureSensor[2]),
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.14, POS.diffPressureSensor[1] - 0.22, POS.diffPressureSensor[2]),
     ]);
-    const pipe2Connected = new THREE.TubeGeometry(pipe2Curve, 30, 0.04, 14, false);
+    const pipe2Connected = new THREE.TubeGeometry(pipe2Curve, 44, 0.04, 20, false);
 
     const pipe2DiscCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pipe2Tap[0], POS.pipe2Tap[1], POS.pipe2Tap[2]),
       new THREE.Vector3(POS.pipe2Tap[0] + 0.65, 2.05, POS.pipe2Tap[2] + 0.35),
       new THREE.Vector3(POS.diffPressureSensor[0] + 0.52, 2.9, POS.diffPressureSensor[2]),
     ]);
-    const pipe2Disconnected = new THREE.TubeGeometry(pipe2DiscCurve, 24, 0.04, 14, false);
+    const pipe2Disconnected = new THREE.TubeGeometry(pipe2DiscCurve, 32, 0.04, 20, false);
 
     const m8BoltHead = new THREE.CylinderGeometry(0.085, 0.085, 0.08, 6);
-    const m8BoltShaft = new THREE.CylinderGeometry(0.052, 0.052, 0.22, 8);
-    const puffSphere = new THREE.SphereGeometry(0.14, 10, 10);
+    const m8BoltShaft = new THREE.CylinderGeometry(0.052, 0.052, 0.22, 16);
+    const puffSphere = new THREE.SphereGeometry(0.14, 16, 16);
 
     // 6. Rear VNT Vacuum Reservoir ("Бочонок" — PjgCcV9NBBM) + Vacuum Hose to Turbo Actuator
-    const vacReservoirCan = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 14);
+    const vacReservoirCan = new THREE.CylinderGeometry(0.14, 0.14, 0.36, 28);
     const vacHoseCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.evrvTurboSolenoid[0], POS.evrvTurboSolenoid[1], POS.evrvTurboSolenoid[2]),
       new THREE.Vector3(1.52, 3.08, -2.02),
       new THREE.Vector3(POS.turboCenter[0] - 0.06, POS.turboCenter[1] + 0.78, POS.turboCenter[2] + 0.14),
     ]);
-    const vacHoseTube = new THREE.TubeGeometry(vacHoseCurve, 22, 0.024, 10, false);
-    const vacLeakRing = new THREE.TorusGeometry(0.14, 0.02, 8, 18);
-    const smokePuff = new THREE.SphereGeometry(0.28, 10, 10);
+    const vacHoseTube = new THREE.TubeGeometry(vacHoseCurve, 32, 0.024, 16, false);
+    const vacLeakRing = new THREE.TorusGeometry(0.14, 0.02, 12, 28);
+    const smokePuff = new THREE.SphereGeometry(0.28, 16, 16);
 
     return {
       exhRunners,
+      exhHeadFlange,
+      hexBoltHead,
       toTurbineCurve,
       toTurbinePipe,
       turbVolute,
+      turboChra,
       turbWheel,
+      turbBlade,
       vntVane,
       turboShaft,
       vacDiaphragmCan,
@@ -234,6 +256,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       tailpipe,
       tailpipeTip,
       egrCoolerCan,
+      egrCoolerRib,
       egrBypassPod,
       egrFeedFromExh,
       egrPipeCurve,
@@ -242,11 +265,16 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       egrPintle,
       egrSootPlug,
       fifthBody,
+      fifthOvalFlange,
       fifthPortBoss,
       fifthUClip,
+      fifthConnector,
+      fifthPortToDpnrCurve,
       fifthCurvedPort,
       fifthSpray,
+      fifthDroplet,
       egtProbe,
+      egtHexBung,
       diffSensorBox,
       diffPortNipple,
       pipe1Curve,
@@ -289,10 +317,30 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     }
 
     if (fifthSprayRef.current) {
-      fifthSprayRef.current.visible = liveTel.fifthInjectorDosing;
-      if (liveTel.fifthInjectorDosing) {
-        const pulse = 0.75 + 0.25 * Math.sin(t * 16);
+      const showSpray = liveTel.fifthInjectorDosing || state.selectedPartId === 'fifth_injector';
+      fifthSprayRef.current.visible = showSpray;
+      if (showSpray) {
+        const pulse = liveTel.fifthInjectorDosing ? 0.78 + 0.28 * Math.sin(t * 18) : 0.65;
         fifthSprayRef.current.scale.set(pulse, 1, pulse);
+        (fifthSprayRef.current.material as THREE.MeshBasicMaterial).opacity = liveTel.fifthInjectorDosing ? 0.85 : 0.38;
+      }
+    }
+
+    // Animated atomized diesel mist stream traveling INSIDE Cyl #4 exhaust runner -> VNT Turbo -> Downpipe -> DPNR!
+    if (fifthDropletsRef.current) {
+      const activeDose = liveTel.fifthInjectorDosing || state.selectedPartId === 'fifth_injector';
+      fifthDropletsRef.current.visible = activeDose && liveTel.rpm > 120;
+      if (fifthDropletsRef.current.visible) {
+        const speed = liveTel.fifthInjectorDosing ? 1.15 : 0.65;
+        fifthDropletsRef.current.children.forEach((d, idx) => {
+          const u = (t * speed + idx / 10) % 1;
+          const pt = geos.fifthPortToDpnrCurve.getPointAt(u);
+          d.position.set(pt.x, pt.y, pt.z);
+          const s = 0.65 + u * 1.15;
+          d.scale.setScalar(s);
+          const mat = (d as THREE.Mesh).material as THREE.MeshBasicMaterial;
+          mat.opacity = (liveTel.fifthInjectorDosing ? 0.88 : 0.42) * (1 - u * 0.45);
+        });
       }
     }
 
@@ -378,15 +426,22 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
   return (
     <group>
-      {/* 1. SCULPTED 4-TO-1 CAST EXHAUST MANIFOLD */}
+      {/* 1. SCULPTED HIGH-POLY 4-TO-1 CAST EXHAUST MANIFOLD + HEAD MOUNTING FLANGE & 8 STUD BOLTS */}
       <PartGroup partId="exhaust_manifold" badgeOffset={[0, POS.exhaustManifold[1] + 0.55, POS.exhaustManifold[2]]}>
+        <WireMesh geometry={geos.exhHeadFlange} position={[0, POS.exhaustManifold[1], -0.78]} edgeColor="#f87171" fillColor="#450a0a" fillOpacity={0.55} tempC={telemetry.exhaustManifoldTempC * 0.9} clippingPlanes={clippingPlanes} />
+        {CYLINDER_X.map((cx, bi) => (
+          <group key={`flb-${bi}`} position={[cx, POS.exhaustManifold[1], -0.83]}>
+            <WireMesh geometry={geos.hexBoltHead} position={[-0.24, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.hexBoltHead} position={[0.24, -0.14, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+          </group>
+        ))}
         {geos.exhRunners.map((rGeo, idx) => (
           <WireMesh
             key={idx}
             geometry={rGeo}
             edgeColor="#ef4444"
             fillColor="#450a0a"
-            fillOpacity={0.28}
+            fillOpacity={idx === 3 ? 0.18 : 0.28}
             tempC={telemetry.exhaustManifoldTempC}
             selected={selectedPartId === 'exhaust_manifold'}
             xrayMode={xrayMode}
@@ -397,7 +452,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <PipeEndFittings curve={geos.toTurbineCurve} pipeRadius={0.16} style="flange" color="#f87171" clippingPlanes={clippingPlanes} endOnly />
       </PartGroup>
 
-      {/* 2. VNT TURBINE VOLUTE (-X SIDE OF TURBO), VARIABLE VANES & TOP E-VRV VACUUM MUSHROOM ACTUATOR */}
+      {/* 2. HIGH-POLY VNT TURBINE VOLUTE, CENTER CHRA CARTRIDGE, 12-BLADE WHEEL, VARIABLE VANES & E-VRV VACUUM ACTUATOR */}
       <PartGroup
         partId="vnt_turbo"
         badgeOffset={[POS.turboCenter[0], POS.turboCenter[1] + 0.78, POS.turboCenter[2]]}
@@ -416,13 +471,21 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
+          {/* Water/Oil-Cooled Cast CHRA Bearing Housing between Turbine (-X) and Compressor (+X)! */}
+          <WireMesh geometry={geos.turboChra} position={[0.38, 0, 0]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.55} tempC={telemetry.oilTempC + 25} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.turboShaft} position={[0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#e2e8f0" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
           {/* Iconic Round E-VRV Vacuum Diaphragm Actuator sitting HIGH above Turbo behind Valve Cover! */}
           <WireMesh geometry={geos.vacDiaphragmCan} position={[0.32, 0.62, 0.14]} edgeColor="#fbbf24" fillColor="#451a03" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.vacDiaphragmDome} position={[0.32, 0.76, 0.14]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.vacLinkageRod} position={[0.32, 0.34, 0.14]} edgeColor="#e2e8f0" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
           <group ref={turbineWheelRef}>
-            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.48} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.52} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
+            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((bi) => {
+              const a = (bi / 10) * Math.PI * 2;
+              return (
+                <WireMesh key={bi} geometry={geos.turbBlade} position={[0.02, Math.cos(a) * 0.15, Math.sin(a) * 0.15]} rotation={[a + 0.35, 0, 0]} edgeColor="#fecaca" fillColor="#dc2626" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+              );
+            })}
           </group>
           <group ref={vntVanesRef}>
             {Array.from({ length: 8 }).map((_, idx) => {
@@ -465,7 +528,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         )}
       </PartGroup>
 
-      {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER + BYPASS VSV + STAINLESS PIPE WRAPPING -X SIDE */}
+      {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER WITH COOLING FINS + BYPASS VSV + STAINLESS PIPE */}
       <PartGroup partId="egr_cooler" badgeOffset={[POS.egrCooler[0], POS.egrCooler[1] + 0.52, POS.egrCooler[2]]} showBadgeWhenRealCase overrideFaultActive={faults.egrPassageClogRatio > 0.35}>
         <WireMesh
           geometry={geos.egrCoolerCan}
@@ -479,6 +542,9 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
+        {[-0.4, -0.2, 0.0, 0.2, 0.4].map((dx) => (
+          <WireMesh key={dx} geometry={geos.egrCoolerRib} position={[POS.egrCooler[0] + dx, POS.egrCooler[1], POS.egrCooler[2]]} edgeColor="#d8b4fe" fillColor="#581c87" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+        ))}
         <WireMesh
           geometry={geos.egrBypassPod}
           position={[POS.egrCooler[0] - 0.48, POS.egrCooler[1] + 0.26, POS.egrCooler[2]]}
@@ -514,34 +580,67 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         )}
       </PartGroup>
 
-      {/* 5. 5TH EXHAUST FUEL ADDITION INJECTOR SEATED DIRECTLY ON #4 EXHAUST PORT BOSS (SPRAYS INSIDE #4 RUNNER TOWARD TURBO!) */}
-      <PartGroup partId="fifth_injector" badgeOffset={[POS.fifthInjector[0] + 0.25, POS.fifthInjector[1] + 0.58, POS.fifthInjector[2] - 0.15]} showBadgeWhenRealCase overrideFaultActive={faults.fifthInjectorFault > 0.35}>
-        {/* Cast Port Mounting Boss welded onto Cylinder #4 Exhaust Runner */}
+      {/* 5. HIGH-DETAIL 5TH EXHAUST INJECTOR (23710-26010) BOLTED TO CYL #4 EXHAUST PORT BOSS + VISIBLE INTERNAL DIESEL JET -> TURBO -> DPNR! */}
+      <PartGroup partId="fifth_injector" badgeOffset={[POS.fifthInjector[0] + 0.3, POS.fifthInjector[1] + 0.65, POS.fifthInjector[2] - 0.15]} showBadgeWhenRealCase overrideFaultActive={faults.fifthInjectorFault > 0.35 || (faults.fifthInjectorLeak ?? 0) > 0.3}>
+        {/* Cast Water-Cooled Mounting Boss welded directly onto Cylinder #4 Exhaust Runner */}
+        <group position={[1.46, 2.68, -1.04]} rotation={[0.42, 0, -0.62]}>
+          <WireMesh
+            geometry={geos.fifthPortBoss}
+            position={[0, -0.06, 0]}
+            edgeColor="#ef4444"
+            fillColor="#7f1d1d"
+            fillOpacity={0.62}
+            tempC={telemetry.exhaustManifoldTempC * 0.82}
+            clippingPlanes={clippingPlanes}
+          />
+          {/* 2-Bolt Machined Oval Mounting Flange + 2 Hex Bolts */}
+          <WireMesh geometry={geos.fifthOvalFlange} position={[0, 0.06, 0]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.hexBoltHead} position={[-0.19, 0.10, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.9} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.hexBoltHead} position={[0.19, 0.10, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.9} clippingPlanes={clippingPlanes} />
+          {/* Sculpted 5th Exhaust Injector Body (tip at Y=-0.34 pokes DIRECTLY INSIDE #4 exhaust runner!) */}
+          <WireMesh
+            geometry={geos.fifthBody}
+            position={[0, 0.08, 0]}
+            edgeColor={faults.fifthInjectorFault > 0.35 || (faults.fifthInjectorLeak ?? 0) > 0.3 ? '#ff2e4c' : '#22c55e'}
+            fillColor="#065f46"
+            fillOpacity={0.62}
+            faultLevel={Math.max(faults.fifthInjectorFault, faults.fifthInjectorLeak ?? 0)}
+            verifiedHealthy={realCaseMode && faults.fifthInjectorFault < 0.25 && (faults.fifthInjectorLeak ?? 0) < 0.2}
+            selected={selectedPartId === 'fifth_injector'}
+            xrayMode={xrayMode}
+            clippingPlanes={clippingPlanes}
+          />
+          {/* Electrical 2-Pin Connector Boss & Metal U-Retaining Clip ("скоба" from oR77BnH7Ptg) */}
+          <WireMesh geometry={geos.fifthConnector} position={[0.12, 0.32, 0.04]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.fifthUClip} position={[0, 0.19, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+        </group>
+
+        {/* Internal 25-30cm Injection Trajectory Guide inside #4 Exhaust Runner -> VNT Turbo -> Downpipe -> DPNR! */}
         <WireMesh
-          geometry={geos.fifthPortBoss}
-          position={[POS.fifthInjector[0] - 0.06, POS.fifthInjector[1] - 0.06, POS.fifthInjector[2] + 0.08]}
-          rotation={[0.52, 0, -0.58]}
-          edgeColor="#ef4444"
-          fillColor="#7f1d1d"
-          fillOpacity={0.72}
+          geometry={geos.fifthCurvedPort}
+          edgeColor={telemetry.fifthInjectorDosing ? '#4ade80' : '#34d399'}
+          fillColor="#064e3b"
+          fillOpacity={telemetry.fifthInjectorDosing ? 0.32 : 0.14}
           clippingPlanes={clippingPlanes}
         />
-        <group position={[POS.fifthInjector[0] + 0.08, POS.fifthInjector[1] + 0.1, POS.fifthInjector[2] - 0.06]} rotation={[0.52, 0, -0.58]}>
-          <WireMesh geometry={geos.fifthBody} edgeColor={faults.fifthInjectorFault > 0.35 ? '#ff2e4c' : '#22c55e'} fillColor="#065f46" fillOpacity={0.55} faultLevel={faults.fifthInjectorFault} verifiedHealthy={realCaseMode && faults.fifthInjectorFault < 0.25} selected={selectedPartId === 'fifth_injector'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-          {/* U-Shaped Metal Retaining Clip ("скоба" from oR77BnH7Ptg) */}
-          <WireMesh geometry={geos.fifthUClip} position={[0, -0.06, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
-        </group>
-        {/* Internal curved exhaust port fuel stream & atomized diesel spray cone INSIDE Cylinder #4 Exhaust Runner -> VNT Turbo! */}
-        <WireMesh geometry={geos.fifthCurvedPort} edgeColor="#34d399" fillColor="#064e3b" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        {/* Atomized Diesel Spray Cone right at nozzle tip INSIDE Cylinder #4 Exhaust Runner */}
         <mesh
           ref={fifthSprayRef}
           geometry={geos.fifthSpray}
-          position={[1.18, 2.55, -1.24]}
-          rotation={[0.32, 0.42, -1.32]}
+          position={[1.18, 2.55, -1.22]}
+          rotation={[0.38, 0.42, -1.25]}
           visible={false}
         >
           <meshBasicMaterial color="#4ade80" transparent opacity={0.82} side={THREE.DoubleSide} depthWrite={false} clippingPlanes={clippingPlanes} />
         </mesh>
+        {/* 10 Animated Atomized Diesel Mist Droplets streaking inside #4 Runner -> VNT Turbo -> Downpipe -> DPNR! */}
+        <group ref={fifthDropletsRef} visible={false}>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((di) => (
+            <mesh key={di} geometry={geos.fifthDroplet}>
+              <meshBasicMaterial color="#86efac" transparent opacity={0.85} depthWrite={false} clippingPlanes={clippingPlanes} />
+            </mesh>
+          ))}
+        </group>
       </PartGroup>
 
       {/* 6. TAPERED NSR+DPNR CATALYST CANISTER & FLEX PIPE */}

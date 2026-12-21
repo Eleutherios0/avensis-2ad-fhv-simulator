@@ -30,8 +30,10 @@ import {
   createDieselPistonGeometry,
   createFlatSerpentineBeltGeometry,
   createForgedConnectingRodGeometry,
+  createHelicalSpringGeometry,
   createRoundedBoxGeometry,
   createSculptedBlockGeometry,
+  createSculptedRockerArmGeometry,
   createToothedGearGeometry,
   createValveCoverGeometry,
 } from './SculptedGeometries';
@@ -76,28 +78,29 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
 
   const geos = useMemo(() => {
     const blockOuter = createSculptedBlockGeometry(4.05);
-    const boreSleeve = new THREE.CylinderGeometry(BORE_RADIUS, BORE_RADIUS, 1.85, 20, 1, true);
+    const blockCastRib = createRoundedBoxGeometry(0.085, 1.52, 1.82, 0.02);
+    const boreSleeve = new THREE.CylinderGeometry(BORE_RADIUS, BORE_RADIUS, 1.85, 36, 1, true);
     const headBox = createCylinderHeadGeometry(4.02);
     const valveCover = createValveCoverGeometry(3.92);
-    const oilCap = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12);
+    const oilCap = new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24);
     const pistonBody = createDieselPistonGeometry(BORE_RADIUS, PISTON_HEIGHT);
-    const pistonBowl = new THREE.TorusGeometry(BORE_RADIUS * 0.38, 0.032, 8, 20);
+    const pistonBowl = new THREE.TorusGeometry(BORE_RADIUS * 0.38, 0.032, 14, 32);
     pistonBowl.rotateX(Math.PI / 2);
     const rodGeo = createForgedConnectingRodGeometry(ROD_LENGTH);
-    const crankMain = new THREE.CylinderGeometry(0.16, 0.16, 4.3, 14);
-    const crankThrow = new THREE.CylinderGeometry(0.125, 0.125, 0.36, 12);
+    const crankMain = new THREE.CylinderGeometry(0.16, 0.16, 4.3, 28);
+    const crankThrow = new THREE.CylinderGeometry(0.125, 0.125, 0.36, 24);
     const crankWeb = createCrankCounterweightGeometry(0.1);
-    const crankNoseStub = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 14);
-    const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.15, 24);
-    const balShaft = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10);
+    const crankNoseStub = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 24);
+    const crankPulley = new THREE.CylinderGeometry(0.38, 0.38, 0.15, 36);
+    const balShaft = new THREE.CylinderGeometry(0.11, 0.11, 3.6, 24);
     // 48-Tooth LuK Dual-Mass Flywheel Ring Gear (R=0.96) + Inner Hub Disc!
     const flywheel = createToothedGearGeometry(0.96, 0.068, 48, 0.15, 0.72);
-    const flywheelHubDisc = new THREE.CylinderGeometry(0.75, 0.75, 0.18, 24);
+    const flywheelHubDisc = new THREE.CylinderGeometry(0.75, 0.75, 0.18, 36);
     // Denso 2.2 kW Starter Motor + Top Solenoid + Animated 10-Tooth Bendix Pinion Gear (R=0.17 -> exact mesh with R=0.96 Flywheel!)
-    const starterBody = new THREE.CylinderGeometry(0.22, 0.22, 0.68, 16);
-    const starterNoseCone = new THREE.CylinderGeometry(0.12, 0.21, 0.28, 14);
-    const starterSolenoid = new THREE.CylinderGeometry(0.125, 0.125, 0.46, 14);
-    const starterBendixShaft = new THREE.CylinderGeometry(0.055, 0.055, 0.56, 10);
+    const starterBody = new THREE.CylinderGeometry(0.22, 0.22, 0.68, 32);
+    const starterNoseCone = new THREE.CylinderGeometry(0.12, 0.21, 0.28, 28);
+    const starterSolenoid = new THREE.CylinderGeometry(0.125, 0.125, 0.46, 28);
+    const starterBendixShaft = new THREE.CylinderGeometry(0.055, 0.055, 0.56, 20);
     const starterPinionGear = createToothedGearGeometry(0.17, 0.068, 10, 0.16, 0.045);
     const starterPowerBus = new THREE.TubeGeometry(
       new THREE.CatmullRomCurve3([
@@ -105,28 +108,29 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
         new THREE.Vector3(3.15, 1.45, 2.05),
         new THREE.Vector3(POS.starterMotor[0] + 0.05, POS.starterMotor[1] + 0.26, POS.starterMotor[2] + 0.08),
       ]),
-      24,
+      36,
       0.036,
-      14,
+      18,
       false
     );
-    const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 12);
+    const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 24);
     const camLobe = createCamLobeGeometry(0.1, 0.09, 0.085);
-    const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 8);
-    const valveHead = new THREE.CylinderGeometry(0.13, 0.11, 0.045, 10);
-    const valveSpring = new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10, 3, true);
+    const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 16);
+    const valveHead = new THREE.CylinderGeometry(0.13, 0.11, 0.045, 24);
+    // TRUE 3D Coiled Helical Valve Springs (replaces open cylinders!)
+    const valveSpring = createHelicalSpringGeometry(0.068, 0.25, 5.5, 0.012);
 
     // 4x Ceramic Glow Plugs + M4 Top Terminal Nuts + Common Metal Power Busbar ("силовая шина" from c3ky4c_q1HA)
-    const glowPlugBody = new THREE.CylinderGeometry(0.038, 0.032, 0.68, 8);
-    const glowPlugTip = new THREE.CylinderGeometry(0.024, 0.018, 0.18, 8);
+    const glowPlugBody = new THREE.CylinderGeometry(0.038, 0.032, 0.68, 18);
+    const glowPlugTip = new THREE.CylinderGeometry(0.024, 0.018, 0.18, 16);
     const glowNut = new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6);
     const glowBusbar = new THREE.BoxGeometry(3.08, 0.065, 0.028);
 
-    // Group A: MLS Multi-Layer Steel Head Gasket + 16x Roller Rockers + 16x Hydraulic Lash Adjusters (HLA)
+    // Group A: MLS Multi-Layer Steel Head Gasket + 16x Forged Roller Rockers + 16x Hydraulic Lash Adjusters (HLA)
     const mlsGasketPlate = new THREE.BoxGeometry(4.06, 0.032, 1.66);
-    const mlsFireRing = new THREE.TorusGeometry(BORE_RADIUS + 0.02, 0.022, 6, 20);
-    const rockerArm = new THREE.BoxGeometry(0.065, 0.055, 0.24);
-    const hlaLifter = new THREE.CylinderGeometry(0.042, 0.042, 0.16, 8);
+    const mlsFireRing = new THREE.TorusGeometry(BORE_RADIUS + 0.02, 0.022, 12, 36);
+    const rockerArm = createSculptedRockerArmGeometry();
+    const hlaLifter = new THREE.CylinderGeometry(0.042, 0.042, 0.16, 16);
 
     // Group A: 2nd Lower Timing Chain, Hydraulic Tensioner, Nylon Guides & Translucent Timing Cover
     const lowerChainCurve = new THREE.CatmullRomCurve3(
@@ -204,6 +208,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
 
     return {
       blockOuter,
+      blockCastRib,
       boreSleeve,
       headBox,
       valveCover,
@@ -395,6 +400,10 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = ({
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
+        {/* Exterior Cast-Aluminum Stiffening Bulkhead Ribs between Cylinders */}
+        {[-1.92, -0.96, 0.0, 0.96, 1.92].map((rx) => (
+          <WireMesh key={`rib-${rx}`} geometry={geos.blockCastRib} position={[rx, 0.92, 0]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.12} tempC={telemetry.coolantTempC} clippingPlanes={clippingPlanes} />
+        ))}
         {CYLINDER_X.map((cx, i) => (
           <group key={i}>
             <WireMesh

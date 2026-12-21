@@ -5,26 +5,48 @@ import * as THREE from 'three';
  * unmistakable real-world silhouette instead of generic rectangular boxes.
  */
 
-/** Tapered oval/cylindrical catalyst, resonator or muffler shell using LatheGeometry */
+/** Tapered oval/cylindrical catalyst, resonator or muffler shell with stamped heat-shield ribs & end-flange collars */
 export function createTaperedCanisterGeometry(
   bodyRadius: number,
   neckRadius: number,
   bodyLength: number,
   coneLength: number,
-  radialSegments: number = 20,
+  radialSegments: number = 40,
   flattenZ: number = 1.0
 ): THREE.BufferGeometry {
   const halfBody = bodyLength * 0.5;
   const totalHalf = halfBody + coneLength;
+  const ribOut = bodyRadius * 1.045;
+  const flangeR = neckRadius * 1.48;
   const pts = [
+    // Inlet flange collar -> tapered entry cone
     new THREE.Vector2(neckRadius, -totalHalf),
-    new THREE.Vector2(neckRadius, -totalHalf + 0.08),
+    new THREE.Vector2(flangeR, -totalHalf),
+    new THREE.Vector2(flangeR, -totalHalf + 0.055),
+    new THREE.Vector2(neckRadius * 1.08, -totalHalf + 0.075),
+    new THREE.Vector2(neckRadius * 1.15, -totalHalf + 0.14),
+    new THREE.Vector2(bodyRadius * 0.96, -halfBody - 0.04),
     new THREE.Vector2(bodyRadius, -halfBody),
+    // Stamped stiffening ribs along canister barrel
+    new THREE.Vector2(bodyRadius, -halfBody * 0.62),
+    new THREE.Vector2(ribOut, -halfBody * 0.54),
+    new THREE.Vector2(bodyRadius, -halfBody * 0.46),
+    new THREE.Vector2(bodyRadius, -halfBody * 0.08),
+    new THREE.Vector2(ribOut, 0.0),
+    new THREE.Vector2(bodyRadius, halfBody * 0.08),
+    new THREE.Vector2(bodyRadius, halfBody * 0.46),
+    new THREE.Vector2(ribOut, halfBody * 0.54),
+    new THREE.Vector2(bodyRadius, halfBody * 0.62),
     new THREE.Vector2(bodyRadius, halfBody),
-    new THREE.Vector2(neckRadius, totalHalf - 0.08),
+    new THREE.Vector2(bodyRadius * 0.96, halfBody + 0.04),
+    // Exit cone -> outlet flange collar
+    new THREE.Vector2(neckRadius * 1.15, totalHalf - 0.14),
+    new THREE.Vector2(neckRadius * 1.08, totalHalf - 0.075),
+    new THREE.Vector2(flangeR, totalHalf - 0.055),
+    new THREE.Vector2(flangeR, totalHalf),
     new THREE.Vector2(neckRadius, totalHalf),
   ];
-  const geo = new THREE.LatheGeometry(pts, radialSegments);
+  const geo = new THREE.LatheGeometry(pts, Math.max(36, radialSegments));
   if (flattenZ !== 1.0) {
     geo.scale(1, 1, flattenZ);
   }
@@ -32,51 +54,68 @@ export function createTaperedCanisterGeometry(
   return geo;
 }
 
-/** Sculpted stepped engine block cross-section (narrow crankcase skirt -> wider cylinder deck) */
+/** Sculpted stepped engine block cross-section with crankcase girdle flange, side casting webs & deck lip */
 export function createSculptedBlockGeometry(lengthX: number = 4.05): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  // Profile in Z-Y plane, then extruded along X
-  shape.moveTo(-0.88, -0.58);
-  shape.lineTo(0.88, -0.58);
-  shape.lineTo(0.92, 0.25);
+  // Profile in Z-Y plane, then extruded along X (rich multi-stepped cast-aluminum 2AD-FHV profile!)
+  shape.moveTo(-0.92, -0.58);
+  shape.lineTo(0.92, -0.58);
+  shape.lineTo(0.96, -0.42);
+  shape.lineTo(0.88, -0.34);
+  shape.lineTo(0.94, 0.18);
+  shape.lineTo(0.82, 0.32);
   shape.lineTo(0.76, 0.72);
-  shape.lineTo(0.82, 2.38);
-  shape.lineTo(-0.82, 2.38);
+  shape.lineTo(0.84, 1.15);
+  shape.lineTo(0.79, 1.55);
+  shape.lineTo(0.86, 2.24);
+  shape.lineTo(0.83, 2.38);
+  shape.lineTo(-0.83, 2.38);
+  shape.lineTo(-0.86, 2.24);
+  shape.lineTo(-0.79, 1.55);
+  shape.lineTo(-0.84, 1.15);
   shape.lineTo(-0.76, 0.72);
-  shape.lineTo(-0.92, 0.25);
+  shape.lineTo(-0.82, 0.32);
+  shape.lineTo(-0.94, 0.18);
+  shape.lineTo(-0.88, -0.34);
+  shape.lineTo(-0.96, -0.42);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: lengthX,
     bevelEnabled: true,
-    bevelThickness: 0.05,
-    bevelSize: 0.04,
-    bevelSegments: 2,
+    bevelThickness: 0.055,
+    bevelSize: 0.042,
+    bevelSegments: 4,
   });
-  // Center along X and rotate so extrusion axis becomes X
   geo.translate(0, 0, -lengthX * 0.5);
   geo.rotateY(Math.PI / 2);
   geo.computeVertexNormals();
   return geo;
 }
 
-/** Sculpted contoured DOHC 16V aluminum cylinder head + cam carrier profile */
+/** Sculpted contoured DOHC 16V aluminum cylinder head + intake/exhaust port flanges & cam carrier ledge */
 export function createCylinderHeadGeometry(lengthX: number = 4.02): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(-0.84, 0.0);
-  shape.lineTo(0.84, 0.0);
-  shape.lineTo(0.9, 0.52);
-  shape.lineTo(0.74, 0.88);
-  shape.lineTo(-0.74, 0.88);
-  shape.lineTo(-0.9, 0.52);
+  shape.moveTo(-0.86, 0.0);
+  shape.lineTo(0.86, 0.0);
+  shape.lineTo(0.94, 0.16);
+  shape.lineTo(0.94, 0.44);
+  shape.lineTo(0.85, 0.56);
+  shape.lineTo(0.82, 0.76);
+  shape.lineTo(0.72, 0.88);
+  shape.lineTo(-0.72, 0.88);
+  shape.lineTo(-0.82, 0.76);
+  shape.lineTo(-0.85, 0.56);
+  shape.lineTo(-0.94, 0.44);
+  shape.lineTo(-0.94, 0.16);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: lengthX,
     bevelEnabled: true,
-    bevelThickness: 0.04,
-    bevelSize: 0.03,
-    bevelSegments: 2,
+    bevelThickness: 0.045,
+    bevelSize: 0.032,
+    bevelSegments: 4,
   });
   geo.translate(0, 0, -lengthX * 0.5);
   geo.rotateY(Math.PI / 2);
@@ -84,23 +123,30 @@ export function createCylinderHeadGeometry(lengthX: number = 4.02): THREE.Buffer
   return geo;
 }
 
-/** Twin-cam contoured ribbed valve cover (distinctive twin raised cam humps!) */
+/** Twin-cam contoured ribbed valve cover (distinctive twin raised cam humps + recessed central piezo valley + bolt flange!) */
 export function createValveCoverGeometry(lengthX: number = 3.92): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(-0.76, 0.0);
-  shape.lineTo(0.76, 0.0);
-  shape.lineTo(0.72, 0.34);
-  shape.quadraticCurveTo(0.45, 0.52, 0.18, 0.32);
-  shape.lineTo(-0.18, 0.32);
-  shape.quadraticCurveTo(-0.45, 0.52, -0.72, 0.34);
+  shape.moveTo(-0.79, 0.0);
+  shape.lineTo(0.79, 0.0);
+  shape.lineTo(0.79, 0.08);
+  shape.lineTo(0.73, 0.11);
+  shape.lineTo(0.71, 0.34);
+  shape.quadraticCurveTo(0.46, 0.55, 0.2, 0.36);
+  shape.lineTo(0.15, 0.28);
+  shape.lineTo(-0.15, 0.28);
+  shape.lineTo(-0.2, 0.36);
+  shape.quadraticCurveTo(-0.46, 0.55, -0.71, 0.34);
+  shape.lineTo(-0.73, 0.11);
+  shape.lineTo(-0.79, 0.08);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: lengthX,
     bevelEnabled: true,
-    bevelThickness: 0.04,
+    bevelThickness: 0.042,
     bevelSize: 0.03,
-    bevelSegments: 2,
+    bevelSegments: 4,
+    curveSegments: 24,
   });
   geo.translate(0, 0, -lengthX * 0.5);
   geo.rotateY(Math.PI / 2);
@@ -108,45 +154,81 @@ export function createValveCoverGeometry(lengthX: number = 3.92): THREE.BufferGe
   return geo;
 }
 
-/** Sculpted tapered oil sump pan (deeper rear pickup well) */
+/** Sculpted tapered oil sump pan (mounting flange lip + deeper rear pickup well + bottom cooling ridges) */
 export function createOilSumpGeometry(): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(-1.95, 0.0);
-  shape.lineTo(1.95, 0.0);
-  shape.lineTo(1.82, -0.45);
-  shape.lineTo(0.55, -0.52);
-  shape.lineTo(0.32, -0.95);
-  shape.lineTo(-1.55, -0.95);
-  shape.lineTo(-1.82, -0.45);
+  shape.moveTo(-2.02, 0.0);
+  shape.lineTo(2.02, 0.0);
+  shape.lineTo(2.02, -0.07);
+  shape.lineTo(1.88, -0.1);
+  shape.lineTo(1.78, -0.46);
+  shape.lineTo(0.58, -0.52);
+  shape.lineTo(0.34, -0.96);
+  shape.lineTo(-1.54, -0.96);
+  shape.lineTo(-1.82, -0.46);
+  shape.lineTo(-1.88, -0.1);
+  shape.lineTo(-2.02, -0.07);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 1.48,
+    depth: 1.52,
     bevelEnabled: true,
-    bevelThickness: 0.05,
+    bevelThickness: 0.055,
     bevelSize: 0.05,
-    bevelSegments: 2,
+    bevelSegments: 4,
   });
-  geo.translate(0, 0, -0.74);
+  geo.translate(0, 0, -0.76);
   geo.computeVertexNormals();
   return geo;
 }
 
-/** Sculpted snail-shell turbocharger volute housing */
+/** High-poly TRUE tapered snail-shell turbocharger volute housing (expanding cross-section A/R scroll!) */
 export function createTurboVoluteGeometry(
   majorRadius: number = 0.36,
   tubeRadius: number = 0.16
 ): THREE.BufferGeometry {
-  const pts: THREE.Vector3[] = [];
-  const steps = 28;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const angle = t * Math.PI * 2.15;
-    const r = majorRadius * (0.72 + 0.38 * t);
-    pts.push(new THREE.Vector3(0, Math.cos(angle) * r, Math.sin(angle) * r));
+  const uSegs = 48;
+  const vSegs = 22;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= uSegs; i++) {
+    const t = i / uSegs;
+    const angle = t * Math.PI * 2.18;
+    // Spiral scroll center expands smoothly while cross-sectional radius grows from tongue -> outlet!
+    const R = majorRadius * (0.64 + 0.48 * t);
+    const rTube = tubeRadius * (0.48 + 0.72 * t);
+    const cy = Math.cos(angle) * R;
+    const cz = Math.sin(angle) * R;
+    const ny = Math.cos(angle);
+    const nz = Math.sin(angle);
+
+    for (let j = 0; j <= vSegs; j++) {
+      const phi = (j / vSegs) * Math.PI * 2;
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
+      const x = sinP * rTube;
+      const y = cy + ny * cosP * rTube;
+      const z = cz + nz * cosP * rTube;
+      positions.push(x, y, z);
+    }
   }
-  const curve = new THREE.CatmullRomCurve3(pts);
-  return new THREE.TubeGeometry(curve, 28, tubeRadius, 10, false);
+
+  for (let i = 0; i < uSegs; i++) {
+    for (let j = 0; j < vSegs; j++) {
+      const a = i * (vSegs + 1) + j;
+      const b = (i + 1) * (vSegs + 1) + j;
+      const c = (i + 1) * (vSegs + 1) + (j + 1);
+      const d = i * (vSegs + 1) + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** Sculpted contoured intake airbox with chamfered top lid */
@@ -199,24 +281,33 @@ export function createFuelTankGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Sculpted 6-speed transaxle gearbox casing (bellhousing -> tapered gear case) */
+/** High-poly sculpted 6-speed EA60 transaxle gearbox casing (bellhousing flange -> ribbed gear case -> end cap) */
 export function createGearboxGeometry(): THREE.BufferGeometry {
   const pts = [
     new THREE.Vector2(0.05, 0.0),
-    new THREE.Vector2(0.98, 0.05),
-    new THREE.Vector2(1.02, 0.55),
+    new THREE.Vector2(1.06, 0.0),
+    new THREE.Vector2(1.06, 0.09),
+    new THREE.Vector2(0.98, 0.14),
+    new THREE.Vector2(1.03, 0.54),
+    new THREE.Vector2(0.88, 0.84),
+    new THREE.Vector2(0.82, 0.92),
     new THREE.Vector2(0.76, 1.05),
-    new THREE.Vector2(0.68, 1.85),
-    new THREE.Vector2(0.52, 2.25),
-    new THREE.Vector2(0.05, 2.32),
+    new THREE.Vector2(0.79, 1.16),
+    new THREE.Vector2(0.72, 1.24),
+    new THREE.Vector2(0.69, 1.72),
+    new THREE.Vector2(0.73, 1.82),
+    new THREE.Vector2(0.64, 1.92),
+    new THREE.Vector2(0.52, 2.24),
+    new THREE.Vector2(0.44, 2.34),
+    new THREE.Vector2(0.05, 2.36),
   ];
-  const geo = new THREE.LatheGeometry(pts, 16);
+  const geo = new THREE.LatheGeometry(pts, 38);
   geo.rotateZ(-Math.PI / 2);
   geo.computeVertexNormals();
   return geo;
 }
 
-/** Rounded trapezoidal oval muffler box */
+/** Rounded trapezoidal oval muffler box with smooth 36-segment perimeter */
 export function createOvalMufflerGeometry(
   widthX: number = 0.92,
   heightY: number = 0.56,
@@ -229,23 +320,24 @@ export function createOvalMufflerGeometry(
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: lengthZ,
     bevelEnabled: true,
-    bevelThickness: 0.08,
-    bevelSize: 0.06,
-    bevelSegments: 2,
+    bevelThickness: 0.09,
+    bevelSize: 0.07,
+    bevelSegments: 4,
+    curveSegments: 36,
   });
   geo.translate(0, 0, -lengthZ * 0.5);
   geo.computeVertexNormals();
   return geo;
 }
 
-/** Egg-shaped DOHC cam lobe profile (nose points toward +Y in local Y-Z plane, extruded along X) */
+/** High-poly egg-shaped DOHC cam lobe profile (40 segments, nose points toward +Y) */
 export function createCamLobeGeometry(
   baseRadius: number = 0.105,
   noseLift: number = 0.085,
   widthX: number = 0.085
 ): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  const steps = 24;
+  const steps = 40;
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * Math.PI * 2;
     // Smooth raised lobe nose centered at angle = 0 (+Y axis)
@@ -603,23 +695,25 @@ export function createForgedConnectingRodGeometry(rodLength: number = 1.52): THR
   return geo;
 }
 
-/** Finned Cast-Aluminum Denso Smart Alternator Housing (axis along Y before rotation) */
+/** Finned Cast-Aluminum Denso Smart Alternator Housing (36-seg Lathe with deep cooling fins & mounting ears) */
 export function createAlternatorHousingGeometry(): THREE.BufferGeometry {
   const pts = [
-    new THREE.Vector2(0.05, -0.34),
-    new THREE.Vector2(0.32, -0.34),
-    new THREE.Vector2(0.41, -0.24),
-    new THREE.Vector2(0.43, -0.1),
-    new THREE.Vector2(0.39, -0.06),
-    new THREE.Vector2(0.43, -0.01),
-    new THREE.Vector2(0.39, 0.03),
-    new THREE.Vector2(0.43, 0.08),
-    new THREE.Vector2(0.43, 0.24),
-    new THREE.Vector2(0.34, 0.32),
-    new THREE.Vector2(0.14, 0.34),
-    new THREE.Vector2(0.05, 0.34),
+    new THREE.Vector2(0.05, -0.36),
+    new THREE.Vector2(0.32, -0.36),
+    new THREE.Vector2(0.42, -0.26),
+    new THREE.Vector2(0.45, -0.16),
+    new THREE.Vector2(0.38, -0.12),
+    new THREE.Vector2(0.45, -0.07),
+    new THREE.Vector2(0.38, -0.03),
+    new THREE.Vector2(0.45, 0.02),
+    new THREE.Vector2(0.38, 0.06),
+    new THREE.Vector2(0.45, 0.11),
+    new THREE.Vector2(0.44, 0.25),
+    new THREE.Vector2(0.36, 0.33),
+    new THREE.Vector2(0.16, 0.36),
+    new THREE.Vector2(0.05, 0.36),
   ];
-  const geo = new THREE.LatheGeometry(pts, 20);
+  const geo = new THREE.LatheGeometry(pts, 36);
   geo.computeVertexNormals();
   return geo;
 }
@@ -787,8 +881,209 @@ export function createAerodynamicStreakGeometry(): THREE.BufferGeometry {
     new THREE.Vector2(0.24, 1.2),
     new THREE.Vector2(0.0, 1.28),
   ];
-  const geo = new THREE.LatheGeometry(pts, 12);
+  const geo = new THREE.LatheGeometry(pts, 18);
   geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * TRUE Helical 3D Coiled Spring (for 16x DOHC Valve Springs & Suspension Coils — replaces smooth open cylinders!)
+ */
+export function createHelicalSpringGeometry(
+  coilRadius: number = 0.068,
+  height: number = 0.26,
+  turns: number = 5.5,
+  wireRadius: number = 0.012
+): THREE.BufferGeometry {
+  const pts: THREE.Vector3[] = [];
+  const steps = Math.max(48, Math.round(turns * 14));
+  const halfH = height * 0.5;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const angle = t * turns * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(angle) * coilRadius, -halfH + t * height, Math.sin(angle) * coilRadius));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.TubeGeometry(curve, steps, wireRadius, 8, false);
+}
+
+/**
+ * High-Poly Sculpted Denso G2P Piezo Injector (23670-0R040, 32-seg Lathe):
+ * Stepped nozzle tip -> 3.0mm copper-washer seat -> hex retention shoulder -> slim body ->
+ * flared piezo actuator barrel -> top cap + return-rail collar! (Origin at Y = 0 -> spans Y = -0.82 .. +0.76)
+ */
+export function createSculptedPiezoInjectorGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -0.82),
+    new THREE.Vector2(0.022, -0.8),
+    new THREE.Vector2(0.036, -0.68),
+    new THREE.Vector2(0.058, -0.62), // Copper fire-seal washer ledge
+    new THREE.Vector2(0.062, -0.42),
+    new THREE.Vector2(0.078, -0.34), // Nozzle cap nut step
+    new THREE.Vector2(0.078, -0.14),
+    new THREE.Vector2(0.068, -0.1),
+    new THREE.Vector2(0.072, 0.16),
+    new THREE.Vector2(0.098, 0.22),  // Hold-down clamp fork shoulder
+    new THREE.Vector2(0.098, 0.34),
+    new THREE.Vector2(0.088, 0.38),
+    new THREE.Vector2(0.112, 0.44),  // Piezo crystal actuator head
+    new THREE.Vector2(0.116, 0.62),
+    new THREE.Vector2(0.092, 0.68),
+    new THREE.Vector2(0.062, 0.72),  // Top return collar
+    new THREE.Vector2(0.0, 0.74),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-Poly Sculpted Toyota 2AD-FHV 5th Exhaust Fuel Addition Injector (23710-26010, 32-seg Lathe):
+ * Precision spray tip -> water-cooled stepped barrel -> oval flange seat -> U-clip groove ->
+ * solenoid coil body -> top fuel inlet banjo collar! (Origin at flange seat Y = 0; tip at Y = -0.34, top at Y = +0.46)
+ */
+export function createSculptedFifthInjectorGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -0.34),
+    new THREE.Vector2(0.026, -0.32),
+    new THREE.Vector2(0.034, -0.22), // Nozzle tip protruding INTO #4 exhaust port!
+    new THREE.Vector2(0.064, -0.16), // Heat-shield / water-cooled seat sleeve
+    new THREE.Vector2(0.074, -0.04),
+    new THREE.Vector2(0.135, -0.02), // Machined mounting flange face
+    new THREE.Vector2(0.135, 0.05),
+    new THREE.Vector2(0.082, 0.07),
+    new THREE.Vector2(0.074, 0.12),  // U-clip groove ("скоба")
+    new THREE.Vector2(0.095, 0.16),  // Stepped solenoid coil housing
+    new THREE.Vector2(0.098, 0.31),
+    new THREE.Vector2(0.072, 0.35),
+    new THREE.Vector2(0.052, 0.42),  // Top fuel inlet nipple
+    new THREE.Vector2(0.0, 0.44),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sculpted 2-Bolt Oval Mounting Flange (used on 5th Exhaust Injector, EGR Pipe, Turbo Oil Drain, Thermostat!)
+ */
+export function createTwoBoltOvalFlangeGeometry(
+  halfSpan: number = 0.22,
+  endRadius: number = 0.105,
+  thickness: number = 0.055
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.absarc(-halfSpan, 0, endRadius, Math.PI * 0.5, Math.PI * 1.5, false);
+  shape.absarc(halfSpan, 0, endRadius, -Math.PI * 0.5, Math.PI * 0.5, false);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.01,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+    curveSegments: 24,
+  });
+  geo.translate(0, 0, -thickness * 0.5);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-Poly Sculpted Denso 25620-26090 EGR Valve Casting (32-seg Lathe):
+ * 6-bolt cast flange -> ribbed aluminum heat-dissipation cooling fins -> linear solenoid motor cap!
+ */
+export function createSculptedEgrValveGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -0.3),
+    new THREE.Vector2(0.24, -0.3),  // Cast mounting base flange
+    new THREE.Vector2(0.24, -0.23),
+    new THREE.Vector2(0.18, -0.2),
+    new THREE.Vector2(0.22, -0.14), // Cooling fin 1
+    new THREE.Vector2(0.16, -0.1),
+    new THREE.Vector2(0.22, -0.04), // Cooling fin 2
+    new THREE.Vector2(0.16, 0.0),
+    new THREE.Vector2(0.21, 0.05),  // Cooling fin 3
+    new THREE.Vector2(0.18, 0.1),
+    new THREE.Vector2(0.22, 0.14),  // Black linear-solenoid motor barrel
+    new THREE.Vector2(0.22, 0.34),
+    new THREE.Vector2(0.18, 0.39),
+    new THREE.Vector2(0.0, 0.4),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-Poly Sculpted Denso HP3 Supply Pump Casting (3-lobe stepped radial-piston pump body + cam flange)
+ */
+export function createSculptedHp3PumpGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -0.32),
+    new THREE.Vector2(0.32, -0.32), // Cam-drive mounting flange
+    new THREE.Vector2(0.32, -0.24),
+    new THREE.Vector2(0.25, -0.2),
+    new THREE.Vector2(0.29, -0.06), // Radial plunger casting barrel
+    new THREE.Vector2(0.29, 0.14),
+    new THREE.Vector2(0.23, 0.2),
+    new THREE.Vector2(0.26, 0.26),  // End cap ring
+    new THREE.Vector2(0.16, 0.31),
+    new THREE.Vector2(0.0, 0.32),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Forged Roller Rocker Arm (replaces plain BoxGeometry stick in DOHC 16V valvetrain!)
+ */
+export function createSculptedRockerArmGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.13, -0.025);
+  shape.quadraticCurveTo(-0.06, -0.045, 0.0, -0.048);
+  shape.quadraticCurveTo(0.07, -0.042, 0.13, -0.022);
+  shape.lineTo(0.135, 0.018);
+  shape.quadraticCurveTo(0.05, 0.046, 0.0, 0.048);
+  shape.quadraticCurveTo(-0.05, 0.046, -0.135, 0.018);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.055,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  geo.translate(0, 0, -0.0275);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sculpted Turbocharger Center CHRA Bearing Cartridge (32-seg Lathe with center oil/water gallery ribs)
+ */
+export function createTurboChraGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.08, -0.34),
+    new THREE.Vector2(0.26, -0.32), // Turbine backplate flange
+    new THREE.Vector2(0.26, -0.25),
+    new THREE.Vector2(0.18, -0.2),
+    new THREE.Vector2(0.22, -0.05), // Water-cooled bearing core
+    new THREE.Vector2(0.22, 0.05),
+    new THREE.Vector2(0.18, 0.2),
+    new THREE.Vector2(0.27, 0.25),  // Compressor backplate flange
+    new THREE.Vector2(0.27, 0.32),
+    new THREE.Vector2(0.08, 0.34),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.rotateZ(Math.PI / 2);
   geo.computeVertexNormals();
   return geo;
 }
