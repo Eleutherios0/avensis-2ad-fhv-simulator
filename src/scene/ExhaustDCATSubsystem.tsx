@@ -10,10 +10,12 @@ import {
   createRoundedBoxGeometry,
   createSculptedEgrValveGeometry,
   createSculptedFifthInjectorGeometry,
+  createStampedManifoldHeatShieldGeometry,
   createTaperedCanisterGeometry,
   createTurboChraGeometry,
   createTurboVoluteGeometry,
   createTwoBoltOvalFlangeGeometry,
+  mergeStaticGeometries,
 } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
@@ -21,17 +23,86 @@ interface ExhaustDCATSubsystemProps {
   clippingPlanes: THREE.Plane[];
 }
 
-export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
+const Exhaust3DBadgeOverlay: React.FC = () => {
+  const telemetry = useSimulatorStore((s) => s.telemetry);
+  const controls = useSimulatorStore((s) => s.controls);
+  const faults = useSimulatorStore((s) => s.faults);
+  const b1s2HealthyRegen = telemetry.exhaustTempB1S2C >= 595;
+  return (
+    <>
+      {(faults.vacuumLeakRatio ?? 0) > 0.25 && (
+        <Html position={[1.52, 3.55, -2.02]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #38bdf8', color: '#e0f2fe', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+            ⚠ VAKUUM SIZMASI ({telemetry.vntVacuumKpa} kPa)
+          </div>
+        </Html>
+      )}
+      {faults.egrPassageClogRatio > 0.45 && (
+        <Html position={[POS.egrValve[0], POS.egrValve[1] + 0.54, POS.egrValve[2] + 0.15]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+          <div style={{ background: 'rgba(88, 28, 135, 0.92)', border: '1px solid #c084fc', color: '#f3e8ff', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            P0400 EGR {telemetry.targetEgrPct.toFixed(0)}% CHOKED
+          </div>
+        </Html>
+      )}
+      <Html position={[POS.egtB1S1[0] - 0.15, POS.egtB1S1[1] + 0.36, POS.egtB1S1[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <div style={{ background: 'rgba(15,23,42,0.88)', border: '1px solid #fb923c', color: '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          B1S1 {telemetry.exhaustTempB1S1C.toFixed(0)}°C
+        </div>
+      </Html>
+      <Html position={[POS.egtB1S2[0] + 0.15, POS.egtB1S2[1] + 0.36, POS.egtB1S2[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <div style={{ background: b1s2HealthyRegen ? 'rgba(20, 83, 45, 0.92)' : telemetry.dpfRegenAborted ? 'rgba(127, 29, 29, 0.92)' : 'rgba(15,23,42,0.88)', border: b1s2HealthyRegen ? '1px solid #4ade80' : telemetry.dpfRegenAborted ? '1px solid #f87171' : '1px solid #fb923c', color: b1s2HealthyRegen ? '#bbf7d0' : '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          B1S2 {telemetry.exhaustTempB1S2C.toFixed(0)}°C{b1s2HealthyRegen ? ' ✓' : telemetry.dpfRegenAborted ? ' ✗' : ''}
+        </div>
+      </Html>
+      <Html position={[POS.diffPressureSensor[0], POS.diffPressureSensor[1] + 0.48, POS.diffPressureSensor[2] - 0.15]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+        <div style={{ background: controls.tsbPluggedHoseRegenTest ? 'rgba(20, 83, 45, 0.94)' : telemetry.dpfDiffPressureKpa < -0.15 ? 'rgba(153, 27, 27, 0.95)' : 'rgba(15, 23, 42, 0.92)', border: controls.tsbPluggedHoseRegenTest ? '1px solid #4ade80' : telemetry.dpfDiffPressureKpa < -0.15 ? '1px solid #f87171' : '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+          {controls.tsbHosesDisconnected
+            ? `ZERO CHECK: ${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa (${Math.abs(telemetry.dpfDiffPressureKpa) > 0.15 ? 'FAULT' : 'OK'})`
+            : controls.tsbPluggedHoseRegenTest
+            ? `STEP 9B (M8 BOLTS): B1S2 ${telemetry.exhaustTempB1S2C.toFixed(0)}°C`
+            : `ΔP ${telemetry.dpfDiffPressureKpa >= 0 ? '+' : ''}${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa`}
+        </div>
+      </Html>
+    </>
+  );
+};
+
+export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.memo(({
   clippingPlanes,
 }) => {
   const visible = useSimulatorStore((s) => s.visibleSubsystems.exhaust_dcat);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
   const faults = useSimulatorStore((s) => s.faults);
-  const controls = useSimulatorStore((s) => s.controls);
-  const telemetry = useSimulatorStore((s) => s.telemetry);
+  const tsbHosesDisconnected = useSimulatorStore((s) => s.controls.tsbHosesDisconnected);
+  const tsbPluggedHoseRegenTest = useSimulatorStore((s) => s.controls.tsbPluggedHoseRegenTest);
+  // Quantized thermal & primitive boolean selectors eliminate 8 Hz React re-renders of 45+ exhaust WireMeshes!
+  const fifthInjectorDosing = useSimulatorStore((s) => s.telemetry.fifthInjectorDosing);
+  const dpfRegenAborted = useSimulatorStore((s) => s.telemetry.dpfRegenAborted);
+  const negDpFault = useSimulatorStore((s) => s.telemetry.dpfDiffPressureKpa < -0.15);
+  const b1s1Hot = useSimulatorStore((s) => s.telemetry.exhaustTempB1S1C > 540);
+  const b1s2HealthyRegen = useSimulatorStore((s) => s.telemetry.exhaustTempB1S2C >= 595);
+  const exhManifoldTempC = useSimulatorStore((s) =>
+    s.thermalViewMode || s.telemetry.exhaustManifoldTempC >= 275
+      ? Math.round(s.telemetry.exhaustManifoldTempC / 10) * 10
+      : 180
+  );
+  const b1s1TempC = useSimulatorStore((s) =>
+    s.thermalViewMode || s.telemetry.exhaustTempB1S1C >= 275
+      ? Math.round(s.telemetry.exhaustTempB1S1C / 12) * 12
+      : 165
+  );
+  const b1s2TempC = useSimulatorStore((s) =>
+    s.thermalViewMode || s.telemetry.exhaustTempB1S2C >= 275
+      ? Math.round(s.telemetry.exhaustTempB1S2C / 12) * 12
+      : 150
+  );
+  const coolantThermalC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(s.telemetry.coolantTempC / 4) * 4 : 85
+  );
 
   const turbineWheelRef = useRef<THREE.Group>(null);
   const vntVanesRef = useRef<THREE.Group>(null);
@@ -56,17 +127,43 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     });
     const exhHeadFlange = createRoundedBoxGeometry(3.46, 0.42, 0.08, 0.035);
     const hexBoltHead = new THREE.CylinderGeometry(0.042, 0.042, 0.055, 6);
+    const exhBoltParts: THREE.BufferGeometry[] = [];
+    CYLINDER_X.forEach((cx) => {
+      const b1 = hexBoltHead.clone();
+      b1.rotateX(Math.PI / 2);
+      b1.translate(cx - 0.24, POS.exhaustManifold[1] + 0.14, -0.83);
+      exhBoltParts.push(b1);
+      const b2 = hexBoltHead.clone();
+      b2.rotateX(Math.PI / 2);
+      b2.translate(cx + 0.24, POS.exhaustManifold[1] - 0.14, -0.83);
+      exhBoltParts.push(b2);
+    });
+    const mergedExhBolts = mergeStaticGeometries(exhBoltParts);
+    exhBoltParts.forEach((p) => p.dispose());
+    const manifoldHeatShield = createStampedManifoldHeatShieldGeometry();
+
     const toTurbineCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0.16, 2.28, -1.62),
       new THREE.Vector3(POS.turboCenter[0] - 0.36, POS.turboCenter[1] + 0.1, POS.turboCenter[2]),
     ]);
     const toTurbinePipe = new THREE.TubeGeometry(toTurbineCurve, 28, 0.162, 24, false);
 
-    // 2. High-Poly VNT Turbine Volute + Center CHRA Bearing Cartridge + 12-Blade Impeller + E-VRV Vacuum Mushroom Actuator!
+    // 2. High-Poly VNT Turbine Volute + Center CHRA Bearing Cartridge + Merged 10-Blade Impeller + E-VRV Vacuum Mushroom Actuator!
     const turbVolute = createTurboVoluteGeometry(0.38, 0.165);
     const turboChra = createTurboChraGeometry();
     const turbWheel = new THREE.CylinderGeometry(0.24, 0.095, 0.22, 28);
-    const turbBlade = new THREE.BoxGeometry(0.19, 0.14, 0.018);
+    turbWheel.rotateZ(-Math.PI / 2);
+    const singleTurbBlade = new THREE.BoxGeometry(0.19, 0.14, 0.018);
+    const turbBladeParts = Array.from({ length: 10 }, (_, bi) => {
+      const a = (bi / 10) * Math.PI * 2;
+      const b = singleTurbBlade.clone();
+      b.rotateX(a + 0.35);
+      b.translate(0.02, Math.cos(a) * 0.15, Math.sin(a) * 0.15);
+      return b;
+    });
+    const mergedTurbBlades = mergeStaticGeometries(turbBladeParts);
+    singleTurbBlade.dispose();
+    turbBladeParts.forEach((p) => p.dispose());
     const vntVane = createRoundedBoxGeometry(0.032, 0.14, 0.085, 0.008);
     const turboShaft = new THREE.CylinderGeometry(0.055, 0.055, 0.88, 24);
     const vacDiaphragmCan = new THREE.CylinderGeometry(0.22, 0.2, 0.21, 28);
@@ -121,9 +218,17 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
     const tailpipeTip = new THREE.CylinderGeometry(0.215, 0.185, 0.46, 32, 1, true);
     tailpipeTip.rotateX(Math.PI / 2);
 
-    // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler + Stamped Ribs + Corrugated Stainless Pipe -> Sculpted EGR Valve!
+    // 3. Rear-Left (-X, -Z) 5-Layer Water-Cooled EGR Cooler + Merged Stamped Ribs + Corrugated Stainless Pipe -> Sculpted EGR Valve!
     const egrCoolerCan = createRoundedBoxGeometry(1.18, 0.38, 0.42, 0.09);
-    const egrCoolerRib = new THREE.BoxGeometry(0.035, 0.41, 0.44);
+    const singleEgrRib = new THREE.BoxGeometry(0.035, 0.41, 0.44);
+    const egrRibParts = [-0.4, -0.2, 0.0, 0.2, 0.4].map((dx) => {
+      const r = singleEgrRib.clone();
+      r.translate(POS.egrCooler[0] + dx, POS.egrCooler[1], POS.egrCooler[2]);
+      return r;
+    });
+    const mergedEgrCoolerRibs = mergeStaticGeometries(egrRibParts);
+    singleEgrRib.dispose();
+    egrRibParts.forEach((p) => p.dispose());
     const egrBypassPod = new THREE.CylinderGeometry(0.13, 0.13, 0.16, 24);
     const egrFeedFromExhCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
@@ -229,12 +334,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       exhRunners,
       exhHeadFlange,
       hexBoltHead,
+      mergedExhBolts,
+      manifoldHeatShield,
       toTurbineCurve,
       toTurbinePipe,
       turbVolute,
       turboChra,
       turbWheel,
-      turbBlade,
+      mergedTurbBlades,
       vntVane,
       turboShaft,
       vacDiaphragmCan,
@@ -256,7 +363,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       tailpipe,
       tailpipeTip,
       egrCoolerCan,
-      egrCoolerRib,
+      mergedEgrCoolerRibs,
       egrBypassPod,
       egrFeedFromExh,
       egrPipeCurve,
@@ -415,26 +522,20 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
   const pipe1Blocked = faults.diffPressurePipe1Clog > 0.35;
   const diffSensorFault =
     Math.abs(faults.diffPressureSensorOffsetKpa) > 0.3 ||
-    telemetry.dpfDiffPressureKpa < -0.15 ||
+    negDpFault ||
     faults.diffPressureHosesSwapped;
   const egrClogged = faults.egrPassageClogRatio > 0.35 || faults.egrStuckOpen > 0.35;
   const vntFault = faults.vntVaneStuckPosition !== null ? 0.85 : 0;
-  const hosesDetached = controls.tsbHosesDisconnected || controls.tsbPluggedHoseRegenTest;
-
-  const b1s1Hot = telemetry.exhaustTempB1S1C > 540;
-  const b1s2HealthyRegen = telemetry.exhaustTempB1S2C >= 595;
+  const hosesDetached = tsbHosesDisconnected || tsbPluggedHoseRegenTest;
 
   return (
     <group>
-      {/* 1. SCULPTED HIGH-POLY 4-TO-1 CAST EXHAUST MANIFOLD + HEAD MOUNTING FLANGE & 8 STUD BOLTS */}
+      {show3DBadges && !activeMicroCutaway && <Exhaust3DBadgeOverlay />}
+      {/* 1. SCULPTED HIGH-POLY 4-TO-1 CAST EXHAUST MANIFOLD + STAMPED ALUMINUM HEAT SHIELD + MERGED 8 STUD BOLTS */}
       <PartGroup partId="exhaust_manifold" badgeOffset={[0, POS.exhaustManifold[1] + 0.55, POS.exhaustManifold[2]]}>
-        <WireMesh geometry={geos.exhHeadFlange} position={[0, POS.exhaustManifold[1], -0.78]} edgeColor="#f87171" fillColor="#450a0a" fillOpacity={0.55} tempC={telemetry.exhaustManifoldTempC * 0.9} clippingPlanes={clippingPlanes} />
-        {CYLINDER_X.map((cx, bi) => (
-          <group key={`flb-${bi}`} position={[cx, POS.exhaustManifold[1], -0.83]}>
-            <WireMesh geometry={geos.hexBoltHead} position={[-0.24, 0.14, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.hexBoltHead} position={[0.24, -0.14, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-          </group>
-        ))}
+        <WireMesh geometry={geos.exhHeadFlange} position={[0, POS.exhaustManifold[1], -0.78]} edgeColor="#f87171" fillColor="#450a0a" fillOpacity={0.55} tempC={exhManifoldTempC * 0.9} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.mergedExhBolts} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.manifoldHeatShield} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.14} tempC={exhManifoldTempC * 0.55} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         {geos.exhRunners.map((rGeo, idx) => (
           <WireMesh
             key={idx}
@@ -442,13 +543,13 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             edgeColor="#ef4444"
             fillColor="#450a0a"
             fillOpacity={idx === 3 ? 0.18 : 0.28}
-            tempC={telemetry.exhaustManifoldTempC}
+            tempC={exhManifoldTempC}
             selected={selectedPartId === 'exhaust_manifold'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
           />
         ))}
-        <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.toTurbinePipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.26} tempC={exhManifoldTempC} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.toTurbineCurve} pipeRadius={0.16} style="flange" color="#f87171" clippingPlanes={clippingPlanes} endOnly />
       </PartGroup>
 
@@ -464,7 +565,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             edgeColor="#ef4444"
             fillColor="#7f1d1d"
             fillOpacity={0.26}
-            tempC={telemetry.exhaustManifoldTempC - 15}
+            tempC={exhManifoldTempC - 15}
             faultLevel={vntFault}
             verifiedHealthy={realCaseMode && vntFault === 0}
             selected={selectedPartId === 'vnt_turbo'}
@@ -472,20 +573,15 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           {/* Water/Oil-Cooled Cast CHRA Bearing Housing between Turbine (-X) and Compressor (+X)! */}
-          <WireMesh geometry={geos.turboChra} position={[0.38, 0, 0]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.55} tempC={telemetry.oilTempC + 25} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.turboChra} position={[0.38, 0, 0]} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.55} tempC={coolantThermalC + 25} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.turboShaft} position={[0.4, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#e2e8f0" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
           {/* Iconic Round E-VRV Vacuum Diaphragm Actuator sitting HIGH above Turbo behind Valve Cover! */}
           <WireMesh geometry={geos.vacDiaphragmCan} position={[0.32, 0.62, 0.14]} edgeColor="#fbbf24" fillColor="#451a03" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.vacDiaphragmDome} position={[0.32, 0.76, 0.14]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.vacLinkageRod} position={[0.32, 0.34, 0.14]} edgeColor="#e2e8f0" fillOpacity={0.6} clippingPlanes={clippingPlanes} />
           <group ref={turbineWheelRef}>
-            <WireMesh geometry={geos.turbWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.52} tempC={telemetry.exhaustManifoldTempC} clippingPlanes={clippingPlanes} />
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((bi) => {
-              const a = (bi / 10) * Math.PI * 2;
-              return (
-                <WireMesh key={bi} geometry={geos.turbBlade} position={[0.02, Math.cos(a) * 0.15, Math.sin(a) * 0.15]} rotation={[a + 0.35, 0, 0]} edgeColor="#fecaca" fillColor="#dc2626" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
-              );
-            })}
+            <WireMesh geometry={geos.turbWheel} edgeColor="#fca5a5" fillColor="#991b1b" fillOpacity={0.52} tempC={exhManifoldTempC} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.mergedTurbBlades} edgeColor="#fecaca" fillColor="#dc2626" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
           </group>
           <group ref={vntVanesRef}>
             {Array.from({ length: 8 }).map((_, idx) => {
@@ -519,13 +615,6 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <mesh ref={vacLeakRingRef} geometry={geos.vacLeakRing} position={[1.52, 3.08, -2.02]} visible={false}>
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.8} depthWrite={false} />
         </mesh>
-        {!activeMicroCutaway && (faults.vacuumLeakRatio ?? 0) > 0.25 && (
-          <Html position={[1.52, 3.55, -2.02]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #38bdf8', color: '#e0f2fe', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
-              ⚠ VAKUUM SIZMASI ({telemetry.vntVacuumKpa} kPa)
-            </div>
-          </Html>
-        )}
       </PartGroup>
 
       {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER WITH COOLING FINS + BYPASS VSV + STAINLESS PIPE */}
@@ -536,15 +625,13 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           edgeColor={faults.egrPassageClogRatio > 0.35 ? '#ff2e4c' : '#a855f7'}
           fillColor="#3b0764"
           fillOpacity={0.3}
-          tempC={telemetry.coolantTempC + 28}
+          tempC={coolantThermalC + 28}
           faultLevel={faults.egrPassageClogRatio}
           selected={selectedPartId === 'egr_cooler'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
-        {[-0.4, -0.2, 0.0, 0.2, 0.4].map((dx) => (
-          <WireMesh key={dx} geometry={geos.egrCoolerRib} position={[POS.egrCooler[0] + dx, POS.egrCooler[1], POS.egrCooler[2]]} edgeColor="#d8b4fe" fillColor="#581c87" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
-        ))}
+        <WireMesh geometry={geos.mergedEgrCoolerRibs} edgeColor="#d8b4fe" fillColor="#581c87" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
         <WireMesh
           geometry={geos.egrBypassPod}
           position={[POS.egrCooler[0] - 0.48, POS.egrCooler[1] + 0.26, POS.egrCooler[2]]}
@@ -553,8 +640,8 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           fillOpacity={0.48}
           clippingPlanes={clippingPlanes}
         />
-        <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} tempC={telemetry.exhaustManifoldTempC * 0.85} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} tempC={telemetry.coolantTempC + 22} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} tempC={exhManifoldTempC * 0.85} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} tempC={coolantThermalC + 22} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.egrPipeCurve} pipeRadius={0.1} style="flange" color="#d8b4fe" clippingPlanes={clippingPlanes} />
       </PartGroup>
 
@@ -571,13 +658,6 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             </mesh>
           )}
         </group>
-        {!activeMicroCutaway && faults.egrPassageClogRatio > 0.45 && (
-          <Html position={[POS.egrValve[0], POS.egrValve[1] + 0.54, POS.egrValve[2] + 0.15]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(88, 28, 135, 0.92)', border: '1px solid #c084fc', color: '#f3e8ff', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-              P0400 EGR {telemetry.targetEgrPct.toFixed(0)}% CHOKED
-            </div>
-          </Html>
-        )}
       </PartGroup>
 
       {/* 5. HIGH-DETAIL 5TH EXHAUST INJECTOR (23710-26010) BOLTED TO CYL #4 EXHAUST PORT BOSS + VISIBLE INTERNAL DIESEL JET -> TURBO -> DPNR! */}
@@ -590,7 +670,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
             edgeColor="#ef4444"
             fillColor="#7f1d1d"
             fillOpacity={0.62}
-            tempC={telemetry.exhaustManifoldTempC * 0.82}
+            tempC={exhManifoldTempC * 0.82}
             clippingPlanes={clippingPlanes}
           />
           {/* 2-Bolt Machined Oval Mounting Flange + 2 Hex Bolts */}
@@ -618,9 +698,9 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         {/* Internal 25-30cm Injection Trajectory Guide inside #4 Exhaust Runner -> VNT Turbo -> Downpipe -> DPNR! */}
         <WireMesh
           geometry={geos.fifthCurvedPort}
-          edgeColor={telemetry.fifthInjectorDosing ? '#4ade80' : '#34d399'}
+          edgeColor={fifthInjectorDosing ? '#4ade80' : '#34d399'}
           fillColor="#064e3b"
-          fillOpacity={telemetry.fifthInjectorDosing ? 0.32 : 0.14}
+          fillOpacity={fifthInjectorDosing ? 0.32 : 0.14}
           clippingPlanes={clippingPlanes}
         />
         {/* Atomized Diesel Spray Cone right at nozzle tip INSIDE Cylinder #4 Exhaust Runner */}
@@ -645,16 +725,16 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       {/* 6. TAPERED NSR+DPNR CATALYST CANISTER & FLEX PIPE */}
       <PartGroup partId="dpnr_catalyst" badgeOffset={[POS.dpnrCenter[0], POS.dpnrCenter[1] - 0.78, POS.dpnrCenter[2]]}>
-        <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} tempC={telemetry.exhaustTempB1S1C + 20} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.downpipe} edgeColor="#dc2626" fillColor="#450a0a" fillOpacity={0.22} tempC={b1s1TempC + 20} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.downpipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.flexBellows} position={[0.42, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} tempC={telemetry.exhaustTempB1S1C} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.flexBellows} position={[0.42, 0.85, -2.5]} rotation={[Math.PI / 2.6, 0, 0]} edgeColor="#94a3b8" fillOpacity={0.3} tempC={b1s1TempC} clippingPlanes={clippingPlanes} />
         <group position={POS.dpnrCenter}>
           <WireMesh
             geometry={geos.dpnrCan}
             edgeColor={b1s2HealthyRegen ? '#f59e0b' : faults.dpnrClogRatio > 0.5 ? '#ff2e4c' : '#f87171'}
             fillColor="#271212"
             fillOpacity={0.22}
-            tempC={(telemetry.exhaustTempB1S1C + telemetry.exhaustTempB1S2C) * 0.5}
+            tempC={(b1s1TempC + b1s2TempC) * 0.5}
             faultLevel={faults.dpnrClogRatio > 0.5 ? faults.dpnrClogRatio : 0}
             selected={selectedPartId === 'dpnr_catalyst'}
             xrayMode={xrayMode}
@@ -672,7 +752,7 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           edgeColor="#fb923c"
           fillColor="#431407"
           fillOpacity={0.26}
-          tempC={telemetry.exhaustTempB1S2C * 0.88}
+          tempC={b1s2TempC * 0.88}
           selected={selectedPartId === 'dpnr_catalyst'}
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
@@ -681,14 +761,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
 
       {/* 7. COMPLETE UNDERBODY EXHAUST LINE: MID-PIPE -> RESONATOR -> OVER-AXLE -> REAR MUFFLER -> TAILPIPE! */}
       <PartGroup partId="exhaust_tailpipe" badgeOffset={[POS.rearMuffler[0], POS.rearMuffler[1] + 0.72, POS.rearMuffler[2]]}>
-        <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(24, telemetry.exhaustTempB1S2C * 0.72)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.midPipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(24, b1s2TempC * 0.72)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.midPipeCurve} pipeRadius={0.16} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} tempC={Math.max(23, telemetry.exhaustTempB1S2C * 0.56)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(22, telemetry.exhaustTempB1S2C * 0.45)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.resonatorCan} position={POS.resonator} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.26} tempC={Math.max(23, b1s2TempC * 0.56)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.overAxlePipe} edgeColor="#94a3b8" fillColor="#1e293b" fillOpacity={0.25} tempC={Math.max(22, b1s2TempC * 0.45)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.overAxleCurve} pipeRadius={0.155} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} tempC={Math.max(22, telemetry.exhaustTempB1S2C * 0.35)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} tempC={Math.max(21, telemetry.exhaustTempB1S2C * 0.3)} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} tempC={Math.max(21, telemetry.exhaustTempB1S2C * 0.28)} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.rearMuffler} position={POS.rearMuffler} edgeColor="#e2e8f0" fillColor="#1e293b" fillOpacity={0.28} tempC={Math.max(22, b1s2TempC * 0.35)} selected={selectedPartId === 'exhaust_tailpipe'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipe} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.32} tempC={Math.max(21, b1s2TempC * 0.3)} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.tailpipeTip} position={POS.tailpipeExit} edgeColor="#f8fafc" fillColor="#64748b" fillOpacity={0.45} tempC={Math.max(21, b1s2TempC * 0.28)} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 8. EGT SENSORS B1S1 & B1S2 + WIDEBAND A/F LAMBDA PROBE */}
@@ -704,24 +784,10 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           selected={selectedPartId === 'egt_b1s1'}
           clippingPlanes={clippingPlanes}
         />
-        {!activeMicroCutaway && (
-          <Html position={[POS.egtB1S1[0] - 0.15, POS.egtB1S1[1] + 0.36, POS.egtB1S1[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(15,23,42,0.88)', border: '1px solid #fb923c', color: '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-              B1S1 {telemetry.exhaustTempB1S1C.toFixed(0)}°C
-            </div>
-          </Html>
-        )}
       </PartGroup>
 
       <PartGroup partId="egt_b1s2" badgeOffset={[POS.egtB1S2[0], POS.egtB1S2[1] + 0.52, POS.egtB1S2[2]]}>
-        <WireMesh geometry={geos.egtProbe} position={POS.egtB1S2} edgeColor={b1s2HealthyRegen ? '#4ade80' : telemetry.dpfRegenAborted ? '#ff2e4c' : '#fb923c'} fillColor={b1s2HealthyRegen ? '#16a34a' : '#7c2d12'} fillOpacity={0.55} faultLevel={telemetry.dpfRegenAborted ? 0.85 : 0} selected={selectedPartId === 'egt_b1s2'} clippingPlanes={clippingPlanes} />
-        {!activeMicroCutaway && (
-          <Html position={[POS.egtB1S2[0] + 0.15, POS.egtB1S2[1] + 0.36, POS.egtB1S2[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: b1s2HealthyRegen ? 'rgba(20, 83, 45, 0.92)' : telemetry.dpfRegenAborted ? 'rgba(127, 29, 29, 0.92)' : 'rgba(15,23,42,0.88)', border: b1s2HealthyRegen ? '1px solid #4ade80' : telemetry.dpfRegenAborted ? '1px solid #f87171' : '1px solid #fb923c', color: b1s2HealthyRegen ? '#bbf7d0' : '#fed7aa', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-              B1S2 {telemetry.exhaustTempB1S2C.toFixed(0)}°C{b1s2HealthyRegen ? ' ✓' : telemetry.dpfRegenAborted ? ' ✗' : ''}
-            </div>
-          </Html>
-        )}
+        <WireMesh geometry={geos.egtProbe} position={POS.egtB1S2} edgeColor={b1s2HealthyRegen ? '#4ade80' : dpfRegenAborted ? '#ff2e4c' : '#fb923c'} fillColor={b1s2HealthyRegen ? '#16a34a' : '#7c2d12'} fillOpacity={0.55} faultLevel={dpfRegenAborted ? 0.85 : 0} selected={selectedPartId === 'egt_b1s2'} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 9. DPF DIFFERENTIAL PRESSURE SENSOR + PIPE NO.1 & PIPE NO.2 */}
@@ -731,17 +797,6 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
           <WireMesh geometry={geos.diffPortNipple} position={[-0.14, -0.22, 0]} edgeColor="#f59e0b" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.diffPortNipple} position={[0.14, -0.22, 0]} edgeColor="#38bdf8" fillOpacity={0.5} clippingPlanes={clippingPlanes} />
         </group>
-        {!activeMicroCutaway && (
-          <Html position={[POS.diffPressureSensor[0], POS.diffPressureSensor[1] + 0.48, POS.diffPressureSensor[2] - 0.15]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: controls.tsbPluggedHoseRegenTest ? 'rgba(20, 83, 45, 0.94)' : telemetry.dpfDiffPressureKpa < -0.15 ? 'rgba(153, 27, 27, 0.95)' : 'rgba(15, 23, 42, 0.92)', border: controls.tsbPluggedHoseRegenTest ? '1px solid #4ade80' : telemetry.dpfDiffPressureKpa < -0.15 ? '1px solid #f87171' : '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
-              {controls.tsbHosesDisconnected
-                ? `ZERO CHECK: ${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa (${Math.abs(telemetry.dpfDiffPressureKpa) > 0.15 ? 'FAULT' : 'OK'})`
-                : controls.tsbPluggedHoseRegenTest
-                ? `STEP 9B (M8 BOLTS): B1S2 ${telemetry.exhaustTempB1S2C.toFixed(0)}°C`
-                : `ΔP ${telemetry.dpfDiffPressureKpa >= 0 ? '+' : ''}${telemetry.dpfDiffPressureKpa.toFixed(2)} kPa`}
-            </div>
-          </Html>
-        )}
       </PartGroup>
 
       <PartGroup partId="dpf_pipe_no1" badgeOffset={[POS.pipe1Tap[0] - 0.35, 2.1, POS.pipe1Tap[2]]} showBadgeWhenRealCase overrideFaultActive={pipe1Blocked}>
@@ -755,14 +810,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <mesh ref={pipe1PuffRef} geometry={geos.puffSphere} position={[POS.diffPressureSensor[0] - 0.52, 3.05, POS.diffPressureSensor[2]]} visible={false}>
           <meshBasicMaterial color="#fbbf24" transparent opacity={0.55} />
         </mesh>
-        {!activeMicroCutaway && controls.tsbHosesDisconnected && (
+        {show3DBadges && !activeMicroCutaway && tsbHosesDisconnected && (
           <Html position={[POS.diffPressureSensor[0] - 0.85, 3.05, POS.diffPressureSensor[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div style={{ background: pipe1Blocked ? 'rgba(127,29,29,0.92)' : 'rgba(20,83,45,0.92)', border: '1px solid #f87171', color: '#fff', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
               Pipe 1: {pipe1Blocked ? 'DEAD (CLOGGED)' : 'PULSING OK'}
             </div>
           </Html>
         )}
-        {controls.tsbPluggedHoseRegenTest && (
+        {tsbPluggedHoseRegenTest && (
           <group position={[POS.diffPressureSensor[0] - 0.52, 2.98, POS.diffPressureSensor[2]]}>
             <WireMesh geometry={geos.m8BoltShaft} edgeColor="#e2e8f0" fillColor="#94a3b8" fillOpacity={0.85} />
             <WireMesh geometry={geos.m8BoltHead} position={[0, 0.14, 0]} edgeColor="#fde047" fillColor="#cbd5e1" fillOpacity={0.9} />
@@ -776,14 +831,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
         <mesh ref={pipe2PuffRef} geometry={geos.puffSphere} position={[POS.diffPressureSensor[0] + 0.52, 3.05, POS.diffPressureSensor[2]]} visible={false}>
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.65} />
         </mesh>
-        {!activeMicroCutaway && controls.tsbHosesDisconnected && (
+        {show3DBadges && !activeMicroCutaway && tsbHosesDisconnected && (
           <Html position={[POS.diffPressureSensor[0] + 0.85, 3.05, POS.diffPressureSensor[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div style={{ background: 'rgba(20,83,45,0.92)', border: '1px solid #4ade80', color: '#dcfce7', padding: '1px 5px', borderRadius: 3, fontSize: '9px', fontWeight: 700, whiteSpace: 'nowrap' }}>
               Pipe 2: PULSING OK
             </div>
           </Html>
         )}
-        {controls.tsbPluggedHoseRegenTest && (
+        {tsbPluggedHoseRegenTest && (
           <group position={[POS.diffPressureSensor[0] + 0.52, 2.98, POS.diffPressureSensor[2]]}>
             <WireMesh geometry={geos.m8BoltShaft} edgeColor="#e2e8f0" fillColor="#94a3b8" fillOpacity={0.85} />
             <WireMesh geometry={geos.m8BoltHead} position={[0, 0.14, 0]} edgeColor="#fde047" fillColor="#cbd5e1" fillOpacity={0.9} />
@@ -801,4 +856,4 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = ({
       </group>
     </group>
   );
-};
+});

@@ -558,30 +558,111 @@ body,
   font-size: 10px;
 }
 
-/* PART INSPECTOR OVERLAY */
+/* PART INSPECTOR OVERLAY — NON-BLOCKING, ALWAYS-CLOSABLE STICKY HEADER (ABOVE COCKPIT HUD!) */
 .inspector-card {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  width: 318px;
-  max-height: calc(100% - 68px);
-  overflow-y: auto;
-  background: rgba(11, 17, 26, 0.95);
-  border: 1px solid var(--border-bright);
-  border-radius: 8px;
-  padding: 11px 12px;
+  top: 10px;
+  left: 10px;
+  width: min(312px, calc(100% - 20px));
+  max-height: min(62vh, calc(100% - 118px));
+  overflow: hidden;
+  background: rgba(11, 17, 26, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-  z-index: 15;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+  z-index: 55;
+  pointer-events: auto;
+}
+
+.inspector-card.is-minimized {
+  max-height: none;
+  width: min(330px, calc(100% - 20px));
+}
+
+.cockpit-stage .inspector-card {
+  top: max(92px, calc(env(safe-area-inset-top) + 86px));
+  left: max(12px, env(safe-area-inset-left));
+  width: min(320px, calc(100dvw - 24px));
+  max-height: min(46dvh, calc(100dvh - 210px));
 }
 
 .inspector-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
+  padding: 9px 10px 8px;
+  background: rgba(15, 24, 38, 0.98);
+  border-bottom: 1px solid var(--border-bright);
+  flex-shrink: 0;
+}
+
+.inspector-header-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.inspector-header-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.inspector-min-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-bright);
+  background: #142033;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.inspector-min-btn:hover {
+  border-color: var(--cyan);
+  color: #fff;
+}
+
+.inspector-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid #f87171;
+  background: rgba(185, 28, 28, 0.88);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.inspector-close-btn:hover {
+  background: #dc2626;
+}
+
+.inspector-scroll-body {
+  padding: 9px 11px 11px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overscroll-behavior: contain;
+}
+
+.inspector-live-compact {
+  margin: 6px 9px 8px;
 }
 
 .inspector-meta {
@@ -592,9 +673,10 @@ body,
 }
 
 .inspector-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #f8fafc;
+  line-height: 1.25;
 }
 
 .inspector-live {
@@ -1782,10 +1864,16 @@ body,
   .inspector-card {
     top: 8px;
     left: 8px;
-    right: 8px;
-    width: auto;
-    max-height: 46dvh;
-    padding: 9px 10px;
+    right: auto;
+    width: min(330px, calc(100vw - 16px));
+    max-height: min(42dvh, 270px);
+  }
+
+  .cockpit-stage .inspector-card {
+    top: max(84px, calc(env(safe-area-inset-top) + 78px));
+    left: max(8px, env(safe-area-inset-left));
+    width: min(320px, calc(100dvw - 16px));
+    max-height: min(42dvh, calc(100dvh - 185px));
   }
 
   /* Half-height bottom sheet so 3D engine stays visible & live in top half of phone screen! */
@@ -2533,12 +2621,12 @@ body,
   top: max(50px, calc(env(safe-area-inset-top) + 44px));
   right: max(10px, env(safe-area-inset-right));
   bottom: max(10px, env(safe-area-inset-bottom));
-  width: min(340px, 86vw);
-  background: rgba(9, 14, 23, 0.95);
+  width: min(392px, 88vw);
+  background: rgba(9, 14, 23, 0.96);
   backdrop-filter: blur(12px);
   border: 1px solid var(--cyan);
   border-radius: 12px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78);
   pointer-events: auto;
   display: flex;
   flex-direction: column;
@@ -2548,8 +2636,9 @@ body,
 
 .cockpit-drawer-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 6px;
   padding: 6px 8px;
   background: #0d1626;
   border-bottom: 1px solid var(--border);
@@ -2557,27 +2646,50 @@ body,
 
 .cockpit-drawer-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+  flex: 1;
 }
 
 .cockpit-drawer-tabs button {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  gap: 3px;
+  padding: 4px 7px;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: #111926;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 10.3px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .cockpit-drawer-tabs button.active {
-  background: rgba(14, 116, 144, 0.55);
+  background: rgba(14, 116, 144, 0.6);
   border-color: var(--cyan);
   color: #fff;
+}
+
+.cockpit-ecu-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #0b1322;
+  border-bottom: 1px solid var(--border);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #93c5fd;
+  flex-shrink: 0;
+}
+
+.banner-isolation {
+  background: rgba(14, 116, 144, 0.92);
+  border-color: #38bdf8;
+  color: #f0f9ff;
 }
 
 .cockpit-drawer-body {
@@ -2732,4 +2844,1086 @@ body,
     width: 50px;
     height: 116px;
   }
+}
+
+
+/* ============================================================================
+   MY AVENSIS CURRENT DIAGNOSIS & OEM PARTS MENU (Settings -> Problemim)
+   ============================================================================ */
+.drawer-problem-cta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.55), rgba(154, 52, 18, 0.42));
+  color: #fef2f2;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.15s;
+}
+
+.drawer-problem-cta:hover {
+  box-shadow: 0 0 14px rgba(248, 113, 113, 0.32);
+}
+
+.drawer-problem-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawer-problem-cta-text strong {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.drawer-problem-cta-text small {
+  font-size: 9.8px;
+  color: #fecaca;
+}
+
+.my-diag-root {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.my-diag-hero {
+  background: linear-gradient(145deg, #0f1b2e, #12233b);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 9px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.my-diag-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-diag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #38bdf8;
+  background: rgba(14, 116, 144, 0.25);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.my-diag-km {
+  font-family: 'Consolas', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.my-diag-vehicle {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.my-diag-vin {
+  font-size: 10px;
+  color: #cbd5e1;
+  font-family: 'Consolas', monospace;
+}
+
+.my-diag-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.my-diag-quick-actions .btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 5px;
+  font-size: 10px;
+}
+
+.my-diag-card {
+  background: #0d1624;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.my-diag-card.card-critical {
+  border-color: rgba(248, 113, 113, 0.65);
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.22), #0d1624 45%);
+}
+
+.my-diag-card.card-warn {
+  border-color: rgba(251, 146, 60, 0.6);
+  background: linear-gradient(180deg, rgba(154, 52, 18, 0.18), #0d1624 45%);
+}
+
+.my-diag-card.card-info {
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.my-diag-card.card-ok {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.2), #0d1624 45%);
+}
+
+.my-diag-card.card-parts {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.my-diag-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-diag-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.my-diag-pill {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.my-diag-pill.pill-crit {
+  background: rgba(220, 38, 38, 0.35);
+  border: 1px solid #f87171;
+  color: #fecaca;
+}
+
+.my-diag-pill.pill-warn {
+  background: rgba(234, 88, 12, 0.32);
+  border: 1px solid #fb923c;
+  color: #fed7aa;
+}
+
+.my-diag-pill.pill-med {
+  background: rgba(202, 138, 4, 0.28);
+  border: 1px solid #facc15;
+  color: #fef08a;
+}
+
+.my-diag-text,
+.my-diag-explain {
+  margin: 0;
+  font-size: 10.5px;
+  color: #cbd5e1;
+}
+
+.my-diag-explain {
+  background: rgba(15, 23, 42, 0.72);
+  border-left: 2px solid rgba(56, 189, 248, 0.6);
+  padding: 5px 7px;
+  border-radius: 0 5px 5px 0;
+  font-size: 10px;
+}
+
+.my-diag-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.my-diag-metrics > div {
+  background: rgba(9, 14, 23, 0.85);
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.my-diag-metrics span {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.my-diag-metrics strong {
+  font-family: 'Consolas', monospace;
+  font-size: 10.5px;
+  color: #f8fafc;
+}
+
+.txt-red {
+  color: #f87171 !important;
+}
+
+.txt-orange {
+  color: #fb923c !important;
+}
+
+.my-diag-3d-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(14, 116, 144, 0.28);
+  color: #e0f2fe;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-diag-3d-btn:hover {
+  background: rgba(14, 116, 144, 0.5);
+}
+
+.my-diag-btn-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.my-diag-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10.3px;
+  color: #cbd5e1;
+}
+
+.my-diag-list code,
+.my-diag-oil-tip code {
+  font-family: 'Consolas', monospace;
+  background: rgba(30, 41, 59, 0.9);
+  padding: 0 4px;
+  border-radius: 3px;
+  color: #7dd3fc;
+}
+
+.my-diag-ok-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10.3px;
+  color: #bbf7d0;
+}
+
+.my-diag-ok-grid span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.my-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.my-part-row {
+  background: rgba(9, 14, 23, 0.85);
+  border: 1px solid #1e293b;
+  border-radius: 7px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.my-part-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.my-part-prio {
+  font-size: 8.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.my-part-prio.p1 {
+  background: rgba(220, 38, 38, 0.35);
+  color: #fecaca;
+  border: 1px solid #f87171;
+}
+
+.my-part-prio.p2 {
+  background: rgba(234, 88, 12, 0.3);
+  color: #fed7aa;
+  border: 1px solid #fb923c;
+}
+
+.my-part-prio.p3 {
+  background: rgba(56, 189, 248, 0.22);
+  color: #bae6fd;
+  border: 1px solid #38bdf8;
+}
+
+.my-part-name {
+  font-size: 10.8px;
+  color: #f8fafc;
+}
+
+.my-part-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.my-part-code {
+  font-family: 'Consolas', monospace;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #38bdf8;
+  background: rgba(14, 116, 144, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.my-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-copy-btn:hover {
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.my-part-alt {
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-family: 'Consolas', monospace;
+}
+
+.my-part-note {
+  font-size: 9.8px;
+  color: #cbd5e1;
+}
+
+.my-diag-oil-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(20, 83, 45, 0.22);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  font-size: 10px;
+  color: #dcfce7;
+}
+
+
+/* ============================================================================
+   MECHANICAL DAMAGE & FAILURE SYSTEM UI (Money Shift, Synchro, Clutch, Brakes)
+   ============================================================================ */
+.banner-damage {
+  background: rgba(127, 29, 29, 0.92);
+  border-color: #f87171;
+  color: #fef2f2;
+  box-shadow: 0 4px 18px rgba(239, 68, 68, 0.38);
+}
+
+.banner-damage.sev-warning {
+  background: rgba(120, 53, 15, 0.92);
+  border-color: #fb923c;
+  color: #fff7ed;
+}
+
+.banner-damage.sev-destroyed {
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.96), rgba(127, 29, 29, 0.96));
+  border-color: #ff4444;
+  color: #ffffff;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+}
+
+.dmg-root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.dmg-hero {
+  background: #0f1b2e;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 9px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dmg-hero.is-broken {
+  border-color: #ef4444;
+  background: linear-gradient(145deg, rgba(127, 29, 29, 0.45), #0f172a);
+}
+
+.dmg-hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dmg-hero-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.dmg-bar-track {
+  width: 100%;
+  height: 6px;
+  background: #090e17;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  overflow: hidden;
+}
+
+.dmg-bar-track.large {
+  height: 9px;
+}
+
+.dmg-bar-fill {
+  height: 100%;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.dmg-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dmg-action-row .btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px;
+}
+
+.dmg-repair-btn {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.55), rgba(21, 128, 61, 0.45)) !important;
+  border-color: #4ade80 !important;
+  color: #f0fdf4 !important;
+  font-weight: 800 !important;
+}
+
+.dmg-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dmg-part-card {
+  background: #0d1624;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dmg-part-card.is-warn {
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+.dmg-part-card.is-dead {
+  border-color: #ef4444;
+  background: rgba(127, 29, 29, 0.24);
+}
+
+.dmg-part-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.dmg-part-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.6px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.dmg-part-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-family: 'Consolas', monospace;
+}
+
+.dmg-cam-link {
+  background: none;
+  border: none;
+  color: #38bdf8;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.dmg-cam-link:hover {
+  text-decoration: underline;
+}
+
+.dmg-part-cause {
+  font-size: 9.5px;
+  color: #94a3b8;
+  line-height: 1.3;
+}
+
+.dmg-log-card {
+  background: #0d1624;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dmg-log-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.8px;
+  font-weight: 800;
+  color: #fed7aa;
+}
+
+.dmg-log-empty {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.dmg-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.dmg-log-item {
+  background: rgba(9, 14, 23, 0.85);
+  border-left: 3px solid #fb923c;
+  border-radius: 0 5px 5px 0;
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dmg-log-item.sev-critical {
+  border-left-color: #f87171;
+  background: rgba(127, 29, 29, 0.22);
+}
+
+.dmg-log-item.sev-destroyed {
+  border-left-color: #ff2222;
+  background: rgba(153, 27, 27, 0.35);
+}
+
+.dmg-log-item-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.3px;
+  color: #f8fafc;
+}
+
+.dmg-log-item-top span {
+  color: #f87171;
+  font-weight: 800;
+}
+
+.dmg-log-item-detail {
+  font-size: 9.5px;
+  color: #cbd5e1;
+}
+
+
+/* ============================================================================
+   AVENSIS T25 AMBER TRIP LCD, TRC/ABS/CRUISE INDICATORS & LIVE DYNO PANEL
+   ============================================================================ */
+.cluster-t25-lcd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  width: 100%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.38), rgba(120, 53, 15, 0.48));
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+  font-family: 'Consolas', monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 0 8px rgba(245, 158, 11, 0.22);
+}
+
+.cluster-t25-lcd:hover {
+  border-color: #fbbf24;
+}
+
+.lcd-low-fuel {
+  color: #fca5a5;
+  animation: t25Blink 0.7s infinite alternate;
+}
+
+.led-pill.on-cyan {
+  background: rgba(14, 116, 144, 0.38);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+.led-flash {
+  animation: t25Blink 0.22s infinite alternate;
+}
+
+@keyframes t25Blink {
+  from { opacity: 1; }
+  to { opacity: 0.35; }
+}
+
+.dyno-panel-root {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
+.dyno-card {
+  background: #0d1624;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dyno-card.card-amber-lcd {
+  border-color: rgba(245, 158, 11, 0.52);
+  background: linear-gradient(180deg, rgba(120, 53, 15, 0.2), #0d1624 55%);
+}
+
+.dyno-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.dyno-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.3px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.dyno-canvas {
+  width: 100%;
+  height: 126px;
+  border-radius: 6px;
+  border: 1px solid #1b2c44;
+  display: block;
+}
+
+.dyno-sub-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: #94a3b8;
+}
+
+.perf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.perf-box {
+  background: rgba(9, 14, 23, 0.85);
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.perf-box.highlight {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 116, 144, 0.16);
+}
+
+.perf-box.highlight-warn {
+  border-color: rgba(251, 146, 60, 0.5);
+}
+
+.perf-box span {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.perf-box strong {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #f8fafc;
+}
+
+.weather-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.weather-btn-grid .btn-mini,
+.trc-cruise-row .btn-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+}
+
+.trc-cruise-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  gap: 6px;
+  align-items: center;
+}
+
+.slip-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #090e17;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-family: 'Consolas', monospace;
+}
+
+.c1201-note {
+  font-size: 9.8px;
+  color: #fed7aa;
+  background: rgba(154, 52, 18, 0.25);
+  border-left: 2px solid #fb923c;
+  padding: 5px 7px;
+  border-radius: 0 5px 5px 0;
+  line-height: 1.35;
+}
+
+.c1201-note code {
+  font-family: 'Consolas', monospace;
+  color: #fde047;
+}
+
+.cruise-box {
+  background: rgba(9, 14, 23, 0.85);
+  border: 1px solid #1e293b;
+  border-radius: 7px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cruise-box-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.cruise-btns {
+  display: grid;
+  grid-template-columns: 0.7fr 1.4fr 0.7fr;
+  gap: 5px;
+}
+
+.t25-amber-screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: linear-gradient(180deg, #271303, #1c0d02);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 7px;
+  padding: 7px 9px;
+  box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.18);
+}
+
+.t25-amber-screen > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.t25-amber-screen span {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #f59e0b;
+  letter-spacing: 0.04em;
+}
+
+.t25-amber-screen strong {
+  font-family: 'Consolas', monospace;
+  font-size: 11px;
+  color: #fef08a;
+}
+
+/* ============================================================================
+ * BOTTOM-CENTER INTERACTIVE 3-SPOKE AVENSIS STEERING WHEEL & ACKERMANN SLIDER
+ * ========================================================================== */
+.cockpit-steering-dock {
+  position: absolute;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 26;
+}
+
+.steer-top-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.steer-touch-pad {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(216px, 34vw);
+  min-width: 152px;
+  height: 62px;
+  padding: 4px 12px 10px;
+  border-radius: 16px;
+  background: rgba(8, 13, 22, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(251, 191, 36, 0.36);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.steer-touch-pad:active {
+  border-color: #38bdf8;
+}
+
+.steer-dir-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.steer-wheel-center {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.steer-wheel-svg {
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+}
+
+.steer-rail-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 5px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  pointer-events: none;
+}
+
+.steer-rail-thumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 8px;
+  border-radius: 999px;
+  background: #fde047;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.8);
+  transform: translate(-50%, -50%);
+}
+
+.steer-telemetry-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(7, 12, 20, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-family: 'Consolas', monospace;
+  font-size: 9.2px;
+  font-weight: 800;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cockpit-steering-dock {
+    bottom: max(108px, calc(env(safe-area-inset-bottom) + 102px));
+  }
+  .steer-touch-pad {
+    width: 168px;
+    height: 52px;
+  }
+  .steer-wheel-center {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* OPEN-WORLD CAMERA PILL, HANDBRAKE (P) & BUTTON-MODE STEERING */
+.cockpit-cam-pill {
+  width: auto !important;
+  padding: 0 10px !important;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.handbrake-pill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.handbrake-pill-btn.is-engaged {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.9), rgba(127, 29, 29, 0.92));
+  border-color: #f87171;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+}
+
+.steer-btn-pad {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: min(226px, 36vw);
+  min-width: 164px;
+}
+
+.steer-dir-btn {
+  height: 58px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  background: rgba(8, 13, 22, 0.84);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55);
+}
+
+.steer-dir-btn:active {
+  background: rgba(14, 116, 144, 0.72);
+  border-color: #7dd3fc;
+  transform: scale(0.96);
 }

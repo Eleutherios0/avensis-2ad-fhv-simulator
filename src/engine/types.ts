@@ -1,3 +1,5 @@
+import type { TerrainSurface } from './worldTerrain';
+
 export interface FaultState {
   boostLeakRatio: number;              // 0..1
   scvSticking: number;                 // 0..1
@@ -54,6 +56,13 @@ export const DEFAULT_FAULT_STATE: FaultState = {
 export type GearSelection = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type IgnitionState = 'off' | 'ig_on' | 'glow_preheat' | 'cranking' | 'running' | 'stalled';
 export type DrivePhysicsMode = 'realistic' | 'dyno_lock';
+export type RoadSurfaceType = 'dry' | 'wet' | 'snow';
+export type WorldMode = 'open_world' | 'lab_stand';
+export type TimeOfDayMode = 'day' | 'sunset' | 'night';
+export type GraphicsQuality = 'ultra' | 'high' | 'performance';
+export type GameCameraMode = 'chase' | 'chase_far' | 'hood' | 'interior' | 'suspension_fl' | 'orbit' | 'preset';
+export type CarPaintId = 'silver_1e7' | 'grey_1g3' | 'black_209' | 'white_040' | 'blue_8s6';
+export type SteeringControlMode = 'slider' | 'buttons';
 
 export interface EngineControls {
   driveMode: DrivePhysicsMode;      // 'realistic' = real gas/clutch/gear/stall physics; 'dyno_lock' = Freeze Frame RPM lock
@@ -77,6 +86,16 @@ export interface EngineControls {
   piezoLeakOffTestActive: boolean;  // 4-bottle return leak-off bench test ("обратка" mL/min, HUPmE1wa5x8 / AkIdl6mwhno)
   prdUnpluggedTest: boolean;        // Unplug Common Rail PRD electrical connector test (ydaXBdzBYcI)
   keyOnEngineOff: boolean;          // 0 RPM KOEO diagnostic mode
+  damageEnabled: boolean;           // Mechanical damage & failure simulation (money shift, synchro grind, clutch burn, etc.)
+  roadSurface: RoadSurfaceType;     // 'dry' (μ=0.85), 'wet' (μ=0.50), 'snow' (μ=0.22)
+  trcEnabled: boolean;              // Toyota TRC Traction Control button (auto-disabled when C1201 / Engine DTC active!)
+  cruiseActive: boolean;            // Toyota T25 Cruise Control engaged (>=40 km/h)
+  cruiseTargetKmh: number;          // Target cruise speed (40..200 km/h)
+  steeringInput: number;            // -1 (Full Left / Tam Sola) .. 0 (Straight) .. +1 (Full Right / Tam Sağa)
+  handbrake: boolean;               // Mechanical rear parking brake (hill-starts & FWD handbrake turns!)
+  headlightsOn: boolean;            // Xenon low-beam projector headlights + tail markers
+  hazardsOn: boolean;               // 4-way amber hazard blinkers
+  hoodOpen: boolean;                // Animated T25 Hood: false=Closed (driving), true=Open 52° (engine inspection)
 }
 
 export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
@@ -101,7 +120,141 @@ export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   piezoLeakOffTestActive: false,
   prdUnpluggedTest: false,
   keyOnEngineOff: false,
+  damageEnabled: true,
+  roadSurface: 'dry',
+  trcEnabled: true,
+  cruiseActive: false,
+  cruiseTargetKmh: 90,
+  steeringInput: 0,
+  handbrake: false,
+  headlightsOn: false,
+  hazardsOn: false,
+  hoodOpen: false,
 };
+
+export type DamagePartId = 'valvetrain' | 'gearbox' | 'clutch' | 'headGasket' | 'turbo' | 'brakes';
+export type DamageSeverity = 'warning' | 'critical' | 'destroyed';
+
+export interface DamageEvent {
+  id: number;
+  part: DamagePartId;
+  title: string;
+  detail: string;
+  severity: DamageSeverity;
+  damageDeltaPct: number;
+  timestampSec: number;
+}
+
+export interface DamageTelemetry {
+  enabled: boolean;
+  valvetrainHealth: number;   // 0..100 (Money shift / mechanical over-rev >4850 RPM)
+  gearboxHealth: number;      // 0..100 (EA60 synchro grind / reverse at speed)
+  clutchHealth: number;       // 0..100 (LuK SAC thermal burn / slip abuse)
+  headGasketHealth: number;   // 0..100 (Cold thrashing / overheating >100°C)
+  turboHealth: number;        // 0..100 (Hot shutdown oil coking / cold full boost)
+  brakesHealth: number;       // 0..100 (Brake fade / extreme rotor heat)
+  overallHealth: number;      // 0..100 weighted vehicle health
+  clutchTempC: number;        // Live clutch disc temperature (25..520°C)
+  brakeFadePct: number;       // 0..55% temporary brake loss when rotors overheat (>300°C)
+  peakOverRevRpm: number;     // Highest mechanical RPM recorded
+  engineDestroyed: boolean;   // True if valvetrain or headGasket hit 0% -> seized/blown!
+  gearboxDestroyed: boolean;  // True if gearbox hit 0% -> stripped gears, no drive!
+  clutchDestroyed: boolean;   // True if clutch hit 0% -> burnt out, severe slip!
+  lastEvent: DamageEvent | null;
+  eventLog: DamageEvent[];
+}
+
+export interface TripAndFuelTelemetry {
+  injectionVolumeMm3St: number; // Per-stroke fuel injection (0.0 in DFCO, ~7.4 idle, ~66 full load)
+  fuelRateLh: number;           // Live fuel burn rate (L/h) including 5th D-CAT injector!
+  instantFuelL100km: number;    // Live L/100km (0.0 during DFCO engine braking!)
+  avgFuelL100km: number;        // Rolling trip average L/100km (climbs ~11.1 L/100km on P2002!)
+  fuelTankLiters: number;       // 60L tank remaining fuel (0..60 L)
+  fuelTankPct: number;          // 0..100%
+  estimatedRangeKm: number;     // Remaining driving range (km)
+  tripDistanceKm: number;       // Cumulative trip odometer (km)
+  dfcoActive: boolean;          // Deceleration Fuel Cut-Off (0.0 L/100km coasting in gear >1,250 RPM)
+  lowFuelWarning: boolean;      // True when tank < 7.5 L
+}
+
+export interface TractionAndCruiseTelemetry {
+  roadSurface: RoadSurfaceType;
+  surfaceMu: number;            // Peak tire-road friction coefficient (0.85 dry, 0.50 wet, 0.22 snow)
+  wheelSlipPct: number;         // 0..100% front driven wheel longitudinal spin
+  trcEnabled: boolean;          // Driver TRC switch state
+  c1201VscTrcDisabled: boolean; // True when Engine DTC triggers C1201 -> disables VSC, TRC & Cruise!
+  trcIntervening: boolean;      // Amber SLIP light flashing (ECU cutting torque/braking spin)
+  absIntervening: boolean;      // ABS hydraulic 14 Hz pulse active under heavy/slippery braking
+  cruiseActive: boolean;        // Toyota Cruise Control actively holding speed
+  cruiseTargetKmh: number;      // Set cruise speed (km/h)
+  cruiseThrottlePct: number;    // Automatic ECU throttle applied by Cruise Control (0..100%)
+}
+
+export interface SteeringTelemetry {
+  steeringInput: number;        // -1 (Full Left) .. +1 (Full Right)
+  steeringWheelDeg: number;     // -540° .. +540° (3.0 turns lock-to-lock, 15.2:1 rack ratio)
+  steerLeftDeg: number;         // Left wheel steer angle (deg: + = Left turn, - = Right turn; up to ±36.5° Ackermann!)
+  steerRightDeg: number;        // Right wheel steer angle (deg: + = Left turn, - = Right turn; ~±29.5° outer at lock!)
+  steerLeftRad: number;         // Left wheel steer rotation around +Y (rad)
+  steerRightRad: number;        // Right wheel steer rotation around +Y (rad)
+  rackDisplacementMm: number;   // Hydraulic rack shaft translation (mm: -68 Left .. +68 Right)
+  pasFluidPressureBar: number;  // Hydraulic PAS pump line pressure (0..86 bar)
+  turningRadiusM: number | null;// Instantaneous Ackermann turning circle radius R (m, ~5.4 m min)
+  yawRateDegPerSec: number;     // Vehicle heading yaw rate (deg/s)
+  lateralAccelG: number;        // Cornering lateral acceleration (G: + = Left turn -> loads Right -X tires)
+  bodyRollDeg: number;          // Sprung chassis cornering roll angle (deg)
+  bodyRollRad: number;          // Sprung chassis cornering roll around +Z (rad)
+  flLoadKg: number;             // Dynamic Front-Left tire vertical load (kg)
+  frLoadKg: number;             // Dynamic Front-Right tire vertical load (kg)
+  rlLoadKg: number;             // Dynamic Rear-Left tire vertical load (kg)
+  rrLoadKg: number;             // Dynamic Rear-Right tire vertical load (kg)
+  flSuspCompMm: number;         // Front-Left MacPherson compression (mm)
+  frSuspCompMm: number;         // Front-Right MacPherson compression (mm)
+  rlSuspCompMm: number;         // Rear-Left Double-Wishbone compression (mm)
+  rrSuspCompMm: number;         // Rear-Right Double-Wishbone compression (mm)
+  understeerScrub: boolean;     // True when cornering lateral G reaches tire grip limit (wet/snow understeer)
+}
+
+export interface OpenWorldTelemetry {
+  active: boolean;
+  posXM: number;
+  posYM: number;
+  posZM: number;
+  yawRad: number;
+  pitchRad: number;
+  rollRad: number;
+  velXMps: number;
+  velZMps: number;
+  localForwardMps: number;
+  localLateralMps: number;
+  driftAngleDeg: number;
+  handbrakeActive: boolean;
+  zoneName: string;
+  surface: TerrainSurface;
+  effectiveMu: number;
+  roughness: number;
+  wheelHeightsM: [number, number, number, number];
+  wheelSuspTravelMm: [number, number, number, number];
+  wheelContact: [boolean, boolean, boolean, boolean];
+  suspensionImpact: number; // 0..1 instant bump/bottom-out thump strength
+  barrierImpact: number;    // 0..1 instant wall scrape/impact strength
+}
+
+export interface PerformanceDynoTelemetry {
+  enginePowerPs: number;        // Live DIN metric horsepower (0..177+ PS)
+  enginePowerKw: number;        // Live kW (0..130+ kW)
+  wheelPowerPs: number;         // Power delivered to front wheels after drivetrain & slip losses (PS)
+  zeroTo60Sec: number | null;
+  zeroTo100Sec: number | null;
+  zeroTo160Sec: number | null;
+  quarterMileSec: number | null;
+  quarterMileTrapKmh: number | null;
+  eightyTo120Sec: number | null;
+  hundredToZeroSec: number | null;
+  hundredToZeroMeters: number | null;
+  accelRunArmed: boolean;
+  accelRunTimerSec: number;
+}
 
 export type DtcSeverity = 'critical' | 'warning' | 'info';
 
@@ -205,6 +358,19 @@ export interface TelemetryFrame {
   gearOverallRatio: number;         // Total crank-to-wheel reduction ratio
   wheelRpm: number;                 // Signed wheel RPM (+ forward, - reverse)
   vehicleSpeedKmh: number;          // Absolute vehicle road speed (km/h, 205/55 R16)
+  wheelTorqueNm: number;            // Multiplied total FWD front-axle torque after EA60 gearbox & diff (Nm)
+  // Suspension, Weight Distribution & Road Slope Physics (Avensis T25 Wagon 1,525 kg, 61/39 FWD balance)
+  roadGradePct: number;             // -12..+18 % live road slope
+  roadGradeRad: number;             // atan(roadGradePct / 100)
+  roadTravelM: number;              // Cumulative signed road travel (m) locked 1:1 with tire circumference
+  longitudinalAccelMps2: number;    // Longitudinal vehicle accel (+accel / -brake, m/s²)
+  frontAxleLoadKg: number;          // Dynamic vertical load on front MacPherson axle (kg)
+  rearAxleLoadKg: number;           // Dynamic vertical load on rear Double-Wishbone axle (kg)
+  frontWeightPct: number;           // Dynamic front weight % (static ~61%, rises on brake/downhill, drops on uphill/accel)
+  rearWeightPct: number;            // Dynamic rear weight % (static ~39%, rises on uphill/accel)
+  frontSuspCompMm: number;          // Front MacPherson strut compression (+) / rebound (-) from static ride height (mm)
+  rearSuspCompMm: number;           // Rear Double-Wishbone spring compression (+) / rebound (-) from static ride height (mm)
+  bodyPitchRelRoadRad: number;      // Chassis dive (+) / squat (-) pitch relative to tilted road (rad)
   cylinderCombustionQuality: [number, number, number, number]; // 0..1
   // Real Mechanic Diagnostic Telemetry (562-video research additions)
   injectorLeakOffMlMin: [number, number, number, number];      // 4-bottle return flow (16-22 mL/min healthy, >55 failed!)
@@ -212,6 +378,12 @@ export interface TelemetryFrame {
   tailpipeSmokeType: 'none' | 'white_diesel' | 'black_soot';   // White vapor (5th inj leak) vs black soot (boost/EGR)
   tailpipeSmokeIntensity: number;                              // 0..1
   prdLeakMlMin: number;                                        // Rail PRD return leak-off (ydaXBdzBYcI test)
+  damage: DamageTelemetry;                                     // Live mechanical damage & failure telemetry
+  trip: TripAndFuelTelemetry;                                  // Avensis T25 Trip Computer, DFCO & 60L Fuel Tank
+  traction: TractionAndCruiseTelemetry;                        // Weather Grip, FWD Wheelspin, TRC/ABS (C1201) & Cruise Control
+  steering: SteeringTelemetry;                                 // Live Ackermann Steering, Rack Slide, PAS Pressure & Cornering Roll
+  dyno: PerformanceDynoTelemetry;                              // Live PS/kW Dyno & Automatic 0-100 / 80-120 / 100-0m Performance Box
+  openWorld: OpenWorldTelemetry;                               // 4-Wheel Rigid-Body Open-World Proving Ground pose, terrain & suspension state
   activeDtcs: ActiveDtc[];
   statusLevel: 'healthy' | 'fault' | 'charging_alert' | 'stalled';
   statusLabel: string;

@@ -5,26 +5,47 @@ import { Html } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { CYLINDER_X, POS } from '../data/dimensions';
-import { createAirboxGeometry, createRoundedBoxGeometry, createTurboVoluteGeometry } from './SculptedGeometries';
+import {
+  createAirboxGeometry,
+  createRoundedBoxGeometry,
+  createTurboVoluteGeometry,
+  mergeStaticGeometries,
+} from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface IntakeTurboSubsystemProps {
   clippingPlanes: THREE.Plane[];
 }
 
-export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
+const ThrottleChokeBadge: React.FC = () => {
+  const actualThrottlePct = useSimulatorStore((s) => s.telemetry.actualThrottlePct);
+  const mapKpa = useSimulatorStore((s) => s.telemetry.mapKpa);
+  return (
+    <Html position={[POS.dieselThrottle[0], POS.dieselThrottle[1] + 0.52, POS.dieselThrottle[2] + 0.2]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+      <div style={{ background: 'rgba(120, 53, 15, 0.94)', border: '1px solid #fbbf24', color: '#fef3c7', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+        THR {actualThrottlePct.toFixed(0)}% • MAP {mapKpa.toFixed(0)} kPa
+      </div>
+    </Html>
+  );
+};
+
+export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = React.memo(({
   clippingPlanes,
 }) => {
   const visible = useSimulatorStore((s) => s.visibleSubsystems.intake_turbo);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
   const faults = useSimulatorStore((s) => s.faults);
-  const actualThrottlePct = useSimulatorStore((s) => s.telemetry.actualThrottlePct);
-  const mapKpa = useSimulatorStore((s) => s.telemetry.mapKpa);
-  const preIcTempC = useSimulatorStore((s) => s.telemetry.intakePreIcTempC);
-  const postIcTempC = useSimulatorStore((s) => s.telemetry.intakePostIcTempC);
+  const isThrottleChoking = useSimulatorStore((s) => s.telemetry.actualThrottlePct > 55);
+  const preIcTempC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(s.telemetry.intakePreIcTempC / 5) * 5 : 42
+  );
+  const postIcTempC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(s.telemetry.intakePostIcTempC / 4) * 4 : 30
+  );
 
   const compressorWheelRef = useRef<THREE.Group>(null);
   const throttleButterflyRef = useRef<THREE.Group>(null);
@@ -57,14 +78,20 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       new THREE.Vector3(POS.turboCenter[0] + 0.56, POS.turboCenter[1] + 0.06, POS.turboCenter[2]),
     ]);
     const preTurboPipe = new THREE.TubeGeometry(preTurboCurve, 52, 0.155, 24, false);
-    const corrugationRing = new THREE.TorusGeometry(0.17, 0.024, 12, 28);
-    const corrugationFrames = [0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.78].map((u) => {
+    const singleCorrugation = new THREE.TorusGeometry(0.17, 0.024, 12, 28);
+    const corrClones = [0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.78].map((u) => {
       const pt = preTurboCurve.getPointAt(u);
       const tan = preTurboCurve.getTangentAt(u);
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
-      const e = new THREE.Euler().setFromQuaternion(q);
-      return { pos: [pt.x, pt.y, pt.z] as [number, number, number], rot: [e.x, e.y, e.z] as [number, number, number] };
+      const m = new THREE.Matrix4().compose(pt, q, new THREE.Vector3(1, 1, 1));
+      const c = singleCorrugation.clone();
+      c.applyMatrix4(m);
+      return c;
     });
+    const mergedCorrugations = mergeStaticGeometries(corrClones);
+    singleCorrugation.dispose();
+    corrClones.forEach((c) => c.dispose());
+
     const turboRubberSleeve = new THREE.CylinderGeometry(0.185, 0.185, 0.24, 28);
     const pcvCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.pcvBreatherPort[0], POS.pcvBreatherPort[1], POS.pcvBreatherPort[2]),
@@ -74,12 +101,37 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
     const pcvBreatherHose = new THREE.TubeGeometry(pcvCurve, 30, 0.052, 20, false);
     const hoseClamp = new THREE.TorusGeometry(0.062, 0.014, 10, 22);
 
-    // 3. High-Poly Snail-Shell VNT Compressor Volute (+X side of turbo) & 10-Blade Multi-Blade Impeller
+    // 3. High-Poly Snail-Shell VNT Compressor Volute (+X side of turbo) & Merged 10-Blade Impeller!
     const compVolute = createTurboVoluteGeometry(0.36, 0.155);
-    const compWheel = new THREE.CylinderGeometry(0.08, 0.24, 0.22, 28);
-    const compBlade = new THREE.BoxGeometry(0.18, 0.13, 0.018);
+    const compHub = new THREE.CylinderGeometry(0.08, 0.24, 0.22, 28);
+    compHub.rotateZ(-Math.PI / 2);
+    const singleCompBlade = new THREE.BoxGeometry(0.18, 0.13, 0.018);
+    const bladeParts = Array.from({ length: 10 }, (_, bi) => {
+      const a = (bi / 10) * Math.PI * 2;
+      const b = singleCompBlade.clone();
+      b.rotateX(a - 0.35);
+      b.translate(-0.02, Math.cos(a) * 0.145, Math.sin(a) * 0.145);
+      return b;
+    });
+    const mergedCompBlades = mergeStaticGeometries(bladeParts);
+    singleCompBlade.dispose();
+    bladeParts.forEach((p) => p.dispose());
+
     const intakeHeadFlange = createRoundedBoxGeometry(3.48, 0.36, 0.08, 0.03);
-    const intakeBolt = new THREE.CylinderGeometry(0.038, 0.038, 0.055, 6);
+    const singleInBolt = new THREE.CylinderGeometry(0.038, 0.038, 0.055, 6);
+    singleInBolt.rotateX(Math.PI / 2);
+    const inBoltParts: THREE.BufferGeometry[] = [];
+    CYLINDER_X.forEach((cx) => {
+      const b1 = singleInBolt.clone();
+      b1.translate(cx - 0.22, POS.intakeManifold[1] + 0.08, 0.69);
+      inBoltParts.push(b1);
+      const b2 = singleInBolt.clone();
+      b2.translate(cx + 0.22, POS.intakeManifold[1] - 0.16, 0.69);
+      inBoltParts.push(b2);
+    });
+    const mergedIntakeBolts = mergeStaticGeometries(inBoltParts);
+    singleInBolt.dispose();
+    inBoltParts.forEach((p) => p.dispose());
 
     // 4. High-Poly Hot Charge Pipe: Compressor (+X) -> Under Oil Sump & Subframe -> Intercooler (+X end-tank)
     const hotChargeCurve = new THREE.CatmullRomCurve3([
@@ -91,9 +143,17 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
     ]);
     const hotChargePipe = new THREE.TubeGeometry(hotChargeCurve, 64, 0.135, 24, false);
 
-    // Finned Front-Mount Intercooler with tapered cast end tanks
+    // Finned Front-Mount Intercooler with tapered cast end tanks & merged cooling fin bars
     const icCore = createRoundedBoxGeometry(2.6, 0.62, 0.26, 0.055);
-    const icFinBar = new THREE.BoxGeometry(2.56, 0.028, 0.27);
+    const singleIcFin = new THREE.BoxGeometry(2.56, 0.028, 0.27);
+    const icFinParts = [-0.2, -0.06, 0.08, 0.22].map((dy) => {
+      const f = singleIcFin.clone();
+      f.translate(POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]);
+      return f;
+    });
+    const mergedIcFins = mergeStaticGeometries(icFinParts);
+    singleIcFin.dispose();
+    icFinParts.forEach((p) => p.dispose());
     const icEndTank = new THREE.CylinderGeometry(0.18, 0.24, 0.68, 28);
 
     // 5. High-Poly Cold Charge Pipe: Intercooler (-X) -> Up Front-Left -> Diesel Throttle -> Intake Manifold (-X inlet!)
@@ -136,20 +196,19 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       airboxToMafPipe,
       preTurboCurve,
       preTurboPipe,
-      corrugationRing,
-      corrugationFrames,
+      mergedCorrugations,
       turboRubberSleeve,
       pcvBreatherHose,
       hoseClamp,
       compVolute,
-      compWheel,
-      compBlade,
+      compHub,
+      mergedCompBlades,
       intakeHeadFlange,
-      intakeBolt,
+      mergedIntakeBolts,
       hotChargeCurve,
       hotChargePipe,
       icCore,
-      icFinBar,
+      mergedIcFins,
       icEndTank,
       coldChargeCurve,
       coldChargePipe,
@@ -182,7 +241,6 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
 
   if (!visible) return null;
 
-  const isThrottleChoking = actualThrottlePct > 55;
   const sootHeavy = faults.intakeManifoldSootMm > 3.0;
   const sootScale = Math.min(1, Math.max(0, (faults.intakeManifoldSootMm - 1.0) / 6.0));
   const vntFault = faults.vntVaneStuckPosition !== null ? 0.85 : 0;
@@ -237,19 +295,14 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
-        {geos.corrugationFrames.map((f, idx) => (
-          <WireMesh
-            key={idx}
-            geometry={geos.corrugationRing}
-            position={f.pos}
-            rotation={f.rot}
-            edgeColor="#7dd3fc"
-            fillColor="#0c4a6e"
-            fillOpacity={0.32}
-            selected={selectedPartId === 'pcv_turbo_duct'}
-            clippingPlanes={clippingPlanes}
-          />
-        ))}
+        <WireMesh
+          geometry={geos.mergedCorrugations}
+          edgeColor="#7dd3fc"
+          fillColor="#0c4a6e"
+          fillOpacity={0.32}
+          selected={selectedPartId === 'pcv_turbo_duct'}
+          clippingPlanes={clippingPlanes}
+        />
         {/* Soft inner rubber coupler gasket ("проставка" from D0I-a1nDVKE) at turbo compressor mouth */}
         <WireMesh
           geometry={geos.turboRubberSleeve}
@@ -297,13 +350,8 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
             clippingPlanes={clippingPlanes}
           />
           <group ref={compressorWheelRef}>
-            <WireMesh geometry={geos.compWheel} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.52} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((bi) => {
-              const a = (bi / 10) * Math.PI * 2;
-              return (
-                <WireMesh key={bi} geometry={geos.compBlade} position={[-0.02, Math.cos(a) * 0.145, Math.sin(a) * 0.145]} rotation={[a - 0.35, 0, 0]} edgeColor="#fef08a" fillColor="#f59e0b" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
-              );
-            })}
+            <WireMesh geometry={geos.compHub} edgeColor="#fde047" fillColor="#92400e" fillOpacity={0.52} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.mergedCompBlades} edgeColor="#fef08a" fillColor="#f59e0b" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
           </group>
         </group>
       </PartGroup>
@@ -317,15 +365,13 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       >
         <WireMesh geometry={geos.hotChargePipe} edgeColor="#f97316" fillColor="#7c2d12" fillOpacity={0.2} tempC={preIcTempC} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.icCore} position={POS.intercooler} edgeColor="#fb923c" fillColor="#431407" fillOpacity={0.2} tempC={(preIcTempC + postIcTempC) * 0.5} faultLevel={faults.boostLeakRatio} verifiedHealthy={realCaseMode && faults.boostLeakRatio === 0} selected={selectedPartId === 'intercooler'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        {[-0.2, -0.06, 0.08, 0.22].map((dy) => (
-          <WireMesh key={dy} geometry={geos.icFinBar} position={[POS.intercooler[0], POS.intercooler[1] + dy, POS.intercooler[2]]} edgeColor="#fdba74" fillOpacity={0.16} tempC={(preIcTempC + postIcTempC) * 0.5} clippingPlanes={clippingPlanes} />
-        ))}
+        <WireMesh geometry={geos.mergedIcFins} edgeColor="#fdba74" fillOpacity={0.16} tempC={(preIcTempC + postIcTempC) * 0.5} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] + 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#f97316" fillOpacity={0.34} tempC={preIcTempC} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.icEndTank} position={[POS.intercooler[0] - 1.4, POS.intercooler[1], POS.intercooler[2]]} edgeColor="#38bdf8" fillOpacity={0.34} tempC={postIcTempC} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.coldChargePipe} edgeColor={isThrottleChoking ? '#a855f7' : '#fbbf24'} fillColor="#451a03" fillOpacity={0.18} tempC={postIcTempC} faultLevel={faults.boostLeakRatio} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.hotChargeCurve} pipeRadius={0.135} style="clamp" color="#f97316" clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.coldChargeCurve} pipeRadius={0.135} style="clamp" color="#38bdf8" clippingPlanes={clippingPlanes} />
-        {!activeMicroCutaway && faults.boostLeakRatio > 0.25 && (
+        {show3DBadges && !activeMicroCutaway && faults.boostLeakRatio > 0.25 && (
           <Html position={[-1.55, 1.55, 2.55]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
             <div style={{ background: 'rgba(154, 52, 18, 0.92)', border: '1px solid #fb923c', color: '#ffedd5', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
               💨 BOOST LEAK {Math.round(faults.boostLeakRatio * 100)}%
@@ -347,13 +393,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
             <WireMesh geometry={geos.butterflyPlate} edgeColor={isThrottleChoking ? '#ff2e4c' : '#fde047'} fillColor={isThrottleChoking ? '#ef4444' : '#fbbf24'} fillOpacity={0.72} clippingPlanes={clippingPlanes} />
           </group>
         </group>
-        {!activeMicroCutaway && isThrottleChoking && (
-          <Html position={[POS.dieselThrottle[0], POS.dieselThrottle[1] + 0.52, POS.dieselThrottle[2] + 0.2]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: 'rgba(120, 53, 15, 0.94)', border: '1px solid #fbbf24', color: '#fef3c7', padding: '2px 5px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
-              THR {actualThrottlePct.toFixed(0)}% • MAP {mapKpa.toFixed(0)} kPa
-            </div>
-          </Html>
-        )}
+        {show3DBadges && !activeMicroCutaway && isThrottleChoking && <ThrottleChokeBadge />}
       </PartGroup>
 
       {/* 6. SCULPTED TUBULAR INTAKE MANIFOLD & CURVED RUNNERS */}
@@ -376,14 +416,9 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
           xrayMode={xrayMode}
           clippingPlanes={clippingPlanes}
         />
-        {/* Cast Intake Manifold Cylinder-Head Mounting Flange + 8 Hex Stud Bolts */}
+        {/* Cast Intake Manifold Cylinder-Head Mounting Flange + Merged 8 Hex Stud Bolts */}
         <WireMesh geometry={geos.intakeHeadFlange} position={[0, POS.intakeManifold[1] - 0.04, 0.64]} edgeColor="#fbbf24" fillColor="#1e293b" fillOpacity={0.52} tempC={postIcTempC + 10} clippingPlanes={clippingPlanes} />
-        {CYLINDER_X.map((cx, bi) => (
-          <group key={`inb-${bi}`} position={[cx, POS.intakeManifold[1] - 0.04, 0.69]}>
-            <WireMesh geometry={geos.intakeBolt} position={[-0.22, 0.12, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.intakeBolt} position={[0.22, -0.12, 0]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-          </group>
-        ))}
+        <WireMesh geometry={geos.mergedIntakeBolts} edgeColor="#fde047" fillColor="#78350f" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
         {geos.runners.map((rGeo, i) => (
           <group key={i}>
             <WireMesh geometry={rGeo} edgeColor={sootHeavy ? '#f87171' : '#fbbf24'} fillOpacity={0.18} tempC={postIcTempC + 10} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
@@ -402,4 +437,4 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = ({
       </PartGroup>
     </group>
   );
-};
+});

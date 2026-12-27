@@ -24,6 +24,9 @@ export const ViewportQuickDock: React.FC = () => {
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
+  const showChassisFrame = useSimulatorStore((s) => s.showChassisFrame);
+  const showLoadVectors = useSimulatorStore((s) => s.showLoadVectors);
+  const showRoadSurface = useSimulatorStore((s) => s.showRoadSurface);
   const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
   const isolateSelectedPart = useSimulatorStore((s) => s.isolateSelectedPart);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
@@ -39,6 +42,9 @@ export const ViewportQuickDock: React.FC = () => {
   const setShow3DBadges = useSimulatorStore((s) => s.setShow3DBadges);
   const setShowGhostWheels = useSimulatorStore((s) => s.setShowGhostWheels);
   const setShowWagonBody = useSimulatorStore((s) => s.setShowWagonBody);
+  const setShowChassisFrame = useSimulatorStore((s) => s.setShowChassisFrame);
+  const setShowLoadVectors = useSimulatorStore((s) => s.setShowLoadVectors);
+  const setShowRoadSurface = useSimulatorStore((s) => s.setShowRoadSurface);
   const setIsolatedSubsystem = useSimulatorStore((s) => s.setIsolatedSubsystem);
   const setIsolateSelectedPart = useSimulatorStore((s) => s.setIsolateSelectedPart);
 
@@ -240,6 +246,27 @@ export const ViewportQuickDock: React.FC = () => {
             <Car size={12} />
             <span className="hide-xs">Kuzov</span>
           </button>
+          <button
+            className={`dock-toggle ${showChassisFrame ? 'on' : ''}`}
+            onClick={() => setShowChassisFrame(!showChassisFrame)}
+            title="Əsas Monokok Şassi Karkasını (Lonjeronlar, Stakanlar, Döşəmə, Poroqlar) Göstər / Gizlət"
+          >
+            <span>Şassi</span>
+          </button>
+          <button
+            className={`dock-toggle ${showRoadSurface ? 'on' : ''}`}
+            onClick={() => setShowRoadSurface(!showRoadSurface)}
+            title="Asfalt Yolu və Yoxuş/Eniş Meylini Göstər / Gizlət"
+          >
+            <span>Yol</span>
+          </button>
+          <button
+            className={`dock-toggle ${showLoadVectors ? 'on' : ''}`}
+            onClick={() => setShowLoadVectors(!showLoadVectors)}
+            title="4-Təkərli Çəki Paylanması və FWD Çəkmə Oxlarını Göstər / Gizlət"
+          >
+            <span>Yük Oxları</span>
+          </button>
         </div>
 
         {/* 2. Easy Part Separation Slider ("Parçaları Ayır") + Visual Clarity Toggles */}
@@ -290,10 +317,10 @@ export const ViewportQuickDock: React.FC = () => {
           <button
             className={`dock-toggle ${show3DBadges ? 'on' : ''}`}
             onClick={() => setShow3DBadges(!show3DBadges)}
-            title="3D Parça Adlarını Göstər"
+            title="Bütün 3D Yazıları və Etiketləri Göstər / Gizlət"
           >
             <Tag size={12} />
-            <span className="hide-xs">Adlar</span>
+            <span>Yazılar</span>
           </button>
         </div>
       </div>

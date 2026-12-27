@@ -23,15 +23,31 @@ import {
   createFlushTreadMarkerGeometry,
   createGearboxGeometry,
   createOilSumpGeometry,
+  createOuterCvBellGeometry,
   createRibbedCvBootGeometry,
+  createRibbedPulleyGeometry,
   createRoundedBoxGeometry,
+  createSteppedBrakeBoosterGeometry,
+  createSweptBoxRailGeometry,
   createToothedGearGeometry,
+  createTripodTulipGeometry,
+  createVentilatedBrakeDiscGeometry,
+  mergeStaticGeometries,
 } from './SculptedGeometries';
 import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
 
 interface LubricationAndDrivetrainSubsystemProps {
   clippingPlanes: THREE.Plane[];
 }
+
+const KINGPIN_X = 6.72;
+const HUB_SCRUB_OFFSET_X = TRACK_HALF - KINGPIN_X; // 0.86 units (86 mm) -> world X = ±7.58 at 0° steer!
+const POS_X_AXIS = new THREE.Vector3(1, 0, 0);
+const NEG_X_AXIS = new THREE.Vector3(-1, 0, 0);
+const TMP_CV_IN = new THREE.Vector3();
+const TMP_CV_OUT = new THREE.Vector3();
+const TMP_CV_DIR = new THREE.Vector3();
+const TMP_CV_QUAT = new THREE.Quaternion();
 
 /**
  * Verified LHD Avensis T25 2.2 D-CAT Powertrain, Lubrication, EA60 6-Speed Transaxle & True 1:100mm Scale Front Wheels:
@@ -42,18 +58,43 @@ interface LubricationAndDrivetrainSubsystemProps {
  * 5. True-Scale CV Half-Shafts (1,516 mm front track) & Rotating Ghost Front Wheels (205/55 R16: R=3.16, W=2.05)
  * 6. Split Real Electronics & Auxiliaries (NO messy loose cables!)
  */
+const Gearbox3DBadge: React.FC = () => {
+  const telemetry = useSimulatorStore((s) => s.telemetry);
+  const activeGear = telemetry.selectedGear;
+  return (
+    <Html position={[3.25, 1.38, -0.15]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
+      <div style={{ background: 'rgba(11, 19, 32, 0.92)', border: `1px solid ${activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#38bdf8'}`, color: '#e2e8f0', padding: '2px 7px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, fontFamily: 'Consolas, monospace', whiteSpace: 'nowrap' }}>
+        EA60 [{telemetry.gearLabel}] + ÖN DİFERENSİAL • {telemetry.wheelTorqueNm > 0 ? `${telemetry.wheelTorqueNm} Nm → Ön Təkər` : `${telemetry.vehicleSpeedKmh.toFixed(0)} km/h`}
+      </div>
+    </Html>
+  );
+};
+
 export const LubricationAndDrivetrainSubsystem: React.FC<
   LubricationAndDrivetrainSubsystemProps
-> = ({ clippingPlanes }) => {
+> = React.memo(({ clippingPlanes }) => {
   const uiMode = useSimulatorStore((s) => s.uiMode);
   const showLubrication = useSimulatorStore((s) => s.visibleSubsystems.lubrication);
   const showDrivetrain = useSimulatorStore((s) => s.visibleSubsystems.drivetrain_aux);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
+  const worldMode = useSimulatorStore((s) => s.worldMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
+  const solidWheel = worldMode === 'open_world' && !xrayMode;
+  const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
-  const telemetry = useSimulatorStore((s) => s.telemetry);
-  const chargingFaultActive = telemetry.chargingFaultActive;
+  // Primitive/quantized selectors prevent 8 Hz React re-renders of all gearbox, wheel & lubrication meshes!
+  const chargingFaultActive = useSimulatorStore((s) => s.telemetry.chargingFaultActive);
+  const activeGear = useSimulatorStore((s) => s.telemetry.selectedGear);
+  const activeOutputShaft = useSimulatorStore((s) => s.telemetry.activeOutputShaft);
+  const brakeRotorTempC = useSimulatorStore((s) =>
+    s.thermalViewMode || s.telemetry.brakeRotorTempC >= 275
+      ? Math.round(s.telemetry.brakeRotorTempC / 8) * 8
+      : 25
+  );
+  const oilThermalC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(s.telemetry.oilTempC / 4) * 4 : 45
+  );
 
   const inputShaftRef = useRef<THREE.Group>(null);
   const clutchPressurePlateRef = useRef<THREE.Group>(null);
@@ -63,9 +104,17 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
   const outShaft1Ref = useRef<THREE.Group>(null);
   const outShaft2Ref = useRef<THREE.Group>(null);
   const diffRingRef = useRef<THREE.Group>(null);
+  const diffSpiderTopRef = useRef<THREE.Group>(null);
+  const diffSpiderBotRef = useRef<THREE.Group>(null);
+  const leftAxleTiltRef = useRef<THREE.Group>(null);
   const leftAxleRef = useRef<THREE.Group>(null);
+  const leftShaftBarRef = useRef<THREE.Group>(null);
   const rightInnerAxleRef = useRef<THREE.Group>(null);
+  const rightOuterAxleTiltRef = useRef<THREE.Group>(null);
   const rightOuterAxleRef = useRef<THREE.Group>(null);
+  const rightOuterShaftBarRef = useRef<THREE.Group>(null);
+  const leftWheelPosRef = useRef<THREE.Group>(null);
+  const rightWheelPosRef = useRef<THREE.Group>(null);
   const leftWheelSpinRef = useRef<THREE.Group>(null);
   const rightWheelSpinRef = useRef<THREE.Group>(null);
   const acPulleyRef = useRef<THREE.Group>(null);
@@ -131,9 +180,55 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const diffRingGear = createToothedGearGeometry(0.45, 0.048, 42, 0.13, 0.28);
     const diffCarrier = new THREE.CylinderGeometry(0.27, 0.27, 0.52, 16);
     const diffSpiderBevel = new THREE.ConeGeometry(0.115, 0.1, 12);
+    const diffCrossPin = new THREE.CylinderGeometry(0.036, 0.036, 0.44, 10);
+    const diffBearingRace = new THREE.TorusGeometry(0.27, 0.045, 10, 20);
 
-    // 2B. Group A: 4x Rubber-Hydraulic Engine/Gearbox Mounts & Twin Mechanical Shift Cables
-    const mountCylinder = new THREE.CylinderGeometry(0.24, 0.26, 0.32, 14);
+    // 2B. Group A: 4x Bolted Hydraulic Engine/Gearbox Mounts + Cast-Aluminum Structural Mounting Arms -> Front Lonjerons & Subframe Spine!
+    const mountCylinder = new THREE.CylinderGeometry(0.28, 0.32, 0.38, 16);
+    const rightMountArm = createSweptBoxRailGeometry(
+      [
+        [-2.05, 1.55, 0.0],
+        [-3.45, 1.48, 0.0],
+        [-4.92, 1.38, 0.0], // Bolts straight onto Right Front Lonjeron Pedestal (X=-4.92, Y=1.20)!
+      ],
+      0.34,
+      0.24,
+      12,
+      0.04
+    );
+    const leftMountArm = createSweptBoxRailGeometry(
+      [
+        [3.65, 1.05, 0.0],
+        [4.35, 1.25, 0.0],
+        [4.92, 1.38, 0.0], // Bolts straight onto Left Front Lonjeron Pedestal (X=+4.92, Y=1.20)!
+      ],
+      0.36,
+      0.24,
+      12,
+      0.04
+    );
+    const frontTorqueStrut = createSweptBoxRailGeometry(
+      [
+        [0.12, -0.58, 0.88],  // Engine block front lower boss
+        [0.12, -1.35, 1.85],  // Front Hydraulic Torque Mount
+        [0.12, -1.78, 1.85],  // Bolted down to Front Subframe Center Spine!
+      ],
+      0.26,
+      0.22,
+      12,
+      0.03
+    );
+    const rearTorqueStrut = createSweptBoxRailGeometry(
+      [
+        [0.2, -0.58, -0.88],  // Block/EA60 rear lower boss
+        [0.2, -1.35, -1.95],  // Rear Hydraulic Torque Mount
+        [0.2, -1.78, -1.95],  // Bolted down to Front Subframe Center Spine!
+      ],
+      0.26,
+      0.22,
+      12,
+      0.03
+    );
     const shiftCable1 = new THREE.TubeGeometry(
       new THREE.CatmullRomCurve3([
         new THREE.Vector3(3.32, 0.92, 0.18),
@@ -159,39 +254,67 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       false
     );
 
-    // 3. True 1:100mm Scale 2-Piece Right Intermediate Shaft + Left CV Half-Shaft + 5-Ribbed Accordion CV Boots!
-    const leftLen = TRACK_HALF - 3.0; // 4.58 (X = 3.0 .. +7.58)
+    // 3. True 1:100mm Scale 2-Piece Equal-Length Right Intermediate Shaft + Left CV Half-Shaft + 3-Lobe Tripod Tulips + Steered Outer Rzeppa CV Bells!
     const rightInnerLen = 3.0 - 0.45; // 2.55 (Diff X=3.0 -> Engine-Block Carrier Bearing X=0.45)
-    const rightOuterLen = 0.45 + TRACK_HALF; // 8.03 (Carrier Bearing X=0.45 -> Right Hub X=-7.58)
-    const leftShortShaft = new THREE.CylinderGeometry(0.095, 0.095, leftLen - 0.55, 14);
-    const rightInnerShaft = new THREE.CylinderGeometry(0.105, 0.105, rightInnerLen - 0.2, 14);
-    const rightOuterShaft = new THREE.CylinderGeometry(0.095, 0.095, rightOuterLen - 0.55, 14);
-    const cvBoot = createRibbedCvBootGeometry(0.25, 0.11, 0.46, 4);
-    const cvTulipCup = new THREE.CylinderGeometry(0.22, 0.2, 0.26, 14);
-    const carrierBearingBracket = createRoundedBoxGeometry(0.36, 0.44, 0.42, 0.07);
+    // Unit-length CV axle shafts anchored at X=0..+1 (Left) and X=0..-1 (Right) so live 3D plunging length is exact!
+    const leftShortShaft = new THREE.CylinderGeometry(0.1, 0.1, 1.0, 16);
+    leftShortShaft.rotateZ(Math.PI / 2);
+    leftShortShaft.translate(0.5, 0, 0);
+    const rightInnerShaft = new THREE.CylinderGeometry(0.112, 0.112, rightInnerLen - 0.28, 16);
+    const rightOuterShaft = new THREE.CylinderGeometry(0.1, 0.1, 1.0, 16);
+    rightOuterShaft.rotateZ(Math.PI / 2);
+    rightOuterShaft.translate(-0.5, 0, 0);
+
+    const cvBoot = createRibbedCvBootGeometry(0.26, 0.115, 0.52, 5);
+    const cvTulipCup = createTripodTulipGeometry();
+    const outerCvBell = createOuterCvBellGeometry();
+    const carrierBearingBracket = createRoundedBoxGeometry(0.42, 0.54, 0.48, 0.08);
+    const carrierBearingRing = new THREE.TorusGeometry(0.22, 0.065, 10, 20);
 
     const contouredTire = createContouredRadialTireGeometry(TIRE_RADIUS, RIM_RADIUS, TIRE_WIDTH);
-    const treadMarker = createFlushTreadMarkerGeometry(TIRE_WIDTH);
+    const singleTread = createFlushTreadMarkerGeometry(TIRE_WIDTH);
+    const treadParts = Array.from({ length: 12 }, (_, idx) => {
+      const ang = (idx / 12) * Math.PI * 2;
+      const c = singleTread.clone();
+      c.translate(0, TIRE_RADIUS - 0.014, 0);
+      c.rotateX(ang);
+      return c;
+    });
+    const mergedTreadRing = mergeStaticGeometries(treadParts);
+    singleTread.dispose();
+    treadParts.forEach((p) => p.dispose());
+
     const rimBarrel = createAlloyRimBarrelGeometry(RIM_RADIUS, TIRE_WIDTH);
     const rimFace = createAvensisAlloyRimFaceGeometry(RIM_RADIUS);
     const wheelHub = new THREE.CylinderGeometry(0.62, 0.66, 0.24, 20);
-    const lugNut = new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6);
-    const brakeDisc = new THREE.CylinderGeometry(1.48, 1.48, 0.15, 28); // 295 mm front ventilated rotor!
+    const singleLug = new THREE.CylinderGeometry(0.065, 0.065, 0.12, 6);
+    singleLug.rotateZ(Math.PI / 2);
+    const lugParts = Array.from({ length: 5 }, (_, idx) => {
+      const ang = (idx / 5) * Math.PI * 2;
+      const c = singleLug.clone();
+      c.translate(0, Math.cos(ang) * 0.42, Math.sin(ang) * 0.42);
+      return c;
+    });
+    const mergedLugNuts = mergeStaticGeometries(lugParts);
+    singleLug.dispose();
+    lugParts.forEach((p) => p.dispose());
+
+    const brakeDisc = createVentilatedBrakeDiscGeometry(1.48, 0.82, 0.16); // 295 mm ventilated front rotor with cooling vanes!
     const brakeCaliper = createBrakeCaliperGeometry(1.48, 0.42);
 
     // 4. Auxiliaries & Split Electronics
     const starterBody = new THREE.CylinderGeometry(0.18, 0.18, 0.72, 12);
     const starterSolenoid = new THREE.CylinderGeometry(0.1, 0.1, 0.4, 10);
-    const acBody = new THREE.CylinderGeometry(0.32, 0.32, 0.56, 14);
-    const acPulley = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12);
-    const vacuumPump = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 12);
+    const acBody = new THREE.CylinderGeometry(0.32, 0.32, 0.56, 18);
+    const acPulley = createRibbedPulleyGeometry(0.22, 0.13, 5);
+    const vacuumPump = new THREE.CylinderGeometry(0.22, 0.22, 0.34, 16);
     const brakeVacCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(POS.vacuumPump[0], POS.vacuumPump[1], POS.vacuumPump[2]),
       new THREE.Vector3(2.82, 3.42, -1.78),
       new THREE.Vector3(POS.brakeBooster[0], POS.brakeBooster[1] + 0.12, POS.brakeBooster[2] + 0.14),
     ]);
     const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 22, 0.036, 12, false);
-    const brakeBoosterDrum = new THREE.CylinderGeometry(0.58, 0.58, 0.3, 18);
+    const brakeBoosterDrum = createSteppedBrakeBoosterGeometry();
     const brakeFluidReservoir = new THREE.BoxGeometry(0.3, 0.28, 0.42);
     const brakeFluidCap = new THREE.CylinderGeometry(0.095, 0.095, 0.06, 12);
     const fuseRelayBox = createRoundedBoxGeometry(0.52, 0.44, 0.92, 0.09);
@@ -230,7 +353,13 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       diffRingGear,
       diffCarrier,
       diffSpiderBevel,
+      diffCrossPin,
+      diffBearingRace,
       mountCylinder,
+      rightMountArm,
+      leftMountArm,
+      frontTorqueStrut,
+      rearTorqueStrut,
       shiftCable1,
       shiftCable2,
       leftShortShaft,
@@ -238,13 +367,15 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       rightOuterShaft,
       cvBoot,
       cvTulipCup,
+      outerCvBell,
       carrierBearingBracket,
+      carrierBearingRing,
       contouredTire,
-      treadMarker,
+      mergedTreadRing,
       rimBarrel,
       rimFace,
       wheelHub,
-      lugNut,
+      mergedLugNuts,
       brakeDisc,
       brakeCaliper,
       starterBody,
@@ -271,7 +402,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     const inputAngle = crankRad * clutchFactor;
     const gear = state.controls.selectedGear ?? 0;
     const spec = EA60_GEARS[gear] ?? EA60_GEARS[0];
-    const wheelAngle = runtime.wheelAngleRad;
 
     if (acPulleyRef.current) acPulleyRef.current.rotation.x = crankRad * 1.72;
     if (inputShaftRef.current) inputShaftRef.current.rotation.x = inputAngle;
@@ -303,122 +433,186 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       const ratio2 = spec.shaft === 2 && spec.gearRatio !== 0 ? spec.gearRatio : 0.79;
       outShaft2Ref.current.rotation.x = -inputAngle / ratio2;
     }
-    if (diffRingRef.current) diffRingRef.current.rotation.x = wheelAngle;
-    if (leftAxleRef.current) leftAxleRef.current.rotation.x = wheelAngle;
-    if (rightInnerAxleRef.current) rightInnerAxleRef.current.rotation.x = wheelAngle;
-    if (rightOuterAxleRef.current) rightOuterAxleRef.current.rotation.x = wheelAngle;
-    if (leftWheelSpinRef.current) leftWheelSpinRef.current.rotation.x = wheelAngle;
-    if (rightWheelSpinRef.current) rightWheelSpinRef.current.rotation.x = wheelAngle;
+    const frontWheelAngle = liveSim.runtime.frontWheelAngleRad;
+    const leftWheelAngle = liveSim.runtime.leftFrontWheelAngleRad ?? frontWheelAngle;
+    const rightWheelAngle = liveSim.runtime.rightFrontWheelAngleRad ?? frontWheelAngle;
+    const spiderAngle = liveSim.runtime.diffSpiderAngleRad ?? 0;
+
+    if (diffRingRef.current) diffRingRef.current.rotation.x = frontWheelAngle;
+    if (diffSpiderTopRef.current) diffSpiderTopRef.current.rotation.y = spiderAngle;
+    if (diffSpiderBotRef.current) diffSpiderBotRef.current.rotation.y = -spiderAngle;
+
+    if (leftAxleRef.current) leftAxleRef.current.rotation.x = leftWheelAngle;
+    if (rightInnerAxleRef.current) rightInnerAxleRef.current.rotation.x = frontWheelAngle;
+    if (rightOuterAxleRef.current) rightOuterAxleRef.current.rotation.x = rightWheelAngle;
+    if (leftWheelSpinRef.current) leftWheelSpinRef.current.rotation.x = leftWheelAngle;
+    if (rightWheelSpinRef.current) rightWheelSpinRef.current.rotation.x = rightWheelAngle;
+
+    // Live Front CV Half-Shaft 3D Plunge/Articulation + Synchronized Ackermann Kingpin Steering Pivot!
+    const tel = liveSim.telemetry;
+    const st = tel.steering;
+    const flCompU = (st ? st.flSuspCompMm : tel.frontSuspCompMm) / 100;
+    const frCompU = (st ? st.frSuspCompMm : tel.frontSuspCompMm) / 100;
+    const steerL = st?.steerLeftRad ?? 0;
+    const steerR = st?.steerRightRad ?? 0;
+
+    if (leftWheelPosRef.current) {
+      leftWheelPosRef.current.position.y = AXLE_Y + flCompU;
+      leftWheelPosRef.current.rotation.y = steerL;
+    }
+    if (rightWheelPosRef.current) {
+      rightWheelPosRef.current.position.y = AXLE_Y + frCompU;
+      rightWheelPosRef.current.rotation.y = steerR;
+    }
+
+    // Aim Left CV Shaft from Gearbox Inner Tripod [3.0, AXLE_Y, FRONT_AXLE_Z] to Live Steered Outer Rzeppa CV Center!
+    if (leftAxleTiltRef.current && leftShaftBarRef.current) {
+      TMP_CV_IN.set(3.26, AXLE_Y, FRONT_AXLE_Z);
+      const outLx = KINGPIN_X + 0.16 * Math.cos(steerL);
+      const outLz = FRONT_AXLE_Z - 0.16 * Math.sin(steerL);
+      TMP_CV_OUT.set(outLx, AXLE_Y + flCompU, outLz);
+      TMP_CV_DIR.subVectors(TMP_CV_OUT, TMP_CV_IN);
+      const distL = Math.max(0.5, TMP_CV_DIR.length());
+      TMP_CV_DIR.divideScalar(distL);
+      TMP_CV_QUAT.setFromUnitVectors(POS_X_AXIS, TMP_CV_DIR);
+      leftAxleTiltRef.current.quaternion.copy(TMP_CV_QUAT);
+      leftShaftBarRef.current.scale.set(Math.max(0.4, distL - 0.35), 1, 1);
+    }
+
+    // Aim Right Outer CV Shaft from Block Carrier Bearing [0.45, AXLE_Y, FRONT_AXLE_Z] to Live Steered Right Rzeppa CV Center!
+    if (rightOuterAxleTiltRef.current && rightOuterShaftBarRef.current) {
+      TMP_CV_IN.set(0.18, AXLE_Y, FRONT_AXLE_Z);
+      const outRx = -KINGPIN_X - 0.16 * Math.cos(steerR);
+      const outRz = FRONT_AXLE_Z + 0.16 * Math.sin(steerR);
+      TMP_CV_OUT.set(outRx, AXLE_Y + frCompU, outRz);
+      TMP_CV_DIR.subVectors(TMP_CV_OUT, TMP_CV_IN);
+      const distR = Math.max(0.5, TMP_CV_DIR.length());
+      TMP_CV_DIR.divideScalar(distR);
+      TMP_CV_QUAT.setFromUnitVectors(NEG_X_AXIS, TMP_CV_DIR);
+      rightOuterAxleTiltRef.current.quaternion.copy(TMP_CV_QUAT);
+      rightOuterShaftBarRef.current.scale.set(Math.max(0.4, distR - 0.35), 1, 1);
+    }
   });
 
-  const activeGear = telemetry.selectedGear;
-  const shaft1Active = telemetry.activeOutputShaft === 1;
-  const shaft2Active = telemetry.activeOutputShaft === 2;
+  const shaft1Active = activeOutputShaft === 1;
+  const shaft2Active = activeOutputShaft === 2;
 
-  const renderFrontGhostWheel = (side: 'left' | 'right', spinRef: React.RefObject<THREE.Group>) => {
-    const pos = side === 'left' ? POS.leftFrontWheel : POS.rightFrontWheel;
-    const inwardSign = side === 'left' ? -1 : 1;
+  const renderFrontGhostWheel = (
+    side: 'left' | 'right',
+    posRef: React.RefObject<THREE.Group>,
+    spinRef: React.RefObject<THREE.Group>
+  ) => {
+    const sign = side === 'left' ? 1 : -1;
+    const inwardSign = -sign;
 
+    // Pivot around the EXACT Kingpin / Knuckle Axis [±6.72, AXLE_Y, FRONT_AXLE_Z] so Knuckle, Caliper, Rotor,
+    // Outer Rzeppa CV Joint Bell & Tire turn Left/Right together with 0.000 mm drift!
     return (
-      <group position={pos}>
-        {/* Stationary Curved C-Shaped Red Front Brake Caliper hugging 295mm rotor */}
-        <WireMesh
-          geometry={geos.brakeCaliper}
-          position={[inwardSign * 0.42, 0, 0]}
-          rotation={[0.42, 0, 0]}
-          edgeColor="#f87171"
-          fillColor="#991b1b"
-          fillOpacity={0.76}
-          clippingPlanes={clippingPlanes}
-        />
-
-        <group ref={spinRef}>
-          {/* Lathe-Contoured 205/55 R16 Radial Front Tire (bulging sidewalls, rounded shoulders & 4 rain grooves) */}
+      <group ref={posRef} position={[sign * KINGPIN_X, AXLE_Y, FRONT_AXLE_Z]}>
+        <group position={[sign * HUB_SCRUB_OFFSET_X, 0, 0]}>
+          {/* Stationary Curved C-Shaped Red Front Brake Caliper pivoting with the Steering Knuckle! */}
           <WireMesh
-            geometry={geos.contouredTire}
-            edgeColor="#38bdf8"
-            fillColor="#0f172a"
-            fillOpacity={0.22}
-            edgeOpacity={0.2}
-            thresholdAngle={36}
-            selected={selectedPartId === 'front_wheels_axles'}
-            xrayMode={xrayMode}
-            clippingPlanes={clippingPlanes}
-          />
-
-          {/* 12 Flush-Inset Directional Tread Sipes (smooth tire silhouette + unmistakable speed & FWD rotation!) */}
-          {Array.from({ length: 12 }).map((_, idx) => {
-            const ang = (idx / 12) * Math.PI * 2;
-            return (
-              <group key={idx} rotation={[ang, 0, 0]}>
-                <WireMesh
-                  geometry={geos.treadMarker}
-                  position={[0, TIRE_RADIUS - 0.014, 0]}
-                  edgeColor={activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#22d3ee'}
-                  fillColor={activeGear === -1 ? '#7f1d1d' : '#0e7490'}
-                  fillOpacity={0.38}
-                  clippingPlanes={clippingPlanes}
-                />
-              </group>
-            );
-          })}
-
-          {/* Sculpted 5-Twin-Spoke Toyota Avensis T25 Alloy Rim Face + Stepped Barrel + 5x114.3 Lug Nuts */}
-          <WireMesh
-            geometry={geos.rimBarrel}
-            edgeColor="#94a3b8"
-            fillColor="#334155"
-            fillOpacity={0.28}
-            thresholdAngle={34}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh
-            geometry={geos.rimFace}
-            position={[-inwardSign * 0.62, 0, 0]}
-            edgeColor="#e2e8f0"
-            fillColor="#94a3b8"
-            fillOpacity={0.58}
-            thresholdAngle={28}
-            selected={selectedPartId === 'front_wheels_axles'}
-            xrayMode={xrayMode}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh
-            geometry={geos.wheelHub}
-            position={[-inwardSign * 0.36, 0, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-            edgeColor="#f8fafc"
-            fillColor="#64748b"
-            fillOpacity={0.62}
-            clippingPlanes={clippingPlanes}
-          />
-          {Array.from({ length: 5 }).map((_, idx) => {
-            const ang = (idx / 5) * Math.PI * 2;
-            return (
-              <WireMesh
-                key={idx}
-                geometry={geos.lugNut}
-                position={[-inwardSign * 0.76, Math.cos(ang) * 0.42, Math.sin(ang) * 0.42]}
-                rotation={[0, 0, Math.PI / 2]}
-                edgeColor="#f8fafc"
-                fillColor="#cbd5e1"
-                fillOpacity={0.85}
-                clippingPlanes={clippingPlanes}
-              />
-            );
-          })}
-
-          {/* True-Scale 295 mm Ventilated Front Brake Rotor */}
-          <WireMesh
-            geometry={geos.brakeDisc}
+            geometry={geos.brakeCaliper}
             position={[inwardSign * 0.42, 0, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-            edgeColor="#cbd5e1"
-            fillColor="#64748b"
-            fillOpacity={0.44}
-            tempC={telemetry.brakeRotorTempC}
+            rotation={[0.42, 0, 0]}
+            edgeColor="#f87171"
+            fillColor="#991b1b"
+            fillOpacity={0.76}
             clippingPlanes={clippingPlanes}
           />
+
+          <group ref={spinRef}>
+            {/* Steered & Spinning Outer Rzeppa/Birfield CV Joint Bell + ABS Tone Ring + 30mm Axle Nut + Ribbed Outer CV Boot */}
+            <WireMesh
+              geometry={geos.outerCvBell}
+              position={[inwardSign * 0.58, 0, 0]}
+              rotation={[0, side === 'right' ? Math.PI : 0, 0]}
+              edgeColor="#fde047"
+              fillColor="#334155"
+              fillOpacity={0.86}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.cvBoot}
+              position={[inwardSign * 0.96, 0, 0]}
+              rotation={[0, 0, -sign * (Math.PI / 2)]}
+              edgeColor="#64748b"
+              fillColor="#0f172a"
+              fillOpacity={0.84}
+              clippingPlanes={clippingPlanes}
+            />
+
+            {/* Lathe-Contoured 205/55 R16 Radial Front Tire */}
+            <WireMesh
+              geometry={geos.contouredTire}
+              edgeColor={solidWheel ? '#1e293b' : '#38bdf8'}
+              fillColor={solidWheel ? '#161b22' : '#0f172a'}
+              fillOpacity={solidWheel ? 0.98 : 0.22}
+              edgeOpacity={solidWheel ? 0.14 : 0.2}
+              thresholdAngle={36}
+              selected={selectedPartId === 'front_wheels_axles'}
+              xrayMode={xrayMode}
+              clippingPlanes={clippingPlanes}
+            />
+
+            {/* Merged 12-Sipe Directional Tread Motion Ring (1 draw call instead of 12!) */}
+            <WireMesh
+              geometry={geos.mergedTreadRing}
+              edgeColor={solidWheel ? '#27303f' : activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#22d3ee'}
+              fillColor={solidWheel ? '#1f2630' : activeGear === -1 ? '#7f1d1d' : '#0e7490'}
+              fillOpacity={solidWheel ? 0.85 : 0.38}
+              clippingPlanes={clippingPlanes}
+            />
+
+            {/* Sculpted 5-Twin-Spoke Toyota Avensis T25 Alloy Rim Face + Stepped Barrel + Merged 5x114.3 Lug Nuts */}
+            <WireMesh
+              geometry={geos.rimBarrel}
+              edgeColor="#94a3b8"
+              fillColor={solidWheel ? '#64748b' : '#334155'}
+              fillOpacity={solidWheel ? 0.92 : 0.28}
+              thresholdAngle={34}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.rimFace}
+              position={[-inwardSign * 0.62, 0, 0]}
+              edgeColor="#f1f5f9"
+              fillColor={solidWheel ? '#cbd5e1' : '#94a3b8'}
+              fillOpacity={solidWheel ? 0.96 : 0.58}
+              thresholdAngle={28}
+              selected={selectedPartId === 'front_wheels_axles'}
+              xrayMode={xrayMode}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.wheelHub}
+              position={[-inwardSign * 0.36, 0, 0]}
+              rotation={[0, 0, Math.PI / 2]}
+              edgeColor="#f8fafc"
+              fillColor={solidWheel ? '#94a3b8' : '#64748b'}
+              fillOpacity={solidWheel ? 0.94 : 0.62}
+              clippingPlanes={clippingPlanes}
+            />
+            <WireMesh
+              geometry={geos.mergedLugNuts}
+              position={[-inwardSign * 0.76, 0, 0]}
+              edgeColor="#f8fafc"
+              fillColor="#e2e8f0"
+              fillOpacity={0.94}
+              clippingPlanes={clippingPlanes}
+            />
+
+            {/* True-Scale 295 mm Ventilated Front Brake Rotor with Radial Cooling Vanes! */}
+            <WireMesh
+              geometry={geos.brakeDisc}
+              position={[inwardSign * 0.42, 0, 0]}
+              edgeColor="#cbd5e1"
+              fillColor="#64748b"
+              fillOpacity={0.52}
+              tempC={brakeRotorTempC}
+              clippingPlanes={clippingPlanes}
+            />
+          </group>
         </group>
       </group>
     );
@@ -435,7 +629,7 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
             edgeColor="#eab308"
             fillColor="#422006"
             fillOpacity={0.2}
-            tempC={telemetry.oilTempC}
+            tempC={oilThermalC}
             selected={selectedPartId === 'lubrication_system'}
             xrayMode={xrayMode}
             clippingPlanes={clippingPlanes}
@@ -661,43 +855,45 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
               })}
             </group>
 
-            {/* 42-Tooth Helical Differential Ring Gear + Carrier + Internal Bevel Side & Spider Gears! */}
+            {/* 42-Tooth Helical Differential Ring Gear + Carrier + Cross-Pin + Internal Bevel Side & Spider Gears + Tapered Bearings! */}
             <group ref={diffRingRef} position={[0.75, AXLE_Y, FRONT_AXLE_Z]}>
-              <WireMesh geometry={geos.diffRingGear} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.diffCarrier} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.34} clippingPlanes={clippingPlanes} />
-              {/* Left/Right Bevel Side Gears & Top/Bottom Spider Pinions inside Differential Cage */}
-              <WireMesh geometry={geos.diffSpiderBevel} position={[-0.14, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.diffSpiderBevel} position={[0.14, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.diffSpiderBevel} position={[0, 0.14, 0]} rotation={[Math.PI, 0, 0]} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.diffSpiderBevel} position={[0, -0.14, 0]} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffRingGear} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffCarrier} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#1e293b" fillOpacity={0.32} clippingPlanes={clippingPlanes} />
+              {/* Tapered Roller Carrier Bearing Races */}
+              <WireMesh geometry={geos.diffBearingRace} position={[-0.3, 0, 0]} rotation={[0, Math.PI / 2, 0]} edgeColor="#f8fafc" fillColor="#475569" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffBearingRace} position={[0.3, 0, 0]} rotation={[0, Math.PI / 2, 0]} edgeColor="#f8fafc" fillColor="#475569" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+              {/* Central Differential Spider Cross-Pin Shaft */}
+              <WireMesh geometry={geos.diffCrossPin} edgeColor="#f8fafc" fillColor="#94a3b8" fillOpacity={0.92} clippingPlanes={clippingPlanes} />
+              {/* Left/Right Bevel Side Gears (splined to axles) & Live-Differentiating Top/Bottom Spider Pinions inside Differential Cage */}
+              <WireMesh geometry={geos.diffSpiderBevel} position={[-0.14, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.diffSpiderBevel} position={[0.14, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+              <group ref={diffSpiderTopRef} position={[0, 0.14, 0]}>
+                <WireMesh geometry={geos.diffSpiderBevel} rotation={[Math.PI, 0, 0]} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+              </group>
+              <group ref={diffSpiderBotRef} position={[0, -0.14, 0]}>
+                <WireMesh geometry={geos.diffSpiderBevel} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+              </group>
             </group>
           </group>
 
-          {!activeMicroCutaway && (
-            <Html position={[3.25, 1.38, -0.15]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none', userSelect: 'none' }}>
-              <div style={{ background: 'rgba(11, 19, 32, 0.9)', border: `1px solid ${activeGear === -1 ? '#f87171' : activeGear === 0 ? '#64748b' : '#38bdf8'}`, color: '#e2e8f0', padding: '2px 7px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, fontFamily: 'Consolas, monospace', whiteSpace: 'nowrap' }}>
-                EA60 [{telemetry.gearLabel}] • {telemetry.vehicleSpeedKmh.toFixed(0)} km/h
-              </div>
-            </Html>
-          )}
+          {show3DBadges && !activeMicroCutaway && <Gearbox3DBadge />}
         </PartGroup>
       )}
 
-      {/* 2B. GROUP A: 4x ENGINE/EA60 MOUNTS, CONCENTRIC CLUTCH SLAVE CYLINDER (CSC) & SHIFT CABLES */}
+      {/* 2B. GROUP A: 4x BOLTED ENGINE/EA60 HYDRAULIC MOUNTS + CAST-ALUMINUM ARMS TO LONJERONS & SUBFRAME SPINE! */}
       {showDrivetrain && (
-        <PartGroup partId="engine_mounts_shift_cables" badgeOffset={[POS.mountLeft[0], POS.mountLeft[1] + 0.55, 0]}>
-          {[POS.mountFront, POS.mountRear, POS.mountRight, POS.mountLeft].map((mp, idx) => (
-            <WireMesh
-              key={idx}
-              geometry={geos.mountCylinder}
-              position={mp}
-              edgeColor="#94a3b8"
-              fillColor="#1e293b"
-              fillOpacity={0.65}
-              selected={selectedPartId === 'engine_mounts_shift_cables'}
-              clippingPlanes={clippingPlanes}
-            />
-          ))}
+        <PartGroup partId="engine_mounts_shift_cables" badgeOffset={[4.92, 1.85, 0]}>
+          {/* Right (-X) & Left (+X) Hydraulic Mounts sitting directly on Front Lonjeron Pedestals (X=±4.92, Y=1.24)! */}
+          <WireMesh geometry={geos.mountCylinder} position={[-4.92, 1.24, 0.0]} edgeColor="#fbbf24" fillColor="#1e293b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.mountCylinder} position={[4.92, 1.24, 0.0]} edgeColor="#fbbf24" fillColor="#1e293b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          {/* Front & Rear Roll-Stopper Torque Mounts bolted directly onto Front Subframe Center Spine! */}
+          <WireMesh geometry={geos.mountCylinder} position={[0.12, -1.52, 1.85]} edgeColor="#fbbf24" fillColor="#1e293b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.mountCylinder} position={[0.2, -1.52, -1.95]} edgeColor="#fbbf24" fillColor="#1e293b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          {/* Sculpted Cast-Aluminum Mounting Arms physically bolting 2AD-FHV Block & EA60 Gearbox onto all 4 Mounts! */}
+          <WireMesh geometry={geos.rightMountArm} edgeColor="#e2e8f0" fillColor="#64748b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.leftMountArm} edgeColor="#e2e8f0" fillColor="#64748b" fillOpacity={0.86} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.frontTorqueStrut} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.84} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.rearTorqueStrut} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.84} selected={selectedPartId === 'engine_mounts_shift_cables'} clippingPlanes={clippingPlanes} />
           {/* Animated Concentric Hydraulic Clutch Slave Cylinder (CSC) pushing forward (-X) when Clutch is pressed! */}
           <group ref={cscSlaveSlideRef} position={[2.58, 0, 0]}>
             <WireMesh
@@ -718,28 +914,37 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
       {/* 3. TRUE 1:100mm SCALE CV DRIVESHAFTS (1,516 mm TRACK) & GHOST FRONT WHEELS (205/55 R16) */}
       {showDrivetrain && showGhostWheels && (
         <PartGroup partId="front_wheels_axles" badgeOffset={[POS.leftFrontWheel[0], TIRE_RADIUS + 0.25, FRONT_AXLE_Z]}>
-          {/* Left (Driver +X) Short CV Half-Shaft: Diff Tulip (X=3.0) -> Ribbed Boots -> Wheel Hub (X=+7.58) */}
-          <group ref={leftAxleRef} position={[(3.0 + TRACK_HALF) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
-            <WireMesh geometry={geos.leftShortShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvTulipCup} position={[-2.05, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[-1.72, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[1.72, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+          {/* Left (Driver +X) Short Articulating CV Half-Shaft: 3-Lobe Inner Tripod Tulip (X=3.26) -> Plunging Splined Bar -> Steered Outer Rzeppa CV Bell */}
+          <group ref={leftAxleTiltRef} position={[3.26, AXLE_Y, FRONT_AXLE_Z]}>
+            <group ref={leftAxleRef}>
+              <WireMesh geometry={geos.cvTulipCup} position={[0, 0, 0]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.cvBoot} position={[0.42, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.84} clippingPlanes={clippingPlanes} />
+              <group ref={leftShaftBarRef} position={[0.35, 0, 0]}>
+                <WireMesh geometry={geos.leftShortShaft} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.76} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+              </group>
+            </group>
           </group>
 
-          {/* Right (Passenger -X) 2-Piece Intermediate Shaft (Diff X=3.0 -> Block Carrier Bearing X=0.45) + Outer CV Half-Shaft (X=0.45 -> -7.58) */}
-          <WireMesh geometry={geos.carrierBearingBracket} position={[0.45, AXLE_Y, FRONT_AXLE_Z]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+          {/* Right (Passenger -X) 2-Piece Equal-Length Intermediate Shaft (Diff X=3.0 -> Block Carrier Bearing X=0.45) + 3D Articulating Outer CV Half-Shaft */}
+          <group position={[0.45, AXLE_Y, FRONT_AXLE_Z]}>
+            <WireMesh geometry={geos.carrierBearingBracket} position={[0, 0.16, 0]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.carrierBearingRing} rotation={[0, Math.PI / 2, 0]} edgeColor="#fde047" fillColor="#a16207" fillOpacity={0.86} clippingPlanes={clippingPlanes} />
+          </group>
           <group ref={rightInnerAxleRef} position={[(3.0 + 0.45) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
-            <WireMesh geometry={geos.rightInnerShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillColor="#1e3a8a" fillOpacity={0.66} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.rightInnerShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#7dd3fc" fillColor="#1e3a8a" fillOpacity={0.78} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
           </group>
-          <group ref={rightOuterAxleRef} position={[(0.45 - TRACK_HALF) * 0.5, AXLE_Y, FRONT_AXLE_Z]}>
-            <WireMesh geometry={geos.rightOuterShaft} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvTulipCup} position={[3.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[3.45, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.cvBoot} position={[-3.45, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#475569" fillColor="#0f172a" fillOpacity={0.78} clippingPlanes={clippingPlanes} />
+          <group ref={rightOuterAxleTiltRef} position={[0.18, AXLE_Y, FRONT_AXLE_Z]}>
+            <group ref={rightOuterAxleRef}>
+              <WireMesh geometry={geos.cvTulipCup} position={[0, 0, 0]} edgeColor="#4ade80" fillColor="#14532d" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+              <WireMesh geometry={geos.cvBoot} position={[-0.42, 0, 0]} rotation={[0, 0, -Math.PI / 2]} edgeColor="#64748b" fillColor="#0f172a" fillOpacity={0.84} clippingPlanes={clippingPlanes} />
+              <group ref={rightOuterShaftBarRef} position={[-0.35, 0, 0]}>
+                <WireMesh geometry={geos.rightOuterShaft} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.76} selected={selectedPartId === 'front_wheels_axles'} clippingPlanes={clippingPlanes} />
+              </group>
+            </group>
           </group>
 
-          {renderFrontGhostWheel('left', leftWheelSpinRef)}
-          {renderFrontGhostWheel('right', rightWheelSpinRef)}
+          {renderFrontGhostWheel('left', leftWheelPosRef, leftWheelSpinRef)}
+          {renderFrontGhostWheel('right', rightWheelPosRef, rightWheelSpinRef)}
         </PartGroup>
       )}
 
@@ -763,11 +968,11 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
 
           <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.brakeVacLine} edgeColor="#c084fc" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} rotation={[Math.PI / 2, 0, 0]} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.44} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.brakeFluidReservoir} position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.38, POS.brakeBooster[2] + 0.34]} edgeColor="#e2e8f0" fillColor="#f8fafc" fillOpacity={0.36} clippingPlanes={clippingPlanes} />
           <WireMesh geometry={geos.brakeFluidCap} position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.55, POS.brakeBooster[2] + 0.34]} edgeColor="#1e293b" fillColor="#0f172a" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
         </PartGroup>
       )}
     </group>
   );
-};
+});

@@ -14,7 +14,10 @@ import {
   Play,
   RotateCcw,
   Sliders,
+  Stethoscope,
+  Timer,
   Upload,
+  Wrench,
 } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { RightPanelTab } from '../store/useSimulatorStore';
@@ -30,9 +33,15 @@ import {
   SAMPLE_AVENSIS_TECHSTREAM_CSV,
 } from '../engine/techstreamCsvParser';
 import { OscilloscopePanel } from './OscilloscopePanel';
+import { MyAvensisDiagnosisPanel } from './MyAvensisDiagnosisPanel';
+import { DamageSystemPanel } from './DamageSystemPanel';
+import { PerformanceDynoPanel } from './PerformanceDynoPanel';
 
 const ALL_TABS: Array<{ id: RightPanelTab; label: string; basicLabel?: string; icon: React.ReactNode; advancedOnly?: boolean }> = [
-  { id: 'oscilloscope', label: 'ECU', basicLabel: 'Status', icon: <Activity size={13} /> },
+  { id: 'oscilloscope', label: 'ECU', basicLabel: 'ECU', icon: <Activity size={13} /> },
+  { id: 'dyno', label: 'Dyno', basicLabel: 'Dyno', icon: <Timer size={13} /> },
+  { id: 'my_problem', label: 'Problemim', basicLabel: 'Problem', icon: <Stethoscope size={13} /> },
+  { id: 'damage', label: 'Zərər', basicLabel: 'Zərər', icon: <Wrench size={13} /> },
   { id: 'presets', label: 'Faults', icon: <Sliders size={13} /> },
   { id: 'narrator', label: 'Guide', icon: <BookOpen size={13} /> },
   { id: 'json', label: 'JSON', icon: <Code2 size={13} />, advancedOnly: true },
@@ -156,6 +165,12 @@ export const RightPanel: React.FC = () => {
       <div className="tab-content">
         {rightTab === 'oscilloscope' && <OscilloscopePanel compact={uiMode === 'basic'} />}
 
+        {rightTab === 'dyno' && <PerformanceDynoPanel />}
+
+        {rightTab === 'my_problem' && <MyAvensisDiagnosisPanel />}
+
+        {rightTab === 'damage' && <DamageSystemPanel />}
+
         {rightTab === 'presets' && (
           <div className="presets-tab">
             {activePreset?.verifiedHealthy && (
@@ -171,11 +186,11 @@ export const RightPanel: React.FC = () => {
                     ))}
                   </div>
                   <div>
-                    <div className="mini-head text-red">ACTIVE REAL FAULTS</div>
-                    <div className="check-item bad">⚠ Alternator 12.1V (No DTC!)</div>
-                    <div className="check-item bad">⚠ Pipe No.1 Plug + Sensor -0.83/-2.71 kPa (P2002)</div>
-                    <div className="check-item bad">⚠ EGR Passage Clog + 89% Throttle (P0400)</div>
-                    <div className="check-item bad">⚠ B2799 Immobiliser (Low-V link)</div>
+                    <div className="mini-head text-red">ACTIVE REAL FAULTS (26 DEK)</div>
+                    <div className="check-item bad">⚠ Denso SCV İlişir (40→20.5 MPa!)</div>
+                    <div className="check-item bad">⚠ Pipe No.1 + Sensor -0.83/-3.08 kPa (P2002)</div>
+                    <div className="check-item bad">⚠ Akkumulyator Startda 9.3V (Dinamo 14V OK)</div>
+                    <div className="check-item bad">⚠ EGR Monitor: Fail (MAF 5.54 g/s — orta)</div>
                   </div>
                 </div>
                 {realCaseMode && (

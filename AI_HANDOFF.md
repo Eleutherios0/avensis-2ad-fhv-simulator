@@ -113,3 +113,17 @@ npm run preview      # Preview built dist/ on :5173
 - `docs/avensis-t25-oem-tsb-recalls-forums.md`, `docs/forum-knowledge-base.md`, `docs/avensis-t25-exhaustive-youtube-archive.md` — Forum, OEM/TSB, and deep YouTube teardown findings.
 - `docs/youtube-mega-catalog-all-videos.md` — Exhaustive 100% zero-cap catalog of **562 fully extracted** `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` mechanical/diagnostic videos (discovered from **15,147** scanned YouTube + RuTube videos across **101 mechanic channels**, 272 multilingual/OEM/typo/historical `2007–2026`/playlist/shorts/watch-next-graph queries, **Filmot.org spoken-transcript search**, and **132 captured transcripts**).
 - `docs/reference-media/INDEX.md` — Master index of **1,643** real HD teardown photos (`youtube-mega-archive/` [1,464 frames] + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.
+
+---
+
+## Latest 2026-12-27 Multi-Platform Ecosystem & Handoff
+
+All simulation editions on this machine are synced to GitHub under `@Eleutherios0`:
+
+1. **Web 3D + Capacitor Android (`Eleutherios0/avensis-2ad-fhv-simulator`)** — This repository:
+   - Interactive React + Three.js 2AD-FHV 2.2 D-CAT engine & chassis cutaway simulator, realistic physics/thermal/damage (`Money Shift`, clutch burn, brake fade, overheat), procedural diesel audio, landscape mobile HUD menus, "Problemim" real `99-KG-680` diagnostic + OEM parts panel, `blender-1to1/` CAD scripts, full `docs/` + `docs/techstream-captures-2026-12/` raw Techstream `.CSV`/`.TSE` captures.
+   - Pre-built APK attached to GitHub Releases (`Avensis-2AD-FHV-3D.apk`).
+2. **Godot 4.8 Vulkan 1.3 + Jolt 3D AAA Open-World X-Ray Simulator (`Eleutherios0/avensis-aaa-godot`, private)**
+   - Real 1:1 studio Toyota Avensis Estate MK2 Facelift (`AZ 99-KG-680`, Toyota `8S6` Deep Dark Blue Mica), 120Hz Jolt 3D physics, animated 3D MacPherson/multi-link X-Ray suspension rig, 44.1 kHz studio DSP diesel/turbo/tire/bump WAVs, 700×700m open-world map with Poly Haven 2K PBR + 4K HDRIs + 3D architectural buildings, 12-stage headless verification (`tests/verify_sim.gd`), and signed `Avensis-99KG680-AAA-v2.3-120FPS.apk` (383 MB) on GitHub Releases.
+3. **Kotlin + OpenGL ES 3.0 Native Android (`Eleutherios0/avensis-native-android`, private)**
+   - Custom Kotlin/GLES30 120Hz native Android engine, Blender procedural pipeline, and `legacy-v1-prototype/`, with compiled APKs on GitHub Releases.

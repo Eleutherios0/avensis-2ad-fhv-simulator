@@ -207,6 +207,13 @@ export interface AvensisWagonGeometries {
   slamPanelGeo: THREE.BufferGeometry;
   cowlPanelGeo: THREE.BufferGeometry;
   roofPanelGeo: THREE.BufferGeometry;
+  windshieldHeaderGeo: THREE.BufferGeometry;
+  rearRoofHeaderGeo: THREE.BufferGeometry;
+  roofDitchLeft: THREE.BufferGeometry;
+  roofDitchRight: THREE.BufferGeometry;
+  innerRoofBowsGeo: THREE.BufferGeometry;
+  windshieldSealGeo: THREE.BufferGeometry;
+  rearGlassSealGeo: THREE.BufferGeometry;
   aPillarLeft: THREE.BufferGeometry;
   aPillarRight: THREE.BufferGeometry;
   cantrailLeft: THREE.BufferGeometry;
@@ -450,27 +457,154 @@ export function createAvensisWagonGeometries(): AvensisWagonGeometries {
   const rrArch = buildWheelArchAssembly(REAR_AXLE_Z, -1);
 
   // ==========================================================================
-  // 4. SMOOTH ARCHED GREENHOUSE: CROWNED ROOF + CURVED A-PILLARS + CANTRAILS + D-PILLARS
+  // 4. SMOOTH ARCHED GREENHOUSE: CROWNED RIBBED ROOF + HEADERS + DITCH MOLDINGS + A/B/C/D PILLARS
   // ==========================================================================
   const roofRows: Array<Array<[number, number, number]>> = [];
-  const nRoofZ = 30;
+  const nRoofZ = 36;
   for (let i = 0; i <= nRoofZ; i++) {
     const t = i / nRoofZ;
-    const z = -9.9 - t * (34.35 - 9.9);
+    // Bridges seamlessly from windshield upper header (Z = -10.35) to rear tailgate hinge header (Z = -34.42)!
+    const z = -10.35 - t * (34.42 - 10.35);
     const ySide = evalRoofSideY(z);
     const wSide = evalRoofSideHalfW(z);
-    const crown = 0.34 * (1 - 0.22 * Math.pow(t - 0.35, 2));
+    const crown = 0.36 * (1 - 0.2 * Math.pow(t - 0.36, 2));
+    // Fade longitudinal roof stiffening ribs smoothly near front & rear headers (authentic T25 Combi stamped roof!)
+    const ribEnv = Math.sin(Math.min(1, Math.max(0, (t - 0.06) / 0.88)) * Math.PI);
     const row: Array<[number, number, number]> = [];
-    for (let j = 0; j <= 16; j++) {
-      const u = (j / 16) * 2 - 1;
+    for (let j = 0; j <= 24; j++) {
+      const u = (j / 24) * 2 - 1;
+      const absU = Math.abs(u);
       const x = u * wSide;
-      const ditch = Math.exp(-Math.pow((Math.abs(u) - 0.93) * 16, 2)) * -0.05;
-      const y = ySide + crown * (1 - u * u) + ditch;
+      const ditch = Math.exp(-Math.pow((absU - 0.93) * 18, 2)) * -0.065;
+      // 4 subtle stamped longitudinal roof stiffening beads at |u| = 0.24 & 0.56
+      const bead1 = Math.exp(-Math.pow((absU - 0.24) * 22, 2)) * 0.032 * ribEnv;
+      const bead2 = Math.exp(-Math.pow((absU - 0.56) * 22, 2)) * 0.032 * ribEnv;
+      const y = ySide + crown * (1 - u * u) + ditch + bead1 + bead2;
       row.push([x, y, z]);
     }
     roofRows.push(row);
   }
   const roofPanelGeo = buildGridSurface(roofRows);
+
+  // Sculpted Front Windshield Upper Roof Header Panel (bridges top of windshield Z=-10.55 cleanly into roof skin!)
+  const wsHeaderRows: Array<Array<[number, number, number]>> = [];
+  for (let j = 0; j <= 20; j++) {
+    const u = (j / 20) * 2 - 1;
+    const bulgeZ = (1 - u * u) * 0.26;
+    const crownY = (1 - u * u) * 0.33;
+    const xGlass = u * 5.82;
+    const xRoof = u * evalRoofSideHalfW(-10.35);
+    const yGlass = 10.38 + crownY;
+    const yRoof = evalRoofSideY(-10.35) + (1 - u * u) * 0.34;
+    wsHeaderRows.push([
+      [xGlass, yGlass - 0.03, -10.55 + bulgeZ],
+      [(xGlass + xRoof) * 0.5, (yGlass + yRoof) * 0.5 + 0.035, -10.45 + bulgeZ * 0.5],
+      [xRoof, yRoof, -10.35],
+    ]);
+  }
+  const windshieldHeaderGeo = buildGridSurface(wsHeaderRows, true);
+
+  // Sculpted Rear Tailgate Hinge Roof Header bridging roof rear edge (Z=-34.42) into rear spoiler & tailgate glass!
+  const rearHeaderRows: Array<Array<[number, number, number]>> = [];
+  for (let j = 0; j <= 18; j++) {
+    const u = (j / 18) * 2 - 1;
+    const xRoof = u * evalRoofSideHalfW(-34.4);
+    const yRoof = evalRoofSideY(-34.4) + (1 - u * u) * 0.31;
+    const bulgeZ = -(1 - u * u) * 0.38;
+    rearHeaderRows.push([
+      [xRoof, yRoof, -34.35],
+      [u * 5.38, yRoof - 0.04, -34.46 + bulgeZ * 0.45],
+      [u * 5.24, 10.06 + (1 - u * u) * 0.18, -34.3 + bulgeZ],
+    ]);
+  }
+  const rearRoofHeaderGeo = buildGridSurface(rearHeaderRows, true);
+
+  // Black Rubber Roof-Ditch Weatherstrip Moldings (sit along left & right roof ditches under the 2-foot roof rails!)
+  const buildRoofDitchMolding = (sign: 1 | -1) => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const z = -10.4 - t * (34.3 - 10.4);
+      const w = evalRoofSideHalfW(z) * 0.93;
+      const y = evalRoofSideY(z) + 0.04;
+      pts.push(new THREE.Vector3(sign * w, y, z));
+    }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.048, 6, false);
+  };
+  const roofDitchLeft = buildRoofDitchMolding(1);
+  const roofDitchRight = buildRoofDitchMolding(-1);
+
+  // Inner Stamped Steel Roof Cross-Bows (4 transverse bows beneath the outer roof panel so the roof has real 3D structure!)
+  const bowZList = [-14.2, -19.6, -25.2, -30.6];
+  const bowPositions: number[] = [];
+  const bowIndices: number[] = [];
+  for (const bz of bowZList) {
+    const baseIdx = bowPositions.length / 3;
+    const ySide = evalRoofSideY(bz) - 0.08;
+    const wSide = evalRoofSideHalfW(bz) - 0.08;
+    const nCols = 14;
+    for (let r = 0; r < 2; r++) {
+      const zOff = r === 0 ? 0.16 : -0.16;
+      for (let c = 0; c <= nCols; c++) {
+        const u = (c / nCols) * 2 - 1;
+        const y = ySide + 0.31 * (1 - u * u) - 0.05;
+        bowPositions.push(u * wSide, y, bz + zOff);
+      }
+    }
+    for (let c = 0; c < nCols; c++) {
+      const a = baseIdx + c;
+      const b = baseIdx + (nCols + 1) + c;
+      const d = baseIdx + c + 1;
+      const e = baseIdx + (nCols + 1) + c + 1;
+      bowIndices.push(a, b, d, b, e, d);
+    }
+  }
+  const innerRoofBowsGeo = new THREE.BufferGeometry();
+  innerRoofBowsGeo.setAttribute('position', new THREE.Float32BufferAttribute(bowPositions, 3));
+  innerRoofBowsGeo.setIndex(bowIndices);
+  innerRoofBowsGeo.computeVertexNormals();
+
+  // Molded Satin-Black Rubber Windshield & Rear Tailgate Perimeter Seals
+  const wsSealPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = -1 + (i / 12) * 2;
+    wsSealPts.push(new THREE.Vector3(u * 5.78, 10.38 + (1 - u * u) * 0.32, -10.55 + (1 - u * u) * 0.26));
+  }
+  wsSealPts.push(new THREE.Vector3(6.28, 9.15, -8.42));
+  wsSealPts.push(new THREE.Vector3(7.02, 7.15, -5.92));
+  wsSealPts.push(new THREE.Vector3(7.62, 5.2, -3.52));
+  for (let i = 10; i >= 0; i--) {
+    const u = -1 + (i / 10) * 2;
+    wsSealPts.push(new THREE.Vector3(-u * 7.62, 5.2 + (1 - u * u) * 0.16, -3.52 + (1 - u * u) * 0.44));
+  }
+  wsSealPts.push(new THREE.Vector3(-7.02, 7.15, -5.92));
+  wsSealPts.push(new THREE.Vector3(-6.28, 9.15, -8.42));
+  const windshieldSealGeo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(wsSealPts, true),
+    64,
+    0.042,
+    6,
+    true
+  );
+
+  const rwSealPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const u = -1 + (i / 10) * 2;
+    rwSealPts.push(new THREE.Vector3(u * 5.22, 10.06 + (1 - u * u) * 0.18, -34.3 - (1 - u * u) * 0.4));
+  }
+  rwSealPts.push(new THREE.Vector3(5.94, 8.05, -35.58));
+  for (let i = 10; i >= 0; i--) {
+    const u = -1 + (i / 10) * 2;
+    rwSealPts.push(new THREE.Vector3(u * 6.66, 6.04 - (1 - u * u) * 0.08, -36.86 - (1 - u * u) * 0.64));
+  }
+  rwSealPts.push(new THREE.Vector3(-5.94, 8.05, -35.58));
+  const rearGlassSealGeo = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(rwSealPts, true),
+    56,
+    0.042,
+    6,
+    true
+  );
 
   // Smoothly arched A-Pillars transitioning tangentially into the roof cantrail at Z = -10.8 (ZERO sharp kink!)
   const buildAPillar = (sign: 1 | -1) => {
@@ -1250,7 +1384,33 @@ export function createAvensisWagonGeometries(): AvensisWagonGeometries {
       shoulderPts.push([sign * (evalBeltHalfW(z) + 0.09), evalBeltY(z) - 0.24, z]);
     }
     addPolyline(shoulderPts);
+
+    // Crisp Roof Cantrail & Ditch Contour Lines so the full roofline silhouette is unmistakable from every camera angle!
+    const roofEdgePts: Array<[number, number, number]> = [];
+    for (let z = -10.35; z >= -34.35; z -= 1.5) {
+      roofEdgePts.push([sign * evalRoofSideHalfW(z), evalRoofSideY(z) + 0.02, z]);
+    }
+    addPolyline(roofEdgePts);
   }
+
+  // Front & Rear Roof Header Shutlines
+  const frontHeaderLine: Array<[number, number, number]> = [];
+  const rearHeaderLine: Array<[number, number, number]> = [];
+  for (let k = 0; k <= 16; k++) {
+    const u = (k / 16) * 2 - 1;
+    frontHeaderLine.push([
+      u * evalRoofSideHalfW(-10.35),
+      evalRoofSideY(-10.35) + 0.35 * (1 - u * u) + 0.02,
+      -10.35,
+    ]);
+    rearHeaderLine.push([
+      u * evalRoofSideHalfW(-34.38),
+      evalRoofSideY(-34.38) + 0.31 * (1 - u * u) + 0.02,
+      -34.38,
+    ]);
+  }
+  addPolyline(frontHeaderLine);
+  addPolyline(rearHeaderLine);
 
   const flapZ0 = -25.45;
   const flapZ1 = -27.05;
@@ -1276,6 +1436,13 @@ export function createAvensisWagonGeometries(): AvensisWagonGeometries {
     slamPanelGeo,
     cowlPanelGeo,
     roofPanelGeo,
+    windshieldHeaderGeo,
+    rearRoofHeaderGeo,
+    roofDitchLeft,
+    roofDitchRight,
+    innerRoofBowsGeo,
+    windshieldSealGeo,
+    rearGlassSealGeo,
     aPillarLeft,
     aPillarRight,
     cantrailLeft,

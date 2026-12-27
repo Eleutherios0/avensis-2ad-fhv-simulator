@@ -29,11 +29,12 @@ const MAX_HISTORY = 200;
 const bootRuntime = createInitialRuntimeState();
 const bootStep = stepEngineSimulation(
   bootRuntime,
-  { ...DEFAULT_ENGINE_CONTROLS, targetRpm: 1650, throttle: 0.32 },
+  { ...DEFAULT_ENGINE_CONTROLS, targetRpm: 800, throttle: 0.0 },
   DEFAULT_FAULT_STATE,
   1 / 60,
-  0.08,
-  false
+  1.0,
+  false,
+  'open_world'
 );
 
 /**

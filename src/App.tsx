@@ -39,6 +39,62 @@ export const App: React.FC = () => {
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
 
   useEffect(() => {
+    // Auto-enter Fullscreen Landscape Cockpit & Open World when launched as Native Android APK!
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (cap?.isNativePlatform?.()) {
+      const s = useSimulatorStore.getState();
+      if (!s.cockpitMode) s.setCockpitMode(true);
+    }
+
+    const onAndroidBack = (e: Event) => {
+      if (e.defaultPrevented) return;
+      const s = useSimulatorStore.getState();
+      if (s.showPhoneModal) {
+        e.preventDefault();
+        s.setShowPhoneModal(false);
+      } else if (s.activeMicroCutaway) {
+        e.preventDefault();
+        s.setActiveMicroCutaway(null);
+      } else if (s.selectedPartId) {
+        e.preventDefault();
+        s.setSelectedPartId(null);
+      } else if (s.mobileSheetTab !== 'none') {
+        e.preventDefault();
+        s.setMobileSheetTab('none');
+      }
+    };
+    window.addEventListener('androidBackButton', onAndroidBack);
+
+    const steerKeys = { left: false, right: false };
+    let steerRaf = 0;
+
+    const stepSteerLoop = () => {
+      const s = useSimulatorStore.getState();
+      const cur = s.controls.steeringInput ?? 0;
+      let next = cur;
+
+      if (steerKeys.left && !steerKeys.right) {
+        next = Math.max(-1, cur - 0.045);
+      } else if (steerKeys.right && !steerKeys.left) {
+        next = Math.min(1, cur + 0.045);
+      } else if (!s.steeringLocked && Math.abs(cur) > 0.005) {
+        // Speed-sensitive self-centering caster torque when steering keys are released!
+        const speedMult = 1 + Math.min(1.6, s.telemetry.vehicleSpeedKmh / 45);
+        const returnStep = 0.055 * speedMult;
+        next = Math.abs(cur) <= returnStep ? 0 : cur - Math.sign(cur) * returnStep;
+      }
+
+      if (Math.abs(next - cur) > 0.0005) {
+        s.setControl('steeringInput', Number(next.toFixed(3)));
+      }
+
+      if (steerKeys.left || steerKeys.right || (!s.steeringLocked && Math.abs(next) > 0.005)) {
+        steerRaf = requestAnimationFrame(stepSteerLoop);
+      } else {
+        steerRaf = 0;
+      }
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -52,9 +108,19 @@ export const App: React.FC = () => {
       }
 
       const s = useSimulatorStore.getState();
-      if (e.key === ' ') {
+      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        s.setPaused(!s.paused);
+        steerKeys.left = true;
+        if (!steerRaf) steerRaf = requestAnimationFrame(stepSteerLoop);
+      } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        steerKeys.right = true;
+        if (!steerRaf) steerRaf = requestAnimationFrame(stepSteerLoop);
+      } else if (e.key === ' ') {
+        if (!s.cockpitMode) {
+          e.preventDefault();
+          s.setPaused(!s.paused);
+        }
       } else if (e.key === '[') {
         s.stepSingleDegree(-5);
       } else if (e.key === ']') {
@@ -62,7 +128,9 @@ export const App: React.FC = () => {
       } else if (e.key === 'm' || e.key === 'M') {
         s.applyPreset('my-avensis-real-case');
       } else if (e.key === 'h' || e.key === 'H') {
-        s.resetHealthy();
+        if (!s.cockpitMode) {
+          s.resetHealthy();
+        }
       } else if (e.key === 'x' || e.key === 'X') {
         s.setXrayMode(!s.xrayMode);
       } else if (e.key === 't' || e.key === 'T') {
@@ -74,8 +142,25 @@ export const App: React.FC = () => {
         else if (s.isolatedSubsystem) s.setIsolatedSubsystem(null);
       }
     };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+        steerKeys.left = false;
+        if (!steerRaf) steerRaf = requestAnimationFrame(stepSteerLoop);
+      } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+        steerKeys.right = false;
+        if (!steerRaf) steerRaf = requestAnimationFrame(stepSteerLoop);
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('androidBackButton', onAndroidBack);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      if (steerRaf) cancelAnimationFrame(steerRaf);
+    };
   }, []);
 
   const legendItems =

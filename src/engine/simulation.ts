@@ -1,11 +1,27 @@
 import type {
   ActiveDtc,
+  DamageEvent,
+  DamagePartId,
+  DamageSeverity,
+  DamageTelemetry,
   EngineControls,
   FaultState,
+  GearSelection,
   IgnitionState,
+  OpenWorldTelemetry,
+  PerformanceDynoTelemetry,
+  SteeringTelemetry,
   TelemetryFrame,
+  TractionAndCruiseTelemetry,
+  TripAndFuelTelemetry,
+  WorldMode,
 } from './types';
 import { EA60_GEARS, TIRE_CIRCUMFERENCE_M, computeDrivetrainKinematics } from './kinematics';
+import {
+  createInitialOpenWorldState,
+  stepOpenWorldVehicle,
+  type OpenWorldPhysicsState,
+} from './worldVehiclePhysics';
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -15,22 +31,40 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * clamp(t, 0, 1);
 }
 
-/** Authentic 2AD-FHV (2.2 D-CAT 177 HP / 400 Nm) full-load torque curve (Nm) vs RPM */
+/** Authentic 2AD-FHV (2.2 D-CAT 177 PS / 130 kW @ 3600 RPM, 400 Nm @ 2000–2600 RPM) DIN NET flywheel torque curve */
 function eval2ADMaxTorqueNm(rpm: number): number {
-  if (rpm < 400) return 90;
-  if (rpm < 900) return lerp(140, 210, (rpm - 400) / 500);
-  if (rpm < 1500) return lerp(210, 325, (rpm - 900) / 600);
-  if (rpm < 2000) return lerp(325, 400, (rpm - 1500) / 500);
-  if (rpm < 2700) return 400; // Iconic flat 400 Nm D-CAT torque plateau!
-  if (rpm < 3600) return lerp(400, 345, (rpm - 2700) / 900); // 130 kW / 177 HP @ 3,600 RPM
-  if (rpm < 4500) return lerp(345, 220, (rpm - 3600) / 900);
-  return Math.max(0, lerp(220, 0, (rpm - 4500) / 220)); // Diesel governor fuel cut ~4,650 RPM
+  if (rpm < 400) return 110;
+  if (rpm < 800) return lerp(110, 195, (rpm - 400) / 400);
+  if (rpm < 1400) return lerp(195, 305, (rpm - 800) / 600);
+  if (rpm < 2000) return lerp(305, 400, (rpm - 1400) / 600);
+  if (rpm < 2600) return 400; // Iconic flat 400 Nm D-CAT torque plateau!
+  if (rpm < 3600) return lerp(400, 345, (rpm - 2600) / 1000); // 130 kW / 177 PS @ 3,600 RPM
+  if (rpm < 4400) return lerp(345, 255, (rpm - 3600) / 800);
+  if (rpm < 4750) return lerp(255, 0, (rpm - 4400) / 350); // Diesel governor fuel cut ~4,750 RPM
+  return 0;
+}
+
+/** Realistic off-throttle diesel compression & pumping engine-braking torque (Nm, negative) */
+function eval2ADEngineBrakeNm(rpm: number, electricalLoadOn: boolean): number {
+  return -(18 + (rpm / 1000) * 14 + (electricalLoadOn ? 5 : 0));
 }
 
 export interface SimulationRuntimeState {
   simTimeSec: number;
   crankAngleDeg: number;
   wheelAngleRad: number;
+  frontWheelAngleRad: number;
+  leftFrontWheelAngleRad: number;
+  rightFrontWheelAngleRad: number;
+  diffSpiderAngleRad: number;
+  frontWheelExtraRpm: number;
+  currentSteeringInput: number;
+  roadLateralDriftM: number;
+  smoothedLatAccelMps2: number;
+  flSuspCompMm: number;
+  frSuspCompMm: number;
+  rlSuspCompMm: number;
+  rrSuspCompMm: number;
   currentRpm: number;
   vehicleSpeedMps: number;      // Signed road speed (m/s: + forward, - reverse)
   ignitionState: IgnitionState; // 'off' | 'ig_on' | 'glow_preheat' | 'cranking' | 'running' | 'stalled'
@@ -57,6 +91,55 @@ export interface SimulationRuntimeState {
   currentVntPct: number;
   regenThermalProgress: number; // 0..1
   stalled: boolean;
+  // Live Chassis Suspension & Road Kinematics
+  roadTravelM: number;
+  smoothedAccelMps2: number;
+  frontSuspCompMm: number;
+  rearSuspCompMm: number;
+  // Mechanical Damage & Failure State (100 = brand new, 0 = destroyed)
+  valvetrainHealth: number;
+  gearboxHealth: number;
+  clutchHealth: number;
+  headGasketHealth: number;
+  turboHealth: number;
+  brakesHealth: number;
+  clutchTempC: number;
+  peakOverRevRpm: number;
+  prevGear: GearSelection;
+  prevIgnitionState: IgnitionState;
+  damageEventSeq: number;
+  damageCooldowns: Record<string, number>;
+  lastDamageEvent: DamageEvent | null;
+  damageEventLog: DamageEvent[];
+  // Trip Computer & 60L Diesel Tank State
+  fuelTankLiters: number;
+  tripDistanceKm: number;
+  tripVirtualDistKm: number;
+  tripVirtualFuelL: number;
+  // Cruise Control PI Integrator
+  cruiseIntegral: number;
+  // Automatic Drag / Elasticity / Braking Performance Box State
+  accelArmed: boolean;
+  accelRunning: boolean;
+  accelTimerSec: number;
+  accelDistM: number;
+  zeroTo60Sec: number | null;
+  zeroTo100Sec: number | null;
+  zeroTo160Sec: number | null;
+  quarterMileSec: number | null;
+  quarterMileTrapKmh: number | null;
+  elastArmed: boolean;
+  elastRunning: boolean;
+  elastTimerSec: number;
+  eightyTo120Sec: number | null;
+  brakeTestArmed: boolean;
+  brakeTestRunning: boolean;
+  brakeTestTimerSec: number;
+  brakeTestDistM: number;
+  hundredToZeroSec: number | null;
+  hundredToZeroMeters: number | null;
+  // Open-World 4-Wheel Rigid-Body Proving Ground State
+  openWorld: OpenWorldPhysicsState;
 }
 
 export function createInitialRuntimeState(): SimulationRuntimeState {
@@ -64,6 +147,18 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
     simTimeSec: 0,
     crankAngleDeg: 0,
     wheelAngleRad: 0,
+    frontWheelAngleRad: 0,
+    leftFrontWheelAngleRad: 0,
+    rightFrontWheelAngleRad: 0,
+    diffSpiderAngleRad: 0,
+    frontWheelExtraRpm: 0,
+    currentSteeringInput: 0,
+    roadLateralDriftM: 0,
+    smoothedLatAccelMps2: 0,
+    flSuspCompMm: 0,
+    frSuspCompMm: 0,
+    rlSuspCompMm: 0,
+    rrSuspCompMm: 0,
     currentRpm: 980,
     vehicleSpeedMps: 0,
     ignitionState: 'running',
@@ -89,6 +184,49 @@ export function createInitialRuntimeState(): SimulationRuntimeState {
     currentVntPct: 78,
     regenThermalProgress: 0,
     stalled: false,
+    roadTravelM: 0,
+    smoothedAccelMps2: 0,
+    frontSuspCompMm: 0,
+    rearSuspCompMm: 0,
+    valvetrainHealth: 100,
+    gearboxHealth: 100,
+    clutchHealth: 100,
+    headGasketHealth: 100,
+    turboHealth: 100,
+    brakesHealth: 100,
+    clutchTempC: 28,
+    peakOverRevRpm: 0,
+    prevGear: 0,
+    prevIgnitionState: 'running',
+    damageEventSeq: 0,
+    damageCooldowns: {},
+    lastDamageEvent: null,
+    damageEventLog: [],
+    fuelTankLiters: 48.0,
+    tripDistanceKm: 0,
+    tripVirtualDistKm: 2.0,
+    tripVirtualFuelL: 0.136, // Starts at realistic 6.8 L/100km mixed baseline
+    cruiseIntegral: 0,
+    accelArmed: true,
+    accelRunning: false,
+    accelTimerSec: 0,
+    accelDistM: 0,
+    zeroTo60Sec: null,
+    zeroTo100Sec: null,
+    zeroTo160Sec: null,
+    quarterMileSec: null,
+    quarterMileTrapKmh: null,
+    elastArmed: true,
+    elastRunning: false,
+    elastTimerSec: 0,
+    eightyTo120Sec: null,
+    brakeTestArmed: false,
+    brakeTestRunning: false,
+    brakeTestTimerSec: 0,
+    brakeTestDistM: 0,
+    hundredToZeroSec: null,
+    hundredToZeroMeters: null,
+    openWorld: createInitialOpenWorldState(0, 0, 0),
   };
 }
 
@@ -107,7 +245,8 @@ export function stepEngineSimulation(
   faults: FaultState,
   dtSec: number,
   timeScale: number,
-  paused: boolean
+  paused: boolean,
+  worldMode: WorldMode = 'lab_stand'
 ): { nextRuntime: SimulationRuntimeState; telemetry: TelemetryFrame } {
   const dt = clamp(dtSec, 0.001, 0.05);
   const simTimeSec = runtime.simTimeSec + (paused ? 0 : dt);
@@ -118,6 +257,7 @@ export function stepEngineSimulation(
     controls.tsbMaf3000Test ||
     controls.tsbPluggedHoseRegenTest ||
     controls.soxSulfurRegenActive;
+  const isOpenWorld = worldMode === 'open_world' && !isDynoLock;
 
   const isKeyOff = controls.ignitionKey === 'off';
   const isKoeoForced = controls.keyOnEngineOff || (isDynoLock && controls.targetRpm <= 0);
@@ -184,8 +324,95 @@ export function stepEngineSimulation(
   let clutchSlipPct = 0;
   let calculatedLoadPct = 0;
 
+  // --- DAMAGE SYSTEM STATE ---
+  const damageEnabled = controls.damageEnabled !== false && !isDynoLock;
+  let valvetrainHealth = runtime.valvetrainHealth;
+  let gearboxHealth = runtime.gearboxHealth;
+  let clutchHealth = runtime.clutchHealth;
+  let headGasketHealth = runtime.headGasketHealth;
+  let turboHealth = runtime.turboHealth;
+  let brakesHealth = runtime.brakesHealth;
+  let clutchTempC = runtime.clutchTempC;
+  let peakOverRevRpm = runtime.peakOverRevRpm;
+  let damageEventSeq = runtime.damageEventSeq;
+  const damageCooldowns: Record<string, number> = { ...runtime.damageCooldowns };
+  let lastDamageEvent: DamageEvent | null = runtime.lastDamageEvent;
+  let damageEventLog: DamageEvent[] = runtime.damageEventLog;
+
+  const pushDamageEvent = (
+    key: string,
+    cooldownSec: number,
+    part: DamagePartId,
+    title: string,
+    detail: string,
+    severity: DamageSeverity,
+    damageDeltaPct: number
+  ) => {
+    const lastTs = damageCooldowns[key] ?? -999;
+    if (simTimeSec - lastTs < cooldownSec && severity !== 'destroyed') return;
+    damageCooldowns[key] = simTimeSec;
+    damageEventSeq += 1;
+    const ev: DamageEvent = {
+      id: damageEventSeq,
+      part,
+      title,
+      detail,
+      severity,
+      damageDeltaPct: Number(damageDeltaPct.toFixed(1)),
+      timestampSec: Number(simTimeSec.toFixed(1)),
+    };
+    lastDamageEvent = ev;
+    damageEventLog = [ev, ...damageEventLog].slice(0, 12);
+  };
+
+  let engineDestroyed = damageEnabled && (valvetrainHealth <= 0 || headGasketHealth <= 0);
+  let gearboxDestroyed = damageEnabled && gearboxHealth <= 0;
+  let clutchDestroyed = damageEnabled && clutchHealth <= 0;
+  let fuelTankLiters = runtime.fuelTankLiters;
+  const outOfFuel = fuelTankLiters <= 0.01 && !isDynoLock;
+
+  // Toyota Avensis T25 C1201 Logic: Any major Engine DTC disables VSC, TRC & Cruise Control automatically!
+  const c1201VscTrcDisabled =
+    faults.diffPressurePipe1Clog > 0.45 ||
+    Math.abs(faults.diffPressureSensorOffsetKpa) > 0.45 ||
+    faults.dpnrClogRatio > 0.52 ||
+    faults.egrPassageClogRatio > 0.4 ||
+    faults.egrStuckOpen > 0.35 ||
+    faults.boostLeakRatio > 0.3 ||
+    (faults.vacuumLeakRatio ?? 0) > 0.35 ||
+    faults.railLeakRatio > 0.35 ||
+    faults.scvSticking > 0.45 ||
+    faults.fifthInjectorFault > 0.45;
+
+  const roadSurface = controls.roadSurface ?? 'dry';
+  const baseWeatherMu = roadSurface === 'snow' ? 0.24 : roadSurface === 'wet' ? 0.62 : 0.96;
+  const surfaceMu = isOpenWorld ? Math.min(baseWeatherMu, runtime.openWorld.lastEffectiveMu) : baseWeatherMu;
+  const trcSwitchOn = controls.trcEnabled !== false;
+  const trcEffectiveActive = trcSwitchOn && !c1201VscTrcDisabled;
+  let wheelSlipPct = 0;
+  let frontWheelExtraRpm = runtime.frontWheelExtraRpm;
+  let trcIntervening = false;
+  let absIntervening = false;
+  let cruiseActiveNow = false;
+  let cruiseThrottlePct = 0;
+  let cruiseIntegral = runtime.cruiseIntegral;
+
   // Handle key transitions
   if (isKeyOff) {
+    // Hot turbo shutdown check (turning ignition OFF while exhaust manifold > 460°C cooks bearing oil!)
+    if (damageEnabled && runtime.prevIgnitionState === 'running' && runtime.currentExhManifoldC > 460) {
+      const dmg = clamp((runtime.currentExhManifoldC - 440) * 0.08, 6, 22);
+      turboHealth = clamp(turboHealth - dmg, 0, 100);
+      pushDamageEvent(
+        'hot_turbo_off',
+        2.5,
+        'turbo',
+        'Qaynar Turbo Söndürüldü!',
+        `Egzoz ${Math.round(runtime.currentExhManifoldC)}°C ikən mühərriki söndürdün — turbo milində yağ yandı (-${dmg.toFixed(0)}%).`,
+        turboHealth <= 0 ? 'destroyed' : 'critical',
+        dmg
+      );
+    }
     ignitionState = 'off';
     preheatTimerSec = 0;
     crankTimerSec = 0;
@@ -196,7 +423,22 @@ export function stepEngineSimulation(
     crankTimerSec = 0;
     stallReason = null;
   } else if (controls.ignitionKey === 'start') {
-    if (ignitionState !== 'running' && ignitionState !== 'glow_preheat' && ignitionState !== 'cranking') {
+    if (outOfFuel) {
+      ignitionState = 'stalled';
+      stallReason = '⛽ Yanacaq çəni boşdur (0.0 L)! Ayarlardan 60L dizel doldurun.';
+      stallShudder = 0.55;
+      preheatTimerSec = 0;
+      crankTimerSec = 0;
+    } else if (engineDestroyed) {
+      ignitionState = 'stalled';
+      stallReason =
+        valvetrainHealth <= 0
+          ? 'Mühərrik dağılıb (Money Shift — klapan/şatun əyilib)! Təmir etmədən işə düşməz.'
+          : 'Başlıq araqatı yanıb / mühərrik sıxılıb! Təmir etmədən işə düşməz.';
+      stallShudder = 0.65;
+      preheatTimerSec = 0;
+      crankTimerSec = 0;
+    } else if (ignitionState !== 'running' && ignitionState !== 'glow_preheat' && ignitionState !== 'cranking') {
       if (inGear && clutchEngagement > 0.35 && !isDynoLock) {
         ignitionState = 'stalled';
         stallReason = `Ötürmədə (${gearSpec.label}) muftanı basmadan işə salmaq olmaz! Neytrala (N) atın və ya Muftanı basın.`;
@@ -216,6 +458,47 @@ export function stepEngineSimulation(
     stallReason = null;
   }
 
+  // --- GEAR SHIFT ABUSE DETECTION (EA60 Synchro Grind & Reverse-at-Speed!) ---
+  if (damageEnabled && !paused && gear !== runtime.prevGear && gear !== 0) {
+    const prevSpec = EA60_GEARS[runtime.prevGear] ?? EA60_GEARS[0];
+    const oppositeDirectionShift =
+      (gear === -1 && vehicleSpeedMps > 1.7) || (gear > 0 && vehicleSpeedMps < -1.7);
+
+    if (oppositeDirectionShift) {
+      const speedKmh = Math.abs(vehicleSpeedMps) * 3.6;
+      const clutchMult = clutchPedal < 0.45 ? 1.35 : 0.9;
+      const dmg = clamp((16 + speedKmh * 0.72) * clutchMult, 18, 70);
+      gearboxHealth = clamp(gearboxHealth - dmg, 0, 100);
+      gearboxDestroyed = gearboxHealth <= 0;
+      stallShudder = 1.0;
+      pushDamageEvent(
+        'reverse_crash',
+        0.4,
+        'gearbox',
+        gearboxDestroyed ? 'EA60 Şanzıman Dağıldı!' : 'Hərəkətdə Əks Ötürmə!',
+        `${speedKmh.toFixed(0)} km/h sürətdə ${prevSpec.label}→${gearSpec.label} keçidi dişliləri qırdı (-${dmg.toFixed(0)}%).`,
+        gearboxDestroyed ? 'destroyed' : 'critical',
+        dmg
+      );
+    } else if (clutchPedal < 0.45 && (currentRpm > 300 || Math.abs(vehicleSpeedMps) > 1.0)) {
+      const expectedRpm = Math.abs((vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60 * signedOverallRatio);
+      const mismatch = Math.abs(currentRpm - expectedRpm);
+      const dmg = clamp(6 + mismatch / 320, 6, 20);
+      gearboxHealth = clamp(gearboxHealth - dmg, 0, 100);
+      gearboxDestroyed = gearboxHealth <= 0;
+      stallShudder = Math.max(stallShudder, 0.58);
+      pushDamageEvent(
+        'no_clutch_shift',
+        0.35,
+        'gearbox',
+        gearboxDestroyed ? 'EA60 Sinxronizator Dağıldı!' : 'Muftasız Ötürmə (Cırılma)!',
+        `Muftanı basmadan ${prevSpec.label}→${gearSpec.label} atdın — EA60 sinxronizatoru zərər gördü (-${dmg.toFixed(0)}%).`,
+        gearboxDestroyed ? 'destroyed' : 'warning',
+        dmg
+      );
+    }
+  }
+
   // Smooth idle governor ramp from 1,000 RPM cold (<30°C) down to 800 RPM warm (>=72°C)!
   const coldIdleAdd = Math.round(clamp((72 - liveCoolantC) / 48, 0, 1) * 210);
   const minIdleRpm =
@@ -227,9 +510,47 @@ export function stepEngineSimulation(
       ? Math.max(800 + coldIdleAdd, 1000)
       : 800 + coldIdleAdd;
 
-  const effectiveThrottle = controls.tsbMaf3000Test ? 0.06 : clamp(controls.throttle, 0, 1);
-  const brakePedal = clamp(controls.brakePedalPct ?? 0, 0, 1);
-  const roadGradeRad = Math.atan((controls.roadGradePct ?? 0) / 100);
+  const driverThrottle = controls.tsbMaf3000Test ? 0.06 : clamp(controls.throttle, 0, 1);
+  const handbrakeActive = Boolean(controls.handbrake);
+  const brakePedal = clamp(
+    Math.max(controls.brakePedalPct ?? 0, handbrakeActive && Math.abs(vehicleSpeedMps) < 1.2 ? 0.65 : 0),
+    0,
+    1
+  );
+  const activeRoadGradePct = isOpenWorld
+    ? clamp(runtime.openWorld.lastTerrainGradePct, -24, 24)
+    : clamp(controls.roadGradePct ?? 0, -12, 18);
+  const roadGradeRad = Math.atan(activeRoadGradePct / 100);
+
+  // Toyota T25 Cruise Control PI Regulator (operates >=38 km/h in gears 3..6, cancels on Brake/Clutch/C1201!)
+  const speedKmhPre = Math.abs(vehicleSpeedMps) * 3.6;
+  const cruisePermitted =
+    Boolean(controls.cruiseActive) &&
+    !isDynoLock &&
+    !c1201VscTrcDisabled &&
+    !outOfFuel &&
+    ignitionState === 'running' &&
+    gear >= 3 &&
+    clutchPedal < 0.18 &&
+    brakePedal < 0.04 &&
+    speedKmhPre >= 36;
+
+  if (cruisePermitted) {
+    cruiseActiveNow = true;
+    const targetKmh = clamp(controls.cruiseTargetKmh ?? 90, 40, 200);
+    const errKmh = targetKmh - speedKmhPre;
+    if (!paused) {
+      cruiseIntegral = clamp(cruiseIntegral + errKmh * dt * 0.028, -0.15, 0.88);
+    }
+    const piOut = clamp(0.14 + errKmh * 0.055 + cruiseIntegral + Math.max(0, activeRoadGradePct) * 0.025, 0, 0.96);
+    cruiseThrottlePct = Math.round(piOut * 100);
+  } else {
+    cruiseIntegral = 0;
+  }
+
+  const effectiveThrottle = cruiseActiveNow
+    ? Math.max(driverThrottle, cruiseThrottlePct / 100)
+    : driverThrottle;
 
   const requiredPreheatSec = liveCoolantC < 50 || controls.coldStartMode ? 1.15 : 0.35;
   const requiredCrankSec = liveCoolantC < 50 || controls.coldStartMode ? 1.55 : 1.15;
@@ -294,109 +615,209 @@ export function stepEngineSimulation(
       engineTorqueNm = eval2ADMaxTorqueNm(currentRpm) * (calculatedLoadPct / 100);
     }
   } else {
-    // --- REALISTIC 2AD-FHV + EA60 6MT COUPLED DRIVETRAIN PHYSICS ---
-    // 1. Fault health multiplier (DPNR clog / boost leak / compression loss reduce real output torque!)
+    // --- REALISTIC 2AD-FHV + EA60 6MT COUPLED DRIVETRAIN PHYSICS (Factory 177 PS / 400 Nm, 0–100 ~8.6s, Top ~220 km/h) ---
+    // 1. Fault + Mechanical Damage health multiplier
+    const dmgTorqueMult = damageEnabled
+      ? lerp(0.32, 1.0, valvetrainHealth / 100) *
+        lerp(0.45, 1.0, headGasketHealth / 100) *
+        lerp(0.58, 1.0, turboHealth / 100)
+      : 1.0;
     const healthTorqueMult =
       (1 - faults.dpnrClogRatio * 0.35) *
       (1 - faults.boostLeakRatio * 0.28) *
       (1 - avgCompLoss * 0.45) *
-      (1 - faults.railLeakRatio * 0.6);
+      (1 - faults.railLeakRatio * 0.6) *
+      dmgTorqueMult;
 
-    // 2. ECU Idle Speed Controller (ISC) adds automatic fuel below target idle so engine idles cleanly at 800 RPM!
-    const targetIdle = minIdleRpm + (startupFlareSec > 0 ? startupFlareSec * 360 : 0);
+    // 2. ECU Idle Speed Controller (ISC) adds smooth fuel below target idle so engine holds ~800 RPM cleanly
+    const targetIdle = minIdleRpm + (startupFlareSec > 0 ? startupFlareSec * 320 : 0);
     const idleError = targetIdle - currentRpm;
-    const iscFuelDemand = clamp(0.11 + idleError * 0.0014, 0.0, 0.42);
-    const governorCut = currentRpm > 4550 ? clamp((4700 - currentRpm) / 150, 0, 1) : 1;
+    const iscFuelDemand = currentRpm < targetIdle + 140 ? clamp(0.06 + idleError * 0.0014, 0.0, 0.36) : 0;
+    const governorCut = currentRpm > 4550 ? clamp((4750 - currentRpm) / 200, 0, 1) : 1;
     const totalFuelDemand = clamp(Math.max(effectiveThrottle, iscFuelDemand) * governorCut, 0, 1);
 
-    const maxTorqueAtRpm = eval2ADMaxTorqueNm(currentRpm) * healthTorqueMult;
-    const grossEngineTorqueNm = maxTorqueAtRpm * totalFuelDemand;
-    // Internal engine pumping + accessory friction (increases with RPM)
-    const frictionTorqueNm = 24 + (currentRpm / 1000) * 14 + (controls.electricalLoadOn ? 7 : 0);
-    const faultDisturbNm = scvOsc * 28 - airBubblePulse * 48;
-    const netEngineTorqueNm = grossEngineTorqueNm - frictionTorqueNm + faultDisturbNm;
-    engineTorqueNm = Math.max(0, grossEngineTorqueNm);
+    // Mild realistic turbo boost spool coupling (instant low-end diesel grunt + full 400 Nm as boost builds)
+    const boostBuildNorm = clamp((runtime.currentMapKpa - 101.3) / 95, 0, 1);
+    const turboSpoolMult = currentRpm < 1500 ? 0.86 + 0.14 * boostBuildNorm : 0.78 + 0.22 * boostBuildNorm;
 
-    // 3. Vehicle longitudinal forces (Avensis T25 Wagon curb mass = 1,525 kg, CdA = 0.66 m², Crr = 0.013)
-    const vehicleMassKg = 1525;
+    // DIN NET flywheel torque curve already includes internal friction at full load;
+    // blend cleanly between engine braking (at 0% fuel) and DIN NET torque (at 100% fuel)!
+    const maxNetTorqueAtRpm = eval2ADMaxTorqueNm(currentRpm) * healthTorqueMult * turboSpoolMult;
+    const engineBrakeTorqueNm = eval2ADEngineBrakeNm(currentRpm, controls.electricalLoadOn);
+    const faultDisturbNm = scvOsc * 28 - airBubblePulse * 48;
+    const netEngineTorqueNm =
+      lerp(engineBrakeTorqueNm, maxNetTorqueAtRpm, totalFuelDemand) + faultDisturbNm;
+    engineTorqueNm = Math.max(0, netEngineTorqueNm);
+
+    // 3. Vehicle longitudinal forces & Weather-Dependent Tire Grip (Dry μ=0.85, Wet μ=0.49, Snow/Ice μ=0.21)
+    const vehicleMassKg = 1620;
+    const engineInertiaKgM2 = 0.28; // Crankshaft + pistons + LuK DMF flywheel
+    const drivetrainEff = 0.89 * (damageEnabled ? lerp(0.75, 1.0, gearboxHealth / 100) : 1.0);
     const tireRadiusM = TIRE_CIRCUMFERENCE_M / (2 * Math.PI); // 0.316 m
+
+    // Dynamic Front-Axle Normal Force (shifts rearward on uphill/acceleration -> real FWD traction loss!)
+    const approxNormalN = vehicleMassKg * 9.81 * Math.cos(roadGradeRad);
+    const approxGradeShiftN = vehicleMassKg * 9.81 * Math.sin(roadGradeRad) * (0.56 / 2.7);
+    const approxAccelShiftN = vehicleMassKg * runtime.smoothedAccelMps2 * (0.56 / 2.7);
+    const dynFrontNormalN = clamp(approxNormalN * 0.61 - approxGradeShiftN - approxAccelShiftN, 1800, 13800);
+    const maxTireTractionN = dynFrontNormalN * surfaceMu;
+
     const vAbs = Math.abs(vehicleSpeedMps);
     const vSign = vehicleSpeedMps >= 0 ? 1 : -1;
-    const rollingForceN = vAbs > 0.02 ? vSign * (vehicleMassKg * 9.81 * 0.013) : 0;
-    const aeroForceN = vSign * 0.5 * 1.225 * 0.66 * vAbs * vAbs;
+    const rollingCrr = roadSurface === 'snow' ? 0.018 : roadSurface === 'wet' ? 0.0135 : 0.012;
+    const steerScrubCrr = Math.abs(runtime.currentSteeringInput ?? 0) * 0.012;
+    const rollingForceN = vAbs > 0.02 ? vSign * (vehicleMassKg * 9.81 * (rollingCrr + steerScrubCrr)) : 0;
+    const aeroForceN = vSign * 0.5 * 1.225 * 0.685 * vAbs * vAbs;
     const gradeForceN = vehicleMassKg * 9.81 * Math.sin(roadGradeRad);
-    const brakeForceN = vAbs > 0.02 ? vSign * (brakePedal * 11500) : 0;
 
-    if (!inGear || clutchEngagement < 0.03) {
-      // --- NEUTRAL OR CLUTCH DISENGAGED: Engine revs freely against LuK DMF flywheel inertia! ---
-      const flywheelInertia = 0.24; // kg·m²
-      // Target free-rev RPM scales naturally with gas pedal (0% -> 800 RPM, 50% -> 2850 RPM, 100% -> 4600 RPM)
+    // Brake Fade + 4-Wheel ABS Road Grip Limit! (Avensis T25 295mm ventilated discs: 100–0 dry ~38.5 m)
+    const liveBrakeFadeRatio = damageEnabled ? clamp((runtime.currentBrakeRotorC - 305) / 140, 0, 0.55) : 0;
+    const brakeHealthMult = damageEnabled ? lerp(0.45, 1.0, brakesHealth / 100) : 1.0;
+    const effectiveBrakeMaxN = 16800 * (1 - liveBrakeFadeRatio) * brakeHealthMult;
+    const requestedBrakeN = brakePedal * effectiveBrakeMaxN;
+    const maxRoadBrakeGripN = approxNormalN * surfaceMu * 1.05;
+    let appliedBrakeMagN = requestedBrakeN;
+    if (vAbs > 1.2 && brakePedal > 0.08 && requestedBrakeN > maxRoadBrakeGripN) {
+      absIntervening = true;
+      const absPulse = 0.92 + 0.07 * Math.sin(t * 88); // 14 Hz Bosch/Toyota ABS hydraulic modulation!
+      appliedBrakeMagN = maxRoadBrakeGripN * absPulse;
+      stallShudder = Math.max(stallShudder, 0.22);
+      if (cruiseActiveNow) cruiseActiveNow = false;
+    }
+    const brakeForceN = vAbs > 0.02 ? vSign * appliedBrakeMagN : 0;
+
+    if (outOfFuel) {
+      ignitionState = 'stalled';
+      stallReason = '⛽ Yanacaq bitdi (0.0 L)! Mühərrik dayandı.';
+      stallShudder = 0.7;
+      currentRpm = Math.min(currentRpm, 180);
+    } else if (!inGear || clutchEngagement < 0.03 || gearboxDestroyed) {
+      // --- NEUTRAL, CLUTCH DISENGAGED, OR DESTROYED GEARBOX: Engine revs freely! ---
+      frontWheelExtraRpm = lerp(frontWheelExtraRpm, 0, clamp(dt * 8, 0, 1));
       const freeRevTarget = clamp(
-        targetIdle + Math.pow(effectiveThrottle, 0.88) * (4600 - targetIdle) + scvOsc * 140 - airBubblePulse * 210,
+        targetIdle + Math.pow(effectiveThrottle, 0.88) * (4650 - targetIdle) + scvOsc * 140 - airBubblePulse * 210,
         420,
-        4650
+        4700
       );
-      const revRate = freeRevTarget > currentRpm ? 4.8 : 2.6; // Diesel revs up briskly, engine-brakes smoothly down
-      currentRpm = lerp(currentRpm, freeRevTarget, clamp(dt * revRate, 0, 1));
-      // Slight flywheel torque impulse check
-      const accelTerm = (netEngineTorqueNm / flywheelInertia) * (30 / Math.PI) * dt * 0.04;
-      currentRpm = clamp(currentRpm + accelTerm, 0, 4700);
+      const revRate = freeRevTarget > currentRpm ? 4.8 : 2.6;
+      currentRpm = lerp(runtime.currentRpm, freeRevTarget, clamp(dt * revRate, 0, 1));
 
       // Vehicle coasts freely with rolling + aero + grade + brake forces
       const netRoadForceN = -(rollingForceN + aeroForceN + gradeForceN + brakeForceN);
       const nextV = vehicleSpeedMps + (netRoadForceN / vehicleMassKg) * dt;
       vehicleSpeedMps = brakePedal > 0.05 && Math.sign(nextV) !== Math.sign(vehicleSpeedMps) ? 0 : nextV;
-      if (Math.abs(vehicleSpeedMps) < 0.04 && Math.abs(controls.roadGradePct ?? 0) < 0.5) {
+      if (Math.abs(vehicleSpeedMps) < 0.04 && Math.abs(activeRoadGradePct) < 0.5) {
         vehicleSpeedMps = 0;
       }
 
       clutchSlipPct = inGear ? 100 : 0;
-      // In Neutral, real ECU Calculated Load is low (~12–34%) because there is NO road load!
       const revAccelLoad = clamp((freeRevTarget - currentRpm) / 900, 0, 1) * 28;
       calculatedLoadPct = clamp(12 + effectiveThrottle * 20 + revAccelLoad, 8, 48);
     } else {
-      // --- IN GEAR WITH CLUTCH ENGAGING / ENGAGED: True coupled Engine <-> Clutch <-> EA60 <-> Wheels! ---
+      // --- IN GEAR WITH CLUTCH ENGAGING / LOCKED: True Rigid-Body Coupled Drivetrain + FWD Wheelspin/TRC! ---
       const wheelRpmFromCar = (vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60;
-      const transMatchedEngineRpm = wheelRpmFromCar * signedOverallRatio; // Positive when car moves in gear's direction!
-      const rpmSlip = currentRpm - transMatchedEngineRpm; // >0 engine spinning faster than gearbox input
+      const transMatchedEngineRpm = wheelRpmFromCar * signedOverallRatio;
+      const rpmSlip = currentRpm - transMatchedEngineRpm;
 
-      // Clutch capacity scales with engagement (LuK SAC 240 mm diesel clutch max ~460 Nm)
-      const maxClutchTorqueNm = 460 * Math.pow(clutchEngagement, 1.35);
-      // Clutch transfers torque proportional to slip speed, clamped to maxClutchTorqueNm
-      const clutchTransferredTorqueNm = clamp(rpmSlip * 1.45 * clutchEngagement, -maxClutchTorqueNm, maxClutchTorqueNm);
+      // LuK SAC 240 mm diesel clutch max holding torque ~480 Nm (degrades realistically as clutch burns!)
+      const clutchWearMult = damageEnabled ? lerp(0.12, 1.0, clutchHealth / 100) : 1.0;
+      const maxClutchTorqueNm = 480 * clutchWearMult * Math.pow(clutchEngagement, 1.35);
+      const clutchLocked =
+        !clutchDestroyed &&
+        clutchEngagement >= 0.85 &&
+        Math.abs(rpmSlip) < 180 &&
+        Math.abs(netEngineTorqueNm) <= maxClutchTorqueNm;
 
-      // Drive force at the front 205/55 R16 tires (signed by gear direction!)
-      const driveForceN = (clutchTransferredTorqueNm * signedOverallRatio * 0.92) / tireRadiusM;
       const resistForceN = rollingForceN + aeroForceN + gradeForceN + brakeForceN;
-      const netCarForceN = driveForceN - resistForceN;
-      const nextV = vehicleSpeedMps + (netCarForceN / vehicleMassKg) * dt;
+      let transferredTorqueNm: number;
 
-      // Prevent foot brake from reversing car direction when braking to a stop
-      if (brakePedal > 0.1 && Math.abs(vehicleSpeedMps) < 0.35 && Math.abs(driveForceN) < brakePedal * 11500) {
-        vehicleSpeedMps = 0;
-      } else {
-        vehicleSpeedMps = clamp(nextV, -14, 62); // -50 km/h Reverse .. +223 km/h Top Speed (6th gear)
-      }
+      // Helper applying FWD Tire Grip limit, TRC intervention, or real Wheelspin flare!
+      const resolveTireTraction = (rawDriveN: number): number => {
+        if (Math.abs(rawDriveN) <= maxTireTractionN || effectiveThrottle < 0.06) {
+          frontWheelExtraRpm = lerp(frontWheelExtraRpm, 0, clamp(dt * 9, 0, 1));
+          wheelSlipPct = Math.round(clamp((frontWheelExtraRpm / Math.max(80, Math.abs(wheelRpmFromCar) + frontWheelExtraRpm)) * 100, 0, 100));
+          return rawDriveN;
+        }
+        const dirSign = Math.sign(rawDriveN);
+        if (trcEffectiveActive) {
+          // Toyota TRC intervenes: trims fuel & pulses front brake to keep tire at ~6% peak-grip slip!
+          trcIntervening = true;
+          if (cruiseActiveNow) cruiseActiveNow = false;
+          frontWheelExtraRpm = lerp(frontWheelExtraRpm, 18, clamp(dt * 10, 0, 1));
+          wheelSlipPct = 6 + Math.round(Math.abs(Math.sin(t * 24)) * 3);
+          return dirSign * maxTireTractionN * 0.95;
+        } else {
+          // TRC OFF (manual button OR disabled by C1201 fault!): Front tires break loose & spin!
+          const excessRatio = (Math.abs(rawDriveN) - maxTireTractionN) / Math.max(400, maxTireTractionN);
+          const targetSpinRpm = clamp(excessRatio * 460, 35, 1150);
+          frontWheelExtraRpm = lerp(frontWheelExtraRpm, targetSpinRpm, clamp(dt * 7.5, 0, 1));
+          wheelSlipPct = Math.round(
+            clamp((frontWheelExtraRpm / Math.max(60, Math.abs(wheelRpmFromCar) + frontWheelExtraRpm)) * 100, 8, 100)
+          );
+          // Kinetic sliding tire friction is ~22% lower than static peak grip!
+          return dirSign * maxTireTractionN * 0.78;
+        }
+      };
 
-      // Reaction torque from the clutch slows/loads the crankshaft!
-      const crankAccelRpmPerSec = ((netEngineTorqueNm - clutchTransferredTorqueNm) / 0.26) * (30 / Math.PI);
-      currentRpm += crankAccelRpmPerSec * dt;
+      if (clutchLocked) {
+        // ZERO CLUTCH SLIP RIGID COUPLING
+        transferredTorqueNm = netEngineTorqueNm;
+        const absG = Math.abs(signedOverallRatio);
+        const effMassKg = vehicleMassKg + engineInertiaKgM2 * Math.pow(absG / tireRadiusM, 2);
+        const rawDriveForceN = (netEngineTorqueNm * signedOverallRatio * drivetrainEff) / tireRadiusM;
+        const driveForceN = resolveTireTraction(rawDriveForceN);
+        if (trcIntervening) {
+          engineTorqueNm = Math.round(engineTorqueNm * clamp(maxTireTractionN / Math.max(1, Math.abs(rawDriveForceN)), 0.25, 0.95));
+        }
+        const netCarForceN = driveForceN - resistForceN;
+        const nextV = vehicleSpeedMps + (netCarForceN / effMassKg) * dt;
 
-      // When clutch is firmly engaged (>0.82), lock crankshaft smoothly to wheel speed (zero rubber-banding!)
-      if (clutchEngagement > 0.82) {
+        if (brakePedal > 0.1 && Math.abs(vehicleSpeedMps) < 0.35 && Math.abs(driveForceN) < appliedBrakeMagN) {
+          vehicleSpeedMps = 0;
+        } else {
+          vehicleSpeedMps = clamp(nextV, -16, 72);
+        }
+
+        // Wheels dictate crank RPM (+ wheelspin flare if front tires are spinning without TRC!)
         const lockedRpm = ((vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60) * signedOverallRatio;
-        currentRpm = lerp(currentRpm, Math.max(0, lockedRpm), clamp(dt * 14, 0, 1));
+        const spinEngineFlare = !trcEffectiveActive && frontWheelExtraRpm > 5
+          ? Math.min(4620 - Math.max(0, lockedRpm), frontWheelExtraRpm * absG * 0.42)
+          : 0;
+        currentRpm = clamp(lockedRpm + Math.max(0, spinEngineFlare), 0, 9500);
+        clutchSlipPct = 0;
+      } else {
+        // ACTIVE CLUTCH SLIP (Launch / Gear Shift / Money-Shift Spin-Up / Burnt Clutch Slip)
+        transferredTorqueNm = clamp(rpmSlip * 2.4 * clutchEngagement, -maxClutchTorqueNm, maxClutchTorqueNm);
+        const rawDriveForceN = (transferredTorqueNm * signedOverallRatio * drivetrainEff) / tireRadiusM;
+        const driveForceN = resolveTireTraction(rawDriveForceN);
+        const netCarForceN = driveForceN - resistForceN;
+        const nextV = vehicleSpeedMps + (netCarForceN / vehicleMassKg) * dt;
+
+        if (brakePedal > 0.1 && Math.abs(vehicleSpeedMps) < 0.35 && Math.abs(driveForceN) < appliedBrakeMagN) {
+          vehicleSpeedMps = 0;
+        } else {
+          vehicleSpeedMps = clamp(nextV, -16, 72);
+        }
+
+        const crankAccelRpmPerSec = ((netEngineTorqueNm - transferredTorqueNm) / engineInertiaKgM2) * (30 / Math.PI);
+        // Upper cap allows mechanical over-rev up to 9,500 RPM during a Money Shift (wheels driving crank!)
+        const maxAllowedRpm = Math.max(4750, transMatchedEngineRpm + 200);
+        currentRpm = clamp(currentRpm + crankAccelRpmPerSec * dt, 0, Math.min(9500, maxAllowedRpm));
+        clutchSlipPct = clamp((Math.abs(rpmSlip) / Math.max(400, currentRpm)) * 100 * (1 - clutchEngagement * 0.45), 0, 100);
+
+        // Real LuK SAC Clutch Thermal Dissipation: P_slip = |T * Δω| (Watts)
+        if (damageEnabled && !paused && Math.abs(rpmSlip) > 120) {
+          const slipWatts = Math.abs(transferredTorqueNm) * Math.abs(rpmSlip) * (Math.PI / 30);
+          clutchTempC = clamp(clutchTempC + (slipWatts / 2000) * dt, 25, 520);
+        }
       }
 
-      // Clutch slip readout (0..100%)
-      clutchSlipPct = clamp((Math.abs(rpmSlip) / Math.max(400, currentRpm)) * 100 * (1 - clutchEngagement * 0.5), 0, 100);
-
-      // Realistic ECU Calculated Load in gear: combines throttle, clutch/hill resistance & lugging!
-      const lugFactor = currentRpm < 1400 && effectiveThrottle > 0.25 ? 24 : 0;
-      const gradeLoad = Math.max(0, controls.roadGradePct ?? 0) * 2.2;
+      // Realistic ECU Calculated Load in gear: combines throttle, engine torque & hill resistance!
+      const lugFactor = currentRpm < 1400 && effectiveThrottle > 0.25 ? 20 : 0;
+      const gradeLoad = Math.max(0, activeRoadGradePct) * 2.0;
       calculatedLoadPct = clamp(
-        14 + totalFuelDemand * 76 + (Math.abs(clutchTransferredTorqueNm) / 400) * 18 + lugFactor + gradeLoad,
-        10,
+        10 + totalFuelDemand * 82 + (Math.max(0, transferredTorqueNm) / 400) * 14 + lugFactor + gradeLoad,
+        8,
         100
       );
 
@@ -438,6 +859,164 @@ export function stepEngineSimulation(
         }
       }
     }
+
+    // === CONTINUOUS MECHANICAL DAMAGE EVALUATION ===
+    if (damageEnabled && !paused) {
+      // A) MONEY SHIFT & MECHANICAL OVER-REV (>4,850 RPM!)
+      if (currentRpm > peakOverRevRpm) {
+        peakOverRevRpm = Math.round(currentRpm);
+      }
+      if (currentRpm > 4850) {
+        const isMoneyShift = currentRpm >= 5250;
+        const overRpm = currentRpm - 4850;
+        const dmgRate = isMoneyShift
+          ? 28 + Math.pow((currentRpm - 5200) / 350, 1.55) * 42
+          : (overRpm / 400) * 14;
+        const dmgStep = dmgRate * dt;
+        valvetrainHealth = clamp(valvetrainHealth - dmgStep, 0, 100);
+        stallShudder = Math.max(stallShudder, isMoneyShift ? 1.0 : 0.65);
+
+        if (valvetrainHealth <= 0) {
+          engineDestroyed = true;
+          ignitionState = 'stalled';
+          currentRpm = 0;
+          stallReason = `💥 MONEY SHIFT (${Math.round(peakOverRevRpm)} RPM)! Klapanlar porşenə vurdu — mühərrik dağıldı!`;
+          pushDamageEvent(
+            'money_shift_blown',
+            0.1,
+            'valvetrain',
+            'MONEY SHIFT! Mühərrik Dağıldı!',
+            `${Math.round(peakOverRevRpm)} RPM mexaniki hədd aşımı — klapanlar əyildi, şatun zədələndi!`,
+            'destroyed',
+            100
+          );
+        } else if (isMoneyShift) {
+          pushDamageEvent(
+            'money_shift',
+            1.4,
+            'valvetrain',
+            `MONEY SHIFT! ${Math.round(currentRpm)} RPM!`,
+            `Təkərlər mühərriki qırmızı xətdən (${Math.round(currentRpm)} RPM) yuxarı fırladır — klapan/zəncir ağır zərər görür!`,
+            'critical',
+            Math.max(5, dmgStep * 15)
+          );
+        } else {
+          pushDamageEvent(
+            'over_rev',
+            2.2,
+            'valvetrain',
+            `Mexaniki Hədd Aşımı (${Math.round(currentRpm)} RPM)`,
+            `Qırmızı xətt (4,750 RPM) keçildi — klapan yayları və zəncir aşınır.`,
+            'warning',
+            Math.max(1, dmgStep * 10)
+          );
+        }
+      }
+
+      // B) CLUTCH THERMAL BURN (>240°C)
+      if (clutchTempC > 240) {
+        const burnStep = (clutchTempC - 235) * 0.11 * dt;
+        clutchHealth = clamp(clutchHealth - burnStep, 0, 100);
+        clutchDestroyed = clutchHealth <= 0;
+        if (clutchDestroyed) {
+          pushDamageEvent(
+            'clutch_blown',
+            10,
+            'clutch',
+            'LuK Mufta Tam Yandı (0%)!',
+            `Mufta ${Math.round(clutchTempC)}°C-də sürtünmə qatını itirdi — artıq gücü ötürmür (sürüşür).`,
+            'destroyed',
+            100
+          );
+        } else {
+          pushDamageEvent(
+            'clutch_burn',
+            3.0,
+            'clutch',
+            `Mufta Yanır (${Math.round(clutchTempC)}°C)!`,
+            `Yarım mufta/sürüşmə LuK SAC diskini yandırır (Sağlamlıq: ${clutchHealth.toFixed(0)}%).`,
+            clutchTempC > 340 ? 'critical' : 'warning',
+            Math.max(2, burnStep * 15)
+          );
+        }
+      }
+
+      // C) COLD ENGINE ABUSE (<50°C high RPM/load) & OVERHEATING (>100°C)
+      if (liveCoolantC < 50 && (currentRpm > 3050 || (calculatedLoadPct > 74 && currentRpm > 2350))) {
+        const coldSeverity = clamp((50 - liveCoolantC) / 30, 0.25, 1.0);
+        const dmgStep = (currentRpm > 3300 ? 2.6 : 1.35) * coldSeverity * dt;
+        headGasketHealth = clamp(headGasketHealth - dmgStep, 0, 100);
+        pushDamageEvent(
+          'cold_abuse',
+          4.0,
+          'headGasket',
+          `Soyuq Mühərrikə Yüksək Qaz (${liveCoolantC.toFixed(0)}°C)!`,
+          `Qatı yağda ${Math.round(currentRpm)} RPM alüminium bloku və yastıqları aşındırır.`,
+          'warning',
+          Math.max(1, dmgStep * 12)
+        );
+      }
+
+      if (liveCoolantC > 99.5) {
+        const dmgStep = (liveCoolantC - 99.0) * 1.5 * dt;
+        headGasketHealth = clamp(headGasketHealth - dmgStep, 0, 100);
+        if (headGasketHealth <= 0) {
+          engineDestroyed = true;
+          ignitionState = 'stalled';
+          currentRpm = 0;
+          stallReason = `🔥 Həddindən artıq qızma (${liveCoolantC.toFixed(0)}°C) — MLS başlıq araqatı yandı!`;
+          pushDamageEvent(
+            'overheat_blown',
+            0.1,
+            'headGasket',
+            'Başlıq Araqatı Yandı (Overheat)!',
+            `${liveCoolantC.toFixed(0)}°C qızma nəticəsində silindr başlığı əyildi — mühərrik dayandı!`,
+            'destroyed',
+            100
+          );
+        } else {
+          pushDamageEvent(
+            'overheat',
+            3.0,
+            'headGasket',
+            `Mühərrik Qızır (${liveCoolantC.toFixed(0)}°C)!`,
+            `2AD-FHV alüminium başlıq araqatı 100°C+ temperaturda zərər görür!`,
+            'critical',
+            Math.max(2, dmgStep * 12)
+          );
+        }
+      }
+
+      // D) COLD FULL-BOOST TURBO WEAR
+      if (runtime.currentOilC < 40 && runtime.currentMapKpa > 185) {
+        const dmgStep = 1.15 * dt;
+        turboHealth = clamp(turboHealth - dmgStep, 0, 100);
+        pushDamageEvent(
+          'cold_turbo',
+          4.5,
+          'turbo',
+          'Soyuq Yağda Tam Turbo Təzyiqi!',
+          `Yağ ${runtime.currentOilC.toFixed(0)}°C ikən ${runtime.currentMapKpa.toFixed(0)} kPa boost VNT milini aşındırır.`,
+          'warning',
+          Math.max(1, dmgStep * 10)
+        );
+      }
+
+      // E) BRAKE OVERHEAT & FADE (>320°C while braking)
+      if (brakePedal > 0.2 && runtime.currentBrakeRotorC > 315) {
+        const dmgStep = (runtime.currentBrakeRotorC - 310) * 0.075 * dt;
+        brakesHealth = clamp(brakesHealth - dmgStep, 0, 100);
+        pushDamageEvent(
+          'brake_fade',
+          3.5,
+          'brakes',
+          `Əyləclər Qızdı (${Math.round(runtime.currentBrakeRotorC)}°C — Brake Fade)!`,
+          `Qaynar disklərdə tormoz gücü ${Math.round(liveBrakeFadeRatio * 100)}% zəifləyib və nakladkalar yanır.`,
+          runtime.currentBrakeRotorC > 370 ? 'critical' : 'warning',
+          Math.max(1, dmgStep * 12)
+        );
+      }
+    }
   }
 
   const stalled = ignitionState === 'stalled';
@@ -472,6 +1051,326 @@ export function stepEngineSimulation(
   const nextWheelAngleRad = paused
     ? runtime.wheelAngleRad
     : (runtime.wheelAngleRad + wheelRadPerSec * dt) % (Math.PI * 200);
+  const frontSpinSign = gear === -1 ? -1 : 1;
+  const signedFrontWheelRpm = signedWheelRpm + frontSpinSign * frontWheelExtraRpm;
+  const frontWheelRadPerSec = ((signedFrontWheelRpm * 2 * Math.PI) / 60) * timeScale;
+  const nextFrontWheelAngleRad = paused
+    ? runtime.frontWheelAngleRad
+    : (runtime.frontWheelAngleRad + frontWheelRadPerSec * dt) % (Math.PI * 200);
+
+  // --- 1B. True-Physics Suspension, Ackermann Steering, Cornering Roll & Dynamic 4-Wheel Loads ---
+  const roadGradePct = Number(activeRoadGradePct.toFixed(1));
+  const nextRoadTravelM = paused
+    ? runtime.roadTravelM
+    : runtime.roadTravelM + vehicleSpeedMps * timeScale * dt;
+
+  // Smooth hydraulic PAS steering rack actuator response (-1 = Full Left, +1 = Full Right)
+  const targetSteerInput = clamp(controls.steeringInput ?? 0, -1, 1);
+  const steerSlewMax = dt * 4.2;
+  const currentSteeringInput = paused
+    ? runtime.currentSteeringInput
+    : clamp(
+        targetSteerInput,
+        runtime.currentSteeringInput - steerSlewMax,
+        runtime.currentSteeringInput + steerSlewMax
+      );
+  const steeringWheelDeg = Number((currentSteeringInput * 540).toFixed(1));
+
+  // Exact Ackermann Geometry (Avensis T25: L = 2.70 m, Kingpin Track W_kp = 1.344 m, Max Inner Lock = 33.5° -> Factory 5.4 m curb radius / 10.8 m circle!)
+  // Right-handed Y-up (+Z Forward, +X Left): positive rotation.y (+rad) turns front of wheel toward +X (LEFT)!
+  const leftTurnCommand = -currentSteeringInput; // +1 = Full Left, -1 = Full Right
+  const MAX_INNER_STEER_RAD = (33.5 * Math.PI) / 180;
+  const wheelbaseM = 2.7;
+  const kingpinTrackM = 1.344;
+  const trackWidthM = 1.516;
+  let steerLeftRad = 0;
+  let steerRightRad = 0;
+  let turningRadiusM: number | null = null;
+
+  if (Math.abs(leftTurnCommand) > 0.0015) {
+    const absU = Math.abs(leftTurnCommand);
+    const deltaIn = absU * MAX_INNER_STEER_RAD;
+    const rInner = wheelbaseM / Math.tan(deltaIn);
+    const deltaOut = Math.atan(wheelbaseM / (rInner + kingpinTrackM));
+    // Factory curb-to-curb outer front tire turning radius (~5.4 m at full lock = 10.8 m turning circle!)
+    const rCurb = Math.hypot(rInner + trackWidthM * 0.82, wheelbaseM * 0.72);
+    turningRadiusM = Number(rCurb.toFixed(2));
+    if (leftTurnCommand > 0) {
+      // Turning LEFT (+X): Left wheel is inner (sharper), Right wheel is outer
+      steerLeftRad = deltaIn;
+      steerRightRad = deltaOut;
+    } else {
+      // Turning RIGHT (-X): Right wheel is inner (sharper), Left wheel is outer
+      steerRightRad = -deltaIn;
+      steerLeftRad = -deltaOut;
+    }
+  }
+
+  // Rear-mounted hydraulic steering rack (Z = -2.05 behind Front Axle Z = -0.55):
+  // Left turn (currentSteeringInput < 0) pulls rack toward -X; Right turn (+1) pushes rack toward +X (±68 mm travel)!
+  const rackDisplacementMm = Number((currentSteeringInput * 68.0).toFixed(1));
+  const steerEffort = Math.abs(currentSteeringInput);
+  const dryParkEffort = clamp(1 - Math.abs(vehicleSpeedMps) / 4.5, 0, 1);
+  const pasFluidPressureBar = engineRunning
+    ? Number((8.5 + steerEffort * (38 + dryParkEffort * 38.5) + Math.abs(Math.sin(t * 9)) * 0.6).toFixed(1))
+    : 0;
+
+  // Differential Left vs Right Front Wheel Angular Velocity & Spider Bevel Gear Spin in Turns!
+  let leftWheelRatio = 1.0;
+  let rightWheelRatio = 1.0;
+  if (turningRadiusM !== null && turningRadiusM > 1.2) {
+    const turnSign = leftTurnCommand > 0 ? 1 : -1; // +1 Left turn -> Right wheel outer (faster), Left wheel inner (slower)
+    leftWheelRatio = clamp((turningRadiusM - turnSign * trackWidthM * 0.5) / turningRadiusM, 0.72, 1.28);
+    rightWheelRatio = clamp((turningRadiusM + turnSign * trackWidthM * 0.5) / turningRadiusM, 0.72, 1.28);
+  }
+  const nextLeftFrontWheelAngleRad = paused
+    ? runtime.leftFrontWheelAngleRad
+    : (runtime.leftFrontWheelAngleRad + frontWheelRadPerSec * leftWheelRatio * dt) % (Math.PI * 200);
+  const nextRightFrontWheelAngleRad = paused
+    ? runtime.rightFrontWheelAngleRad
+    : (runtime.rightFrontWheelAngleRad + frontWheelRadPerSec * rightWheelRatio * dt) % (Math.PI * 200);
+  const diffDeltaRadPerSec = frontWheelRadPerSec * (rightWheelRatio - leftWheelRatio) * 1.8;
+  const nextDiffSpiderAngleRad = paused
+    ? runtime.diffSpiderAngleRad
+    : (runtime.diffSpiderAngleRad + diffDeltaRadPerSec * dt) % (Math.PI * 200);
+
+  // Cornering Yaw Rate & Lateral Acceleration (clamped by weather tire grip μ -> realistic wet/snow understeer!)
+  const rawKinematicLatAccel =
+    turningRadiusM !== null && turningRadiusM > 1.0
+      ? (leftTurnCommand >= 0 ? 1 : -1) * ((vehicleSpeedMps * vehicleSpeedMps) / turningRadiusM)
+      : 0;
+  const maxTireLatAccelMps2 = surfaceMu * 9.81 * 0.96;
+  const understeerScrub = Math.abs(vehicleSpeedMps) > 2.0 && Math.abs(rawKinematicLatAccel) > maxTireLatAccelMps2;
+  const clampedLatAccelMps2 = clamp(rawKinematicLatAccel, -maxTireLatAccelMps2, maxTireLatAccelMps2);
+  const nextSmoothedLatAccelMps2 = paused
+    ? runtime.smoothedLatAccelMps2
+    : lerp(runtime.smoothedLatAccelMps2, clampedLatAccelMps2, clamp(dt * 8.0, 0, 1));
+  const effectiveTurnInvR =
+    turningRadiusM !== null && Math.abs(rawKinematicLatAccel) > 0.01
+      ? (Math.sign(leftTurnCommand) / turningRadiusM) *
+        Math.min(1, maxTireLatAccelMps2 / Math.max(0.01, Math.abs(rawKinematicLatAccel)))
+      : turningRadiusM !== null
+      ? Math.sign(leftTurnCommand) / turningRadiusM
+      : 0;
+  const yawRateRadPerSec = vehicleSpeedMps * effectiveTurnInvR;
+  const yawRateDegPerSec = Number(((yawRateRadPerSec * 180) / Math.PI).toFixed(1));
+  const nextRoadLateralDriftM = paused
+    ? runtime.roadLateralDriftM
+    : runtime.roadLateralDriftM + yawRateRadPerSec * 2.2 * timeScale * dt;
+
+  // Compute real longitudinal acceleration (m/s²) for realistic braking dive & throttle squat
+  const rawAccelMps2 = paused ? 0 : clamp((vehicleSpeedMps - runtime.vehicleSpeedMps) / dt, -9.5, 4.8);
+  const nextSmoothedAccelMps2 = paused
+    ? runtime.smoothedAccelMps2
+    : lerp(runtime.smoothedAccelMps2, rawAccelMps2, clamp(dt * 7.5, 0, 1));
+
+  const chassisMassKg = 1525; // ADT251 2.2 D-CAT Wagon curb mass
+  const gravity = 9.81;
+  const staticFrontRatio = 0.61; // Heavy 2AD-FHV diesel + EA60 + D-CAT upfront -> 61% Front / 39% Rear!
+  const cgHeightM = 0.56;
+  const normalWeightN = chassisMassKg * gravity * Math.cos(roadGradeRad);
+  const gradeTransferN = chassisMassKg * gravity * Math.sin(roadGradeRad) * (cgHeightM / wheelbaseM);
+  const accelTransferN = chassisMassKg * nextSmoothedAccelMps2 * (cgHeightM / wheelbaseM);
+  // Brake torque dive also dips front slightly when holding brake on a hill at 0 speed
+  const staticHoldDiveN =
+    brakePedal > 0.08 && Math.abs(vehicleSpeedMps) < 0.25
+      ? brakePedal * Math.max(0, -roadGradePct) * 65
+      : 0;
+
+  const frontAxleLoadN = clamp(
+    normalWeightN * staticFrontRatio - gradeTransferN - accelTransferN + staticHoldDiveN,
+    1800,
+    13800
+  );
+  const rearAxleLoadN = clamp(
+    normalWeightN * (1 - staticFrontRatio) + gradeTransferN + accelTransferN - staticHoldDiveN,
+    1400,
+    12600
+  );
+  const totalNormalLoadN = Math.max(1, frontAxleLoadN + rearAxleLoadN);
+  const frontWeightPct = Number(((frontAxleLoadN / totalNormalLoadN) * 100).toFixed(1));
+  const rearWeightPct = Number((100 - frontWeightPct).toFixed(1));
+  const frontAxleLoadKg = Number((frontAxleLoadN / gravity).toFixed(0));
+  const rearAxleLoadKg = Number((rearAxleLoadN / gravity).toFixed(0));
+
+  // Cornering Lateral Weight Transfer across Front (58% roll couple) & Rear (42% roll couple):
+  // Left turn (+latAccel) throws centrifugal load onto Right (-X) outer tires!
+  const totalLatTransferN = chassisMassKg * nextSmoothedLatAccelMps2 * (cgHeightM / trackWidthM);
+  const frontLatTransferN = totalLatTransferN * 0.58;
+  const rearLatTransferN = totalLatTransferN * 0.42;
+  const flLoadN = clamp(frontAxleLoadN * 0.5 - frontLatTransferN, 450, 9200);
+  const frLoadN = clamp(frontAxleLoadN * 0.5 + frontLatTransferN, 450, 9200);
+  const rlLoadN = clamp(rearAxleLoadN * 0.5 - rearLatTransferN, 350, 8200);
+  const rrLoadN = clamp(rearAxleLoadN * 0.5 + rearLatTransferN, 350, 8200);
+
+  // Damped spring-damper compression (mm) + anti-roll bar stiffness + wheelbase-delayed road texture micro-undulation
+  const staticFrontN = chassisMassKg * gravity * staticFrontRatio;
+  const staticRearN = chassisMassKg * gravity * (1 - staticFrontRatio);
+  const speedRollFactor = clamp(Math.abs(vehicleSpeedMps) / 14, 0, 1);
+  const roadBumpFrontMm =
+    speedRollFactor *
+    (Math.sin(nextRoadTravelM * 1.15) * 4.8 + Math.sin(nextRoadTravelM * 2.85) * 2.1);
+  const roadBumpRearMm =
+    speedRollFactor *
+    (Math.sin((nextRoadTravelM - wheelbaseM) * 1.15) * 4.8 +
+      Math.sin((nextRoadTravelM - wheelbaseM) * 2.85) * 2.1);
+
+  // Front MacPherson axle rate ~68 N/mm (heave) & ~54 N/mm per-side roll stiffness with 23mm anti-roll bar
+  const targetFrontCompMm = clamp((frontAxleLoadN - staticFrontN) / 68 + roadBumpFrontMm, -42, 52);
+  const targetRearCompMm = clamp((rearAxleLoadN - staticRearN) / 52 + roadBumpRearMm, -42, 52);
+  const frontRollDeltaMm = clamp(frontLatTransferN / 58, -32, 32);
+  const rearRollDeltaMm = clamp(rearLatTransferN / 48, -28, 28);
+
+  const nextFrontSuspCompMm = paused
+    ? runtime.frontSuspCompMm
+    : lerp(runtime.frontSuspCompMm, targetFrontCompMm, clamp(dt * 9.5, 0, 1));
+  const nextRearSuspCompMm = paused
+    ? runtime.rearSuspCompMm
+    : lerp(runtime.rearSuspCompMm, targetRearCompMm, clamp(dt * 9.5, 0, 1));
+
+  const nextFlSuspCompMm = paused
+    ? runtime.flSuspCompMm
+    : lerp(runtime.flSuspCompMm, clamp(targetFrontCompMm - frontRollDeltaMm, -45, 56), clamp(dt * 9.5, 0, 1));
+  const nextFrSuspCompMm = paused
+    ? runtime.frSuspCompMm
+    : lerp(runtime.frSuspCompMm, clamp(targetFrontCompMm + frontRollDeltaMm, -45, 56), clamp(dt * 9.5, 0, 1));
+  const nextRlSuspCompMm = paused
+    ? runtime.rlSuspCompMm
+    : lerp(runtime.rlSuspCompMm, clamp(targetRearCompMm - rearRollDeltaMm, -45, 56), clamp(dt * 9.5, 0, 1));
+  const nextRrSuspCompMm = paused
+    ? runtime.rrSuspCompMm
+    : lerp(runtime.rrSuspCompMm, clamp(targetRearCompMm + rearRollDeltaMm, -45, 56), clamp(dt * 9.5, 0, 1));
+
+  const bodyPitchRelRoadRad = Math.atan((nextFrontSuspCompMm - nextRearSuspCompMm) / 2700);
+  // Positive bodyRollRad tilts -X (Right) DOWN and +X (Left) UP when turning Left (nextFrSuspCompMm > nextFlSuspCompMm)!
+  const avgRightMinusLeftMm = (nextFrSuspCompMm - nextFlSuspCompMm) * 0.5 + (nextRrSuspCompMm - nextRlSuspCompMm) * 0.5;
+  const bodyRollRad = Math.atan(avgRightMinusLeftMm / 1516);
+
+  const steeringTelemetry: SteeringTelemetry = {
+    steeringInput: Number(currentSteeringInput.toFixed(3)),
+    steeringWheelDeg,
+    steerLeftDeg: Number(((steerLeftRad * 180) / Math.PI).toFixed(1)),
+    steerRightDeg: Number(((steerRightRad * 180) / Math.PI).toFixed(1)),
+    steerLeftRad,
+    steerRightRad,
+    rackDisplacementMm,
+    pasFluidPressureBar,
+    turningRadiusM,
+    yawRateDegPerSec,
+    lateralAccelG: Number((nextSmoothedLatAccelMps2 / 9.81).toFixed(2)),
+    bodyRollDeg: Number(((bodyRollRad * 180) / Math.PI).toFixed(2)),
+    bodyRollRad,
+    flLoadKg: Math.round(flLoadN / gravity),
+    frLoadKg: Math.round(frLoadN / gravity),
+    rlLoadKg: Math.round(rlLoadN / gravity),
+    rrLoadKg: Math.round(rrLoadN / gravity),
+    flSuspCompMm: Number(nextFlSuspCompMm.toFixed(1)),
+    frSuspCompMm: Number(nextFrSuspCompMm.toFixed(1)),
+    rlSuspCompMm: Number(nextRlSuspCompMm.toFixed(1)),
+    rrSuspCompMm: Number(nextRrSuspCompMm.toFixed(1)),
+    understeerScrub,
+  };
+
+  // --- 1C. OPEN-WORLD 4-WHEEL RIGID-BODY PROVING GROUND STEP (Assetto Corsa / BeamNG Physics) ---
+  let nextOpenWorldState = runtime.openWorld;
+  let openWorldTelemetry: OpenWorldTelemetry = {
+    active: false,
+    posXM: runtime.openWorld.posXM,
+    posYM: runtime.openWorld.posYM,
+    posZM: runtime.openWorld.posZM,
+    yawRad: runtime.openWorld.yawRad,
+    pitchRad: runtime.openWorld.pitchRad,
+    rollRad: runtime.openWorld.rollRad,
+    velXMps: 0,
+    velZMps: 0,
+    localForwardMps: vehicleSpeedMps,
+    localLateralMps: 0,
+    driftAngleDeg: 0,
+    handbrakeActive,
+    zoneName: 'Stend / Diaqnostika Rejimi',
+    surface: 'asphalt',
+    effectiveMu: surfaceMu,
+    roughness: 0.03,
+    wheelHeightsM: [0, 0, 0, 0],
+    wheelSuspTravelMm: [
+      steeringTelemetry.flSuspCompMm,
+      steeringTelemetry.frSuspCompMm,
+      steeringTelemetry.rlSuspCompMm,
+      steeringTelemetry.rrSuspCompMm,
+    ],
+    wheelContact: [true, true, true, true],
+    suspensionImpact: 0,
+    barrierImpact: 0,
+  };
+
+  let finalFrontAxleLoadKg = frontAxleLoadKg;
+  let finalRearAxleLoadKg = rearAxleLoadKg;
+  let finalFrontWeightPct = frontWeightPct;
+  let finalRearWeightPct = rearWeightPct;
+  let finalFrontSuspCompMm = nextFrontSuspCompMm;
+  let finalRearSuspCompMm = nextRearSuspCompMm;
+  let finalBodyPitchRelRoadRad = bodyPitchRelRoadRad;
+
+  if (isOpenWorld) {
+    const owRes = stepOpenWorldVehicle(runtime.openWorld, {
+      dtSec: dt,
+      paused,
+      powertrainSpeedMps: vehicleSpeedMps,
+      longitudinalAccelMps2: nextSmoothedAccelMps2,
+      steerLeftRad,
+      steerRightRad,
+      frontWheelSlipRatio: clamp(wheelSlipPct / 100, 0, 1),
+      brakePedalPct: controls.brakePedalPct ?? 0,
+      handbrake: handbrakeActive,
+      weatherSurface: roadSurface,
+      absActive: absIntervening,
+    });
+    nextOpenWorldState = owRes.nextState;
+    openWorldTelemetry = owRes.telemetry;
+    vehicleSpeedMps = owRes.postStepForwardSpeedMps;
+    drivetrain.vehicleSpeedKmh = Number((Math.abs(vehicleSpeedMps) * 3.6).toFixed(1));
+    drivetrain.wheelRpm = Number(((vehicleSpeedMps / TIRE_CIRCUMFERENCE_M) * 60).toFixed(1));
+
+    // Sync real 4-corner BeamNG suspension & corner loads directly into Steering/Chassis Telemetry!
+    const [flKg, frKg, rlKg, rrKg] = owRes.cornerLoadsKg;
+    const [flMm, frMm, rlMm, rrMm] = owRes.cornerSuspCompMm;
+    steeringTelemetry.flLoadKg = flKg;
+    steeringTelemetry.frLoadKg = frKg;
+    steeringTelemetry.rlLoadKg = rlKg;
+    steeringTelemetry.rrLoadKg = rrKg;
+    steeringTelemetry.flSuspCompMm = flMm;
+    steeringTelemetry.frSuspCompMm = frMm;
+    steeringTelemetry.rlSuspCompMm = rlMm;
+    steeringTelemetry.rrSuspCompMm = rrMm;
+    steeringTelemetry.lateralAccelG = Number((owRes.lateralAccelMps2 / 9.81).toFixed(2));
+    steeringTelemetry.bodyRollRad = owRes.nextState.rollRad;
+    steeringTelemetry.bodyRollDeg = Number(((owRes.nextState.rollRad * 180) / Math.PI).toFixed(2));
+    steeringTelemetry.yawRateDegPerSec = Number(((owRes.nextState.yawRateRadPerSec * 180) / Math.PI).toFixed(1));
+    steeringTelemetry.understeerScrub = owRes.understeerScrub;
+
+    finalFrontAxleLoadKg = flKg + frKg;
+    finalRearAxleLoadKg = rlKg + rrKg;
+    const totKg = Math.max(1, finalFrontAxleLoadKg + finalRearAxleLoadKg);
+    finalFrontWeightPct = Number(((finalFrontAxleLoadKg / totKg) * 100).toFixed(1));
+    finalRearWeightPct = Number((100 - finalFrontWeightPct).toFixed(1));
+    finalFrontSuspCompMm = (flMm + frMm) * 0.5;
+    finalRearSuspCompMm = (rlMm + rrMm) * 0.5;
+    finalBodyPitchRelRoadRad = -owRes.nextState.pitchRad;
+
+    // Bump/barrier shocks also gently shudder the engine mounts!
+    if (owRes.telemetry.suspensionImpact > 0.25) {
+      stallShudder = Math.max(stallShudder, owRes.telemetry.suspensionImpact * 0.48);
+    }
+    if (owRes.telemetry.barrierImpact > 0.2) {
+      stallShudder = Math.max(stallShudder, owRes.telemetry.barrierImpact * 0.72);
+    }
+  }
+
+  // Total multiplied torque delivered to the front differential & CV axles (Nm)
+  const wheelTorqueNm =
+    inGear && engineRunning
+      ? Math.round(Math.abs(engineTorqueNm * signedOverallRatio * 0.92 * clutchEngagement))
+      : 0;
 
   const rpmNorm = clamp((currentRpm - 750) / 3000, 0, 1);
   const load = engineRunning ? clamp(calculatedLoadPct / 100, 0.04, 1) : 0;
@@ -570,12 +1469,14 @@ export function stepEngineSimulation(
   const piezoQuietIdleIdloActive =
     engineRunning && currentRpm < 980 && effectiveThrottle < 0.16 && liveCoolantC >= 65;
 
+  // Verified from real Techstream CSV (ADT251 2AD-FHV): NC SCV current ~980-1050 mA at idle, ~1280-1410 mA under 70% load!
+  // When SCV sticks, current swings wildly (850 -> 1160 mA) fighting rail pressure drops (40 -> 20.5 MPa).
   const targetScvCurrentMa = !engineRunning
     ? 0
     : clamp(
-        1540 - load * 195 + scvOsc * 140 - faults.railLeakRatio * 180,
-        950,
-        1850
+        985 + load * 410 + rpmNorm * 65 - scvOsc * 145 + faults.railLeakRatio * 220,
+        820,
+        1750
       );
 
   const baseHealthyCorrections: [number, number, number, number] = [-0.2, -0.2, 0.4, -0.4];
@@ -668,12 +1569,13 @@ export function stepEngineSimulation(
     ? Number(clamp((currentVntPct / 78) * 42.2 * (1 - vacLeak * 0.92), 0.5, 65).toFixed(1))
     : 0;
 
+  const turboDmgBoostMult = damageEnabled ? lerp(0.25, 1.0, turboHealth / 100) : 1.0;
   const vntBoostFactor =
-    faults.vntVaneStuckPosition !== null
+    (faults.vntVaneStuckPosition !== null
       ? faults.vntVaneStuckPosition < 0.35
         ? 0.38
         : 1.32
-      : lerp(1.0, 0.32, vacLeak);
+      : lerp(1.0, 0.32, vacLeak)) * turboDmgBoostMult;
 
   const dpnrSpoolPenalty = 1 - faults.dpnrClogRatio * 0.45;
   const boostLeakPenalty = 1 - faults.boostLeakRatio * 0.72;
@@ -701,7 +1603,8 @@ export function stepEngineSimulation(
 
     targetMapKpa = clamp(101.3 + postShutterBoost - throttleVacuumKpa - idleGentleEgrDrop, 85, 255);
   }
-  const currentMapKpa = lerp(runtime.currentMapKpa, targetMapKpa, clamp(dt * 6, 0, 1));
+  const mapAlpha = targetMapKpa > runtime.currentMapKpa ? clamp(dt * 3.4, 0, 1) : clamp(dt * 4.8, 0, 1);
+  const currentMapKpa = lerp(runtime.currentMapKpa, targetMapKpa, mapAlpha);
 
   // MAF (g/s) calibrated to BOTH RM01N3E TIM_05 & Owner's Real Freeze Frame:
   // - Healthy warm idle (~800 RPM) with clean open EGR (40%): ~4.2–5.1 g/s (TIM_05 spec: 2.8–5.2 g/s!)
@@ -862,60 +1765,78 @@ export function stepEngineSimulation(
     targetB1S2 = Math.max(20, liveCoolantC * 0.65);
   }
 
-  const tempAlpha = clamp(dt * 1.8, 0, 1);
-  const currentB1S1C = lerp(runtime.currentB1S1C, targetB1S1, tempAlpha);
-  const currentB1S2C = lerp(runtime.currentB1S2C, targetB1S2, tempAlpha);
+  // Realistic exhaust & DPNR ceramic monolith thermal inertia (seconds, not instant snap!)
+  const b1s1Alpha = clamp(dt * (engineRunning ? 0.14 : 0.025), 0, 1);
+  const b1s2Alpha = clamp(dt * (engineRunning ? 0.09 : 0.018), 0, 1);
+  const currentB1S1C = paused ? runtime.currentB1S1C : lerp(runtime.currentB1S1C, targetB1S1, b1s1Alpha);
+  const currentB1S2C = paused ? runtime.currentB1S2C : lerp(runtime.currentB1S2C, targetB1S2, b1s2Alpha);
   const regenThermalProgress = clamp((currentB1S2C - 480) / 170, 0, 1);
 
-  // --- 5B. LIVE MULTI-ZONE THERMAL WARM-UP PHYSICS (20°C Cold -> 82°C Thermostat -> 89°C Operating) ---
+  // --- 5B. REALISTIC MULTI-ZONE DIESEL THERMAL PHYSICS (7.3L Coolant + Aluminum Block + 5.9L Oil) ---
+  // Idle 20->82°C takes ~8–10 min (~0.11 °C/s); Driving 20->86°C takes ~3–4 min (~0.30–0.45 °C/s);
+  // Engine OFF cools very slowly (~1.5–2°C/min, tau ~30–40 min) and thermostat holds 84–89°C rock steady!
   const ambientC = 20;
   if (!paused && controls.autoWarmupEnabled && !isDynoLock) {
     if (engineRunning) {
-      // Combustion heat input into engine block water jacket (faster under throttle/load/uphill + Cyl #2 head gasket blow!)
       const hgBlow = clamp(faults.headGasketCyl2Leak ?? 0, 0, 1);
-      const heatRateCPerSec = 1.45 + load * 2.65 + rpmNorm * 0.85 + hgBlow * 2.25;
-      // Wax thermostat opens between 81.5°C and 89.5°C -> dumps heat to front radiator & dual electric fans!
+      // Realistic diesel combustion heat rejection into coolant jacket (°C/sec)
+      const heatRateCPerSec = 0.085 + load * 0.36 + rpmNorm * 0.14 + hgBlow * 0.45;
+      // Wax thermostat opens progressively 81.5°C -> 89.5°C; ram-air speed + dual fans reject excess heat
       const thermOpen = clamp((liveCoolantC - 81.5) / 8.0, 0, 1);
-      const fanCoolingMult = liveCoolantC >= 88.0 ? 1.55 : 1.0;
-      const radiatorRejectCPerSec = thermOpen * ((liveCoolantC - ambientC) / 68) * 3.85 * fanCoolingMult * (1 - hgBlow * 0.38);
-      const passiveLossCPerSec = ((liveCoolantC - ambientC) / 70) * 0.22;
+      const ramAirFactor = 1.0 + clamp(Math.abs(vehicleSpeedMps) / 30, 0, 0.85);
+      const fanCoolingMult = liveCoolantC >= 90.0 ? 1.65 : liveCoolantC >= 88.0 ? 1.25 : 1.0;
+      const radiatorRejectCPerSec =
+        thermOpen *
+        ((liveCoolantC - ambientC) / 68) *
+        0.72 *
+        ramAirFactor *
+        fanCoolingMult *
+        (1 - hgBlow * 0.42);
+      // Small passive block heat loss to engine bay air (does NOT drop temp quickly at idle!)
+      const passiveLossCPerSec = ((liveCoolantC - ambientC) / 70) * 0.028;
       liveCoolantC = clamp(
         liveCoolantC + (heatRateCPerSec - radiatorRejectCPerSec - passiveLossCPerSec) * dt,
         ambientC,
         108
       );
     } else {
-      // Engine OFF / Stalled -> cools gradually toward 20°C ambient
-      liveCoolantC = lerp(liveCoolantC, ambientC, clamp(dt * 0.06, 0, 1));
+      // Engine OFF / Stalled -> realistic slow engine-bay cooldown (tau ~ 2400s: ~1.6°C/min from 88°C!)
+      liveCoolantC = lerp(liveCoolantC, ambientC, clamp(dt * 0.00042, 0, 1));
     }
   }
 
   const thermostatOpenPct = Number((clamp((liveCoolantC - 81.5) / 8.0, 0, 1) * 100).toFixed(0));
 
-  // Radiator stays cool (~21-28°C) until thermostat opens at ~82°C, then hot coolant floods radiator!
+  // Radiator stays cool (~21–28°C) until thermostat opens at ~82°C, then warms smoothly over ~10–15s
   const targetRadiatorC =
     thermostatOpenPct > 2
       ? lerp(ambientC + 5, liveCoolantC - 7, thermostatOpenPct / 100)
       : ambientC + (liveCoolantC - ambientC) * 0.08;
   const currentRadiatorC = paused
     ? runtime.currentRadiatorC
-    : lerp(runtime.currentRadiatorC, targetRadiatorC, clamp(dt * (thermostatOpenPct > 5 ? 1.4 : 0.35), 0, 1));
+    : lerp(
+        runtime.currentRadiatorC,
+        targetRadiatorC,
+        clamp(dt * (engineRunning ? (thermostatOpenPct > 5 ? 0.12 : 0.02) : 0.003), 0, 1)
+      );
 
-  // Engine oil lags slightly behind coolant on warm-up, then runs slightly hotter (94-106°C) under load
-  const targetOilC = engineRunning ? liveCoolantC + 4 + load * 14 : liveCoolantC;
-  const currentOilC = paused ? runtime.currentOilC : lerp(runtime.currentOilC, targetOilC, clamp(dt * 0.45, 0, 1));
+  // 5.9L Engine oil has high thermal mass: lags coolant by ~2 min on warm-up, stays warm longer after shutoff
+  const targetOilC = engineRunning ? liveCoolantC + 4 + load * 16 : ambientC;
+  const currentOilC = paused
+    ? runtime.currentOilC
+    : lerp(runtime.currentOilC, targetOilC, clamp(dt * (engineRunning ? 0.022 : 0.00035), 0, 1));
 
-  // Cylinder walls & piston crowns: heat rapidly on compression (560°C air peak!) & combustion
+  // Cylinder walls & piston crowns: respond faster than coolant (~8–12s), cool down smoothly toward coolant when OFF
   const targetCylWallC = crankingActive
-    ? Math.max(liveCoolantC + 45, 95)
+    ? Math.max(liveCoolantC + 25, 65)
     : engineRunning
     ? liveCoolantC + 65 + load * 125 + rpmNorm * 35
     : liveCoolantC;
   const currentCylWallC = paused
     ? runtime.currentCylWallC
-    : lerp(runtime.currentCylWallC, targetCylWallC, clamp(dt * 2.2, 0, 1));
+    : lerp(runtime.currentCylWallC, targetCylWallC, clamp(dt * (engineRunning ? 0.22 : 0.03), 0, 1));
 
-  // Cast exhaust manifold & VNT turbine scroll (heats fastest of all!)
+  // Cast exhaust manifold & VNT turbine scroll (heats over ~6–10s under load, cools slowly over ~30–60s when OFF)
   const targetExhManifoldC = engineRunning
     ? Math.max(currentB1S1C + 38 + load * 75, 225)
     : crankingActive
@@ -923,14 +1844,14 @@ export function stepEngineSimulation(
     : ambientC + (liveCoolantC - ambientC) * 0.5;
   const currentExhManifoldC = paused
     ? runtime.currentExhManifoldC
-    : lerp(runtime.currentExhManifoldC, targetExhManifoldC, clamp(dt * 2.0, 0, 1));
+    : lerp(runtime.currentExhManifoldC, targetExhManifoldC, clamp(dt * (engineRunning ? 0.18 : 0.022), 0, 1));
 
-  // Ceramic Glow Plug tip (reaches 950°C incandescent orange in ~1.2s!)
+  // Ceramic Glow Plug tip (reaches 950°C incandescent orange in ~1.2s, cools over ~5s!)
   const targetGlowTipC =
     glowPlugPowerPct > 5 ? ambientC + (glowPlugPowerPct / 100) * 935 : Math.max(ambientC, currentCylWallC);
   const currentGlowTipC = paused
     ? runtime.currentGlowTipC
-    : lerp(runtime.currentGlowTipC, targetGlowTipC, clamp(dt * (glowPlugPowerPct > 5 ? 3.2 : 0.8), 0, 1));
+    : lerp(runtime.currentGlowTipC, targetGlowTipC, clamp(dt * (glowPlugPowerPct > 5 ? 3.0 : 0.35), 0, 1));
 
   // Turbo compressed charge air BEFORE vs AFTER front-mount Intercooler!
   const boostRatio = Math.max(1, currentMapKpa / 101.3);
@@ -941,16 +1862,23 @@ export function stepEngineSimulation(
     ? Number((ambientC + 3 + (intakePreIcTempC - ambientC) * 0.22).toFixed(1))
     : ambientC;
 
-  // Disc brake rotors heat up under braking friction (0.5 * m * v * brake) and cool with airflow!
-  const brakeHeatInput = Math.abs(vehicleSpeedMps) * brakePedal * 26;
-  const brakeCoolingRate = 0.22 + Math.abs(vehicleSpeedMps) * 0.04;
+  // Cast-iron ventilated brake rotors: single 100-0 stop adds ~125°C (no fade); repeated 180-0 / long downhill exceeds 315°C -> Brake Fade!
+  const brakeHeatInput = Math.abs(vehicleSpeedMps) * brakePedal * 3.4;
+  const brakeCoolingRate = 0.014 + Math.abs(vehicleSpeedMps) * 0.0032;
   const currentBrakeRotorC = paused
     ? runtime.currentBrakeRotorC
     : clamp(
         runtime.currentBrakeRotorC + (brakeHeatInput - (runtime.currentBrakeRotorC - ambientC) * brakeCoolingRate) * dt,
         ambientC,
-        380
+        420
       );
+
+  // LuK SAC Clutch cools smoothly when not slipping
+  if (!paused) {
+    const clutchCoolRate = 0.028 + Math.abs(vehicleSpeedMps) * 0.003;
+    clutchTempC = clamp(lerp(clutchTempC, 28, clamp(dt * clutchCoolRate, 0, 1)), 25, 520);
+  }
+  const brakeFadePct = damageEnabled ? Number((clamp((currentBrakeRotorC - 290) / 145, 0, 0.55) * 100).toFixed(0)) : 0;
 
   // Clear Step-by-Step Startup & Operation Explanation for the User
   let startupStageLabel = '';
@@ -1213,7 +2141,254 @@ export function stepEngineSimulation(
       : smartChargingEcoMode && activeDtcs.length === 0
       ? `RLO SMART ECO (${batteryVoltageV.toFixed(1)}V • OK)`
       : `İŞLƏK (${liveCoolantC.toFixed(0)}°C • ${Math.round(currentRpm)} RPM)`;
-  if (stalled) {
+  const overallHealth = Number(
+    (
+      valvetrainHealth * 0.24 +
+      gearboxHealth * 0.2 +
+      clutchHealth * 0.16 +
+      headGasketHealth * 0.18 +
+      turboHealth * 0.12 +
+      brakesHealth * 0.1
+    ).toFixed(1)
+  );
+
+  const damageTelemetry: DamageTelemetry = {
+    enabled: damageEnabled,
+    valvetrainHealth: Number(valvetrainHealth.toFixed(1)),
+    gearboxHealth: Number(gearboxHealth.toFixed(1)),
+    clutchHealth: Number(clutchHealth.toFixed(1)),
+    headGasketHealth: Number(headGasketHealth.toFixed(1)),
+    turboHealth: Number(turboHealth.toFixed(1)),
+    brakesHealth: Number(brakesHealth.toFixed(1)),
+    overallHealth,
+    clutchTempC: Math.round(clutchTempC),
+    brakeFadePct,
+    peakOverRevRpm,
+    engineDestroyed,
+    gearboxDestroyed,
+    clutchDestroyed,
+    lastEvent: lastDamageEvent,
+    eventLog: damageEventLog,
+  };
+
+  // --- 9. Avensis T25 Trip Computer, DFCO (0.0 L/100km), D-CAT Regen Fuel & 60L Tank ---
+  const enginePowerKw = engineRunning ? Number(((engineTorqueNm * currentRpm) / 9549).toFixed(1)) : 0;
+  const enginePowerPs = engineRunning ? Number((enginePowerKw * 1.35962).toFixed(1)) : 0;
+  const wheelPowerKw =
+    engineRunning && inGear && !gearboxDestroyed
+      ? Number(
+          (
+            enginePowerKw *
+            0.89 *
+            (damageEnabled ? lerp(0.75, 1.0, gearboxHealth / 100) : 1.0) *
+            (1 - clamp(clutchSlipPct / 100, 0, 0.85)) *
+            (1 - clamp(wheelSlipPct / 160, 0, 0.45))
+          ).toFixed(1)
+        )
+      : 0;
+  const wheelPowerPs = Number((wheelPowerKw * 1.35962).toFixed(1));
+
+  // Deceleration Fuel Cut-Off (DFCO): 0.0 L/100km when coasting in gear >1,280 RPM with 0% gas!
+  const dfcoActive =
+    engineRunning &&
+    !isDynoLock &&
+    inGear &&
+    !gearboxDestroyed &&
+    clutchEngagement > 0.72 &&
+    effectiveThrottle < 0.015 &&
+    currentRpm > 1280;
+
+  let fuelRateLh = 0;
+  let injectionVolumeMm3St = 0;
+  if (engineRunning && !dfcoActive) {
+    const coldFuelPenalty = 1 + clamp((75 - liveCoolantC) / 140, 0, 0.35);
+    const faultFuelPenalty =
+      1 +
+      faults.boostLeakRatio * 0.2 +
+      faults.egrPassageClogRatio * 0.12 +
+      faults.dpnrClogRatio * 0.18 +
+      (faults.piezoUncodedOrDoubleWasher ?? 0) * 0.14;
+    const baseIdleLh = 0.68 * coldFuelPenalty;
+    const powerBurnLh = enginePowerKw * 0.272 * faultFuelPenalty;
+    // 5th D-CAT injector fuel addition (+2.5 L/h during active/aborted P2002 regen -> pushes avg to ~11.1 L/100km!)
+    const fifthDcatLh = fifthLeak > 0.2 ? fifthLeak * 3.4 : fifthInjectorDosing ? 2.45 : dpfRegenAborted ? 2.1 : 0;
+    fuelRateLh = Number(clamp(baseIdleLh + powerBurnLh + fifthDcatLh, 0.45, 38.5).toFixed(2));
+    // 4-cylinder 4-stroke: strokes/hour = currentRpm * 2 * 60 = currentRpm * 120; 1 L = 1,000,000 mm³
+    const mainFuelLh = Math.max(0.42, baseIdleLh + powerBurnLh);
+    injectionVolumeMm3St = Number(clamp((mainFuelLh * 1_000_000) / Math.max(60000, currentRpm * 120), 4.5, 76.0).toFixed(2));
+  }
+
+  const distStepKm = paused ? 0 : (Math.abs(vehicleSpeedMps) * dt) / 1000;
+  const fuelStepL = paused ? 0 : (fuelRateLh / 3600) * dt;
+  if (!paused && !isDynoLock) {
+    fuelTankLiters = clamp(fuelTankLiters - fuelStepL, 0, 60);
+  }
+  const nextTripDistanceKm = runtime.tripDistanceKm + distStepKm;
+  // Rolling trip average (smooth exponential decay over ~12 km window so faults/driving immediately reflect realistically!)
+  const decay = distStepKm > 0 ? Math.exp(-distStepKm / 12.0) : 1.0;
+  const nextVirtualDistKm = runtime.tripVirtualDistKm * decay + distStepKm;
+  const nextVirtualFuelL = runtime.tripVirtualFuelL * decay + (vehicleSpeedKmh > 2 ? fuelStepL : fuelStepL * 0.25);
+  const avgFuelL100km = Number(clamp((nextVirtualFuelL / Math.max(0.25, nextVirtualDistKm)) * 100, 3.8, 29.9).toFixed(1));
+  const instantFuelL100km = dfcoActive
+    ? 0.0
+    : vehicleSpeedKmh >= 4.0
+    ? Number(clamp((fuelRateLh / vehicleSpeedKmh) * 100, 0, 49.9).toFixed(1))
+    : Number(fuelRateLh.toFixed(1));
+  const estimatedRangeKm = Math.round(clamp((fuelTankLiters / Math.max(4.2, avgFuelL100km)) * 100, 0, 1250));
+
+  const tripTelemetry: TripAndFuelTelemetry = {
+    injectionVolumeMm3St,
+    fuelRateLh,
+    instantFuelL100km,
+    avgFuelL100km,
+    fuelTankLiters: Number(fuelTankLiters.toFixed(2)),
+    fuelTankPct: Number(((fuelTankLiters / 60) * 100).toFixed(1)),
+    estimatedRangeKm,
+    tripDistanceKm: Number(nextTripDistanceKm.toFixed(2)),
+    dfcoActive,
+    lowFuelWarning: fuelTankLiters < 7.5,
+  };
+
+  const tractionTelemetry: TractionAndCruiseTelemetry = {
+    roadSurface,
+    surfaceMu,
+    wheelSlipPct,
+    trcEnabled: trcSwitchOn,
+    c1201VscTrcDisabled,
+    trcIntervening,
+    absIntervening,
+    cruiseActive: cruiseActiveNow,
+    cruiseTargetKmh: Math.round(controls.cruiseTargetKmh ?? 90),
+    cruiseThrottlePct,
+  };
+
+  // --- 10. Automatic Precision Performance Box (0–60, 0–100, 0–160, 400m, 80–120, 100–0 m) ---
+  let accelArmed = runtime.accelArmed;
+  let accelRunning = runtime.accelRunning;
+  let accelTimerSec = runtime.accelTimerSec;
+  let accelDistM = runtime.accelDistM;
+  let zeroTo60Sec = runtime.zeroTo60Sec;
+  let zeroTo100Sec = runtime.zeroTo100Sec;
+  let zeroTo160Sec = runtime.zeroTo160Sec;
+  let quarterMileSec = runtime.quarterMileSec;
+  let quarterMileTrapKmh = runtime.quarterMileTrapKmh;
+
+  let elastArmed = runtime.elastArmed;
+  let elastRunning = runtime.elastRunning;
+  let elastTimerSec = runtime.elastTimerSec;
+  let eightyTo120Sec = runtime.eightyTo120Sec;
+
+  let brakeTestArmed = runtime.brakeTestArmed;
+  let brakeTestRunning = runtime.brakeTestRunning;
+  let brakeTestTimerSec = runtime.brakeTestTimerSec;
+  let brakeTestDistM = runtime.brakeTestDistM;
+  let hundredToZeroSec = runtime.hundredToZeroSec;
+  let hundredToZeroMeters = runtime.hundredToZeroMeters;
+
+  if (!paused && !isDynoLock) {
+    // A) Standing-start 0–100 / 400m timer
+    if (vehicleSpeedKmh < 0.8) {
+      accelArmed = true;
+      accelRunning = false;
+      accelTimerSec = 0;
+      accelDistM = 0;
+    } else if (accelArmed && !accelRunning && vehicleSpeedKmh >= 1.0 && effectiveThrottle > 0.25 && gear > 0) {
+      accelRunning = true;
+      accelArmed = false;
+      accelTimerSec = dt;
+      accelDistM = Math.abs(vehicleSpeedMps) * dt;
+      zeroTo60Sec = null;
+      zeroTo100Sec = null;
+      zeroTo160Sec = null;
+      quarterMileSec = null;
+      quarterMileTrapKmh = null;
+    } else if (accelRunning) {
+      if (brakePedal > 0.25 || gear <= 0) {
+        accelRunning = false;
+      } else {
+        accelTimerSec += dt;
+        accelDistM += Math.abs(vehicleSpeedMps) * dt;
+        if (zeroTo60Sec === null && vehicleSpeedKmh >= 60) zeroTo60Sec = Number(accelTimerSec.toFixed(2));
+        if (zeroTo100Sec === null && vehicleSpeedKmh >= 100) zeroTo100Sec = Number(accelTimerSec.toFixed(2));
+        if (zeroTo160Sec === null && vehicleSpeedKmh >= 160) zeroTo160Sec = Number(accelTimerSec.toFixed(2));
+        if (quarterMileSec === null && accelDistM >= 402.3) {
+          quarterMileSec = Number(accelTimerSec.toFixed(2));
+          quarterMileTrapKmh = Number(vehicleSpeedKmh.toFixed(1));
+        }
+        if (zeroTo160Sec !== null && quarterMileSec !== null) {
+          accelRunning = false;
+        }
+      }
+    }
+
+    // B) Rolling 80–120 km/h elasticity timer
+    if (vehicleSpeedKmh < 78.5) {
+      elastArmed = true;
+      elastRunning = false;
+      elastTimerSec = 0;
+    } else if (elastArmed && !elastRunning && vehicleSpeedKmh >= 80.0 && vehicleSpeedKmh < 84.0 && effectiveThrottle > 0.5) {
+      elastRunning = true;
+      elastArmed = false;
+      elastTimerSec = dt;
+    } else if (elastRunning) {
+      if (brakePedal > 0.1 || effectiveThrottle < 0.2 || vehicleSpeedKmh < 77.0) {
+        elastRunning = false;
+      } else {
+        elastTimerSec += dt;
+        if (vehicleSpeedKmh >= 120.0) {
+          eightyTo120Sec = Number(elastTimerSec.toFixed(2));
+          elastRunning = false;
+        }
+      }
+    }
+
+    // C) 100–0 km/h Braking Distance & Time
+    if (vehicleSpeedKmh >= 100.5 && brakePedal < 0.1) {
+      brakeTestArmed = true;
+      brakeTestRunning = false;
+    } else if (brakeTestArmed && !brakeTestRunning && brakePedal > 0.25 && vehicleSpeedKmh <= 100.5 && vehicleSpeedKmh >= 92.0) {
+      brakeTestRunning = true;
+      brakeTestArmed = false;
+      brakeTestTimerSec = dt;
+      brakeTestDistM = Math.abs(vehicleSpeedMps) * dt;
+    } else if (brakeTestRunning) {
+      if (effectiveThrottle > 0.2 || brakePedal < 0.05) {
+        brakeTestRunning = false;
+      } else {
+        brakeTestTimerSec += dt;
+        brakeTestDistM += Math.abs(vehicleSpeedMps) * dt;
+        if (vehicleSpeedKmh <= 0.6) {
+          hundredToZeroSec = Number(brakeTestTimerSec.toFixed(2));
+          hundredToZeroMeters = Number(brakeTestDistM.toFixed(1));
+          brakeTestRunning = false;
+        }
+      }
+    }
+  }
+
+  const dynoTelemetry: PerformanceDynoTelemetry = {
+    enginePowerPs,
+    enginePowerKw,
+    wheelPowerPs,
+    zeroTo60Sec,
+    zeroTo100Sec,
+    zeroTo160Sec,
+    quarterMileSec,
+    quarterMileTrapKmh,
+    eightyTo120Sec,
+    hundredToZeroSec,
+    hundredToZeroMeters,
+    accelRunArmed: accelArmed || accelRunning,
+    accelRunTimerSec: Number(accelTimerSec.toFixed(2)),
+  };
+
+  if (engineDestroyed) {
+    statusLevel = 'stalled';
+    statusLabel = 'MÜHƏRRİK DAĞILDI (TƏMİR LAZIM)';
+  } else if (gearboxDestroyed) {
+    statusLevel = 'fault';
+    statusLabel = 'EA60 ŞANZIMAN QIRILDI!';
+  } else if (stalled) {
     statusLevel = 'stalled';
     statusLabel = 'MÜHƏRRİK SÖNDÜ (STALL)';
   } else if (chargingFaultActive) {
@@ -1228,6 +2403,18 @@ export function stepEngineSimulation(
     simTimeSec,
     crankAngleDeg: nextCrankAngleDeg,
     wheelAngleRad: nextWheelAngleRad,
+    frontWheelAngleRad: nextFrontWheelAngleRad,
+    leftFrontWheelAngleRad: nextLeftFrontWheelAngleRad,
+    rightFrontWheelAngleRad: nextRightFrontWheelAngleRad,
+    diffSpiderAngleRad: nextDiffSpiderAngleRad,
+    frontWheelExtraRpm,
+    currentSteeringInput,
+    roadLateralDriftM: nextRoadLateralDriftM,
+    smoothedLatAccelMps2: nextSmoothedLatAccelMps2,
+    flSuspCompMm: nextFlSuspCompMm,
+    frSuspCompMm: nextFrSuspCompMm,
+    rlSuspCompMm: nextRlSuspCompMm,
+    rrSuspCompMm: nextRrSuspCompMm,
     currentRpm,
     vehicleSpeedMps,
     ignitionState,
@@ -1253,6 +2440,49 @@ export function stepEngineSimulation(
     currentVntPct,
     regenThermalProgress,
     stalled,
+    roadTravelM: nextRoadTravelM,
+    smoothedAccelMps2: nextSmoothedAccelMps2,
+    frontSuspCompMm: nextFrontSuspCompMm,
+    rearSuspCompMm: nextRearSuspCompMm,
+    valvetrainHealth,
+    gearboxHealth,
+    clutchHealth,
+    headGasketHealth,
+    turboHealth,
+    brakesHealth,
+    clutchTempC,
+    peakOverRevRpm,
+    prevGear: gear,
+    prevIgnitionState: ignitionState,
+    damageEventSeq,
+    damageCooldowns,
+    lastDamageEvent,
+    damageEventLog,
+    fuelTankLiters,
+    tripDistanceKm: nextTripDistanceKm,
+    tripVirtualDistKm: nextVirtualDistKm,
+    tripVirtualFuelL: nextVirtualFuelL,
+    cruiseIntegral,
+    accelArmed,
+    accelRunning,
+    accelTimerSec,
+    accelDistM,
+    zeroTo60Sec,
+    zeroTo100Sec,
+    zeroTo160Sec,
+    quarterMileSec,
+    quarterMileTrapKmh,
+    elastArmed,
+    elastRunning,
+    elastTimerSec,
+    eightyTo120Sec,
+    brakeTestArmed,
+    brakeTestRunning,
+    brakeTestTimerSec,
+    brakeTestDistM,
+    hundredToZeroSec,
+    hundredToZeroMeters,
+    openWorld: nextOpenWorldState,
   };
 
   const telemetry: TelemetryFrame = {
@@ -1322,12 +2552,30 @@ export function stepEngineSimulation(
     gearOverallRatio: drivetrain.overallRatio,
     wheelRpm: drivetrain.wheelRpm,
     vehicleSpeedKmh: drivetrain.vehicleSpeedKmh,
+    wheelTorqueNm,
+    roadGradePct,
+    roadGradeRad,
+    roadTravelM: nextRoadTravelM,
+    longitudinalAccelMps2: Number(nextSmoothedAccelMps2.toFixed(2)),
+    frontAxleLoadKg: finalFrontAxleLoadKg,
+    rearAxleLoadKg: finalRearAxleLoadKg,
+    frontWeightPct: finalFrontWeightPct,
+    rearWeightPct: finalRearWeightPct,
+    frontSuspCompMm: Number(finalFrontSuspCompMm.toFixed(1)),
+    rearSuspCompMm: Number(finalRearSuspCompMm.toFixed(1)),
+    bodyPitchRelRoadRad: finalBodyPitchRelRoadRad,
     cylinderCombustionQuality,
     injectorLeakOffMlMin,
     coolantPressureBar,
     tailpipeSmokeType,
     tailpipeSmokeIntensity,
     prdLeakMlMin,
+    damage: damageTelemetry,
+    trip: tripTelemetry,
+    traction: tractionTelemetry,
+    steering: steeringTelemetry,
+    dyno: dynoTelemetry,
+    openWorld: openWorldTelemetry,
     activeDtcs,
     statusLevel,
     statusLabel,

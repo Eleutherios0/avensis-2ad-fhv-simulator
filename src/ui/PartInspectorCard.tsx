@@ -1,11 +1,24 @@
-import React from 'react';
-import { Microscope, Wrench, X, CheckCircle2, AlertTriangle, Camera, Focus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Microscope,
+  Wrench,
+  X,
+  CheckCircle2,
+  AlertTriangle,
+  Camera,
+  Focus,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { PARTS_BY_ID } from '../data/partsManifest';
 
 function getRecommendedCameraForPart(partId: string, subsystem: string): string {
   if (partId === 'alternator' || partId === 'battery_bus' || partId === 'ecu_edu_auxiliaries') return 'charging';
   if (partId === 'gearbox_transaxle' || partId === 'front_wheels_axles') return 'gearbox_wheels';
+  if (partId === 'front_suspension_subframe' || partId === 'steering_system') return 'suspension_front';
+  if (partId === 'rear_suspension_wheels') return 'rear_axle';
+  if (partId === 'hydraulic_brake_system') return 'underbody';
   if (
     partId.startsWith('dpf_') ||
     partId.startsWith('egt_') ||
@@ -32,6 +45,12 @@ export const PartInspectorCard: React.FC = () => {
   const requestCameraPreset = useSimulatorStore((s) => s.requestCameraPreset);
   const telemetry = useSimulatorStore((s) => s.telemetry);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const [minimized, setMinimized] = useState(false);
+
+  // Automatically restore full view when picking a new part
+  useEffect(() => {
+    setMinimized(false);
+  }, [selectedPartId]);
 
   if (!selectedPartId) return null;
   const part = PARTS_BY_ID[selectedPartId];
@@ -78,7 +97,15 @@ export const PartInspectorCard: React.FC = () => {
         return `Oil Temp Est: ${(telemetry.coolantTempC + 6).toFixed(0)}°C | Spec: Low-SAPS ACEA C2 5W-30 (5.9 L)`;
       case 'gearbox_transaxle':
       case 'front_wheels_axles':
-        return `EA60 Gear: [${telemetry.gearLabel}] (Shaft #${telemetry.activeOutputShaft || '-'}, Ratio ${telemetry.gearOverallRatio || '-'}) | Wheel: ${Math.abs(telemetry.wheelRpm).toFixed(0)} RPM • ${telemetry.vehicleSpeedKmh.toFixed(0)} km/h`;
+        return `EA60 [${telemetry.gearLabel}] (Val #${telemetry.activeOutputShaft || '-'}, Nisbət ${telemetry.gearOverallRatio || '-'}) | Mühərrik ${telemetry.engineTorqueNm} Nm → Təkər ${telemetry.wheelTorqueNm ?? 0} Nm | ${telemetry.vehicleSpeedKmh.toFixed(0)} km/h`;
+      case 'front_suspension_subframe':
+        return `Ön Ox Yükü: ${Math.round(telemetry.frontAxleLoadKg ?? 930)} kg (${(telemetry.frontWeightPct ?? 61).toFixed(1)}%) | Sıxılma: ${(telemetry.frontSuspCompMm ?? 0) >= 0 ? '+' : ''}${(telemetry.frontSuspCompMm ?? 0).toFixed(1)} mm | MacPherson`;
+      case 'rear_suspension_wheels':
+        return `Arxa Ox Yükü: ${Math.round(telemetry.rearAxleLoadKg ?? 595)} kg (${(telemetry.rearWeightPct ?? 39).toFixed(1)}%) | Sıxılma: ${(telemetry.rearSuspCompMm ?? 0) >= 0 ? '+' : ''}${(telemetry.rearSuspCompMm ?? 0).toFixed(1)} mm | Double-Wishbone FWD`;
+      case 'steering_system':
+        return `Hidravlik Rack & Pinion (PAS) • Ön İz: 1,516 mm • Təkər Sürəti: ${telemetry.vehicleSpeedKmh.toFixed(0)} km/h`;
+      case 'hydraulic_brake_system':
+        return `Disk Temp: ${telemetry.brakeRotorTempC}°C | Ön 295mm Ventilyasiyalı (~70% yük) • Arxa 280mm + Drum-in-Hat`;
       case 'exhaust_tailpipe':
         return `Outlet B1S2: ${telemetry.exhaustTempB1S2C.toFixed(0)}°C | Backpressure: +${telemetry.dpfDownstreamKpa.toFixed(2)} kPa`;
       default:
@@ -87,79 +114,120 @@ export const PartInspectorCard: React.FC = () => {
   };
 
   return (
-    <div className="inspector-card">
+    <div
+      className={`inspector-card ${minimized ? 'is-minimized' : ''}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+    >
+      {/* ALWAYS-VISIBLE NON-SCROLLING HEADER WITH LARGE CLOSE & MINIMIZE BUTTONS */}
       <div className="inspector-header">
-        <div>
-          <div className="inspector-meta">
-            <span className="tag-chip tag-neutral">ADDIM #{part.teardownOrder}</span>
-            <span className="tag-chip tag-info">{part.subsystem.replace('_', ' ').toUpperCase()}</span>
-            {realCaseMode && part.realCaseStatus === 'healthy' && (
-              <span className="tag-chip tag-ok">
-                <CheckCircle2 size={11} /> SAĞLAM
-              </span>
-            )}
-            {realCaseMode && part.realCaseStatus === 'fault' && (
-              <span className="tag-chip tag-danger">
-                <AlertTriangle size={11} /> REAL NASAZLIQ
-              </span>
-            )}
-          </div>
+        <div className="inspector-header-left">
+          {!minimized && (
+            <div className="inspector-meta">
+              <span className="tag-chip tag-neutral">ADDIM #{part.teardownOrder}</span>
+              <span className="tag-chip tag-info">{part.subsystem.replace('_', ' ').toUpperCase()}</span>
+              {realCaseMode && part.realCaseStatus === 'healthy' && (
+                <span className="tag-chip tag-ok">
+                  <CheckCircle2 size={11} /> SAĞLAM
+                </span>
+              )}
+              {realCaseMode && part.realCaseStatus === 'fault' && (
+                <span className="tag-chip tag-danger">
+                  <AlertTriangle size={11} /> REAL NASAZLIQ
+                </span>
+              )}
+            </div>
+          )}
           <h4 className="inspector-title">{part.name}</h4>
         </div>
-        <button className="icon-btn" onClick={() => setSelectedPartId(null)} aria-label="Close inspector">
-          <X size={14} />
-        </button>
-      </div>
 
-      <div className="inspector-live">{getLiveReading()}</div>
-
-      <div className="inspector-actions-top">
-        <button
-          className={`btn-mini ${isolateSelectedPart ? 'active-cyan' : ''}`}
-          onClick={() => setIsolateSelectedPart(!isolateSelectedPart)}
-          title="Digər bütün hissələri şəffaf kölgəyə çevirib yalnız bu parçanı göstər"
-        >
-          <Focus size={12} /> {isolateSelectedPart ? 'Hamısını Göstər' : 'Tək Göstər (Ayır)'}
-        </button>
-        <button
-          className="btn-mini"
-          onClick={() => requestCameraPreset(getRecommendedCameraForPart(part.id, part.subsystem))}
-        >
-          <Camera size={12} /> Yaxınlaş
-        </button>
-        {part.microCutaway && (
+        <div className="inspector-header-btns">
           <button
-            className="btn-primary"
-            onClick={() => setActiveMicroCutaway(part.microCutaway!)}
+            type="button"
+            className="inspector-min-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMinimized((m) => !m);
+            }}
+            title={minimized ? 'Açıqlamanı Genişləndir' : 'Kiçilt (3D-yə rahat bax)'}
+            aria-label={minimized ? 'Expand inspector' : 'Minimize inspector'}
           >
-            <Microscope size={13} /> Kəsik
+            {minimized ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
           </button>
-        )}
+          <button
+            type="button"
+            className="inspector-close-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedPartId(null);
+            }}
+            title="Açıqlamanı Bağla (ESC)"
+            aria-label="Close inspector"
+          >
+            <X size={15} />
+            <span>Bağla</span>
+          </button>
+        </div>
       </div>
 
-      <p className="inspector-desc">{part.functionSummary}</p>
+      {minimized ? (
+        <div className="inspector-live inspector-live-compact">{getLiveReading()}</div>
+      ) : (
+        <div className="inspector-scroll-body">
+          <div className="inspector-live">{getLiveReading()}</div>
 
-      {realCaseMode && part.realCaseNote && (
-        <div className={`real-case-callout ${part.realCaseStatus === 'healthy' ? 'callout-ok' : 'callout-fault'}`}>
-          <strong>My Avensis Tapıntısı:</strong> {part.realCaseNote}
+          <div className="inspector-actions-top">
+            <button
+              type="button"
+              className={`btn-mini ${isolateSelectedPart ? 'active-cyan' : ''}`}
+              onClick={() => setIsolateSelectedPart(!isolateSelectedPart)}
+              title="Digər bütün hissələri şəffaf kölgəyə çevirib yalnız bu parçanı göstər"
+            >
+              <Focus size={12} /> {isolateSelectedPart ? 'Hamısını Göstər' : 'Tək Göstər'}
+            </button>
+            <button
+              type="button"
+              className="btn-mini"
+              onClick={() => requestCameraPreset(getRecommendedCameraForPart(part.id, part.subsystem))}
+            >
+              <Camera size={12} /> Yaxınlaş
+            </button>
+            {part.microCutaway && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => setActiveMicroCutaway(part.microCutaway!)}
+              >
+                <Microscope size={13} /> Kəsik
+              </button>
+            )}
+          </div>
+
+          <p className="inspector-desc">{part.functionSummary}</p>
+
+          {realCaseMode && part.realCaseNote && (
+            <div className={`real-case-callout ${part.realCaseStatus === 'healthy' ? 'callout-ok' : 'callout-fault'}`}>
+              <strong>My Avensis Tapıntısı:</strong> {part.realCaseNote}
+            </div>
+          )}
+
+          <div className="inspector-section">
+            <div className="section-mini-label">Tipik Nasazlıq Əlamətləri</div>
+            <ul className="mini-list">
+              {part.faultSymptoms.map((s, idx) => (
+                <li key={idx}>{s}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="inspector-section">
+            <div className="section-mini-label">
+              <Wrench size={11} /> Zavod &amp; Usta Təmir Təlimatı
+            </div>
+            <p className="inspector-repair">{part.repairGuidance}</p>
+          </div>
         </div>
       )}
-
-      <div className="inspector-section">
-        <div className="section-mini-label">Tipik Nasazlıq Əlamətləri</div>
-        <ul className="mini-list">
-          {part.faultSymptoms.map((s, idx) => (
-            <li key={idx}>{s}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="inspector-section">
-        <div className="section-mini-label">
-          <Wrench size={11} /> Zavod &amp; Usta Təmir Təlimatı
-        </div>
-        <p className="inspector-repair">{part.repairGuidance}</p>
-      </div>
     </div>
   );
 };

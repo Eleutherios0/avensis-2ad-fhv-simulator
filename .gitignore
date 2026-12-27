@@ -7,3 +7,6 @@ Avensis-2AD-FHV-3D.apk
 android/.gradle/
 android/build/
 android/app/build/
+
+tsconfig.tsbuildinfo
+*.idsig

@@ -18,14 +18,32 @@ interface FuelSubsystemProps {
   clippingPlanes: THREE.Plane[];
 }
 
-export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) => {
+const PrdUnpluggedBadge: React.FC<{ railLeakRatio: number }> = ({ railLeakRatio }) => {
+  const prdLeakMlMin = useSimulatorStore((s) => s.telemetry.prdLeakMlMin);
+  return (
+    <Html position={[POS.commonRail[0] + 1.85, POS.commonRail[1] + 0.42, POS.commonRail[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+      <div style={{ background: railLeakRatio > 0.3 ? 'rgba(153,27,27,0.95)' : 'rgba(20,83,45,0.95)', border: '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+        PRD FİŞ ÇIXARILIB: {prdLeakMlMin > 15 ? `SIZIR (${prdLeakMlMin} mL/dəq)` : 'QURU (OK ✓)'}
+      </div>
+    </Html>
+  );
+};
+
+export const FuelSubsystem: React.FC<FuelSubsystemProps> = React.memo(({ clippingPlanes }) => {
   const visible = useSimulatorStore((s) => s.visibleSubsystems.fuel);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
   const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
   const realCaseMode = useSimulatorStore((s) => s.realCaseMode);
+  const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const faults = useSimulatorStore((s) => s.faults);
-  const controls = useSimulatorStore((s) => s.controls);
-  const telemetry = useSimulatorStore((s) => s.telemetry);
+  const prdUnpluggedTest = useSimulatorStore((s) => s.controls.prdUnpluggedTest);
+  const fifthInjectorDosing = useSimulatorStore((s) => s.telemetry.fifthInjectorDosing);
+  const railThermalC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(30 + s.telemetry.actualRailPressureMpa * 0.26) : 45
+  );
+  const piezoThermalC = useSimulatorStore((s) =>
+    s.thermalViewMode ? Math.round(s.telemetry.coolantTempC * 0.78 + 12) : 72
+  );
 
   const sprayRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const railScaleRef = useRef<THREE.Group>(null);
@@ -336,7 +354,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             edgeColor="#22c55e"
             fillColor="#064e3b"
             fillOpacity={0.3}
-            tempC={30 + telemetry.actualRailPressureMpa * 0.25}
+            tempC={railThermalC}
             faultLevel={pumpFault}
             verifiedHealthy={realCaseMode && pumpFault === 0}
             selected={selectedPartId === 'hp_pump_scv'}
@@ -359,7 +377,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
         </group>
         <WireMesh geometry={geos.hpFeedPipe} edgeColor="#4ade80" fillOpacity={0.28} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.hpFeedCurve} pipeRadius={0.046} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.fifthFeedPipe} edgeColor={telemetry.fifthInjectorDosing ? '#4ade80' : '#34d399'} fillOpacity={0.38} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.fifthFeedPipe} edgeColor={fifthInjectorDosing ? '#4ade80' : '#34d399'} fillOpacity={0.38} clippingPlanes={clippingPlanes} />
         <PipeEndFittings curve={geos.fifthFeedCurve} pipeRadius={0.03} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.fifthBanjoRing} position={[1.74, 3.06, -0.89]} rotation={[0.42, 0, -0.62]} edgeColor="#fde047" fillColor="#854d0e" fillOpacity={0.85} clippingPlanes={clippingPlanes} />
         <group ref={fifthFeedPulsesRef} visible={false}>
@@ -385,7 +403,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             edgeColor="#22c55e"
             fillColor="#065f46"
             fillOpacity={0.34}
-            tempC={32 + telemetry.actualRailPressureMpa * 0.28}
+            tempC={railThermalC + 2}
             faultLevel={faults.railLeakRatio}
             verifiedHealthy={realCaseMode && faults.railLeakRatio === 0}
             selected={selectedPartId === 'common_rail'}
@@ -393,15 +411,9 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
             clippingPlanes={clippingPlanes}
           />
           <WireMesh geometry={geos.frpSensor} position={[-1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#a7f3d0" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.frpSensor} position={[1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={controls.prdUnpluggedTest ? '#38bdf8' : faults.railLeakRatio > 0.25 ? '#ff2e4c' : '#fde047'} fillOpacity={0.55} faultLevel={faults.railLeakRatio} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.frpSensor} position={[1.82, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor={prdUnpluggedTest ? '#38bdf8' : faults.railLeakRatio > 0.25 ? '#ff2e4c' : '#fde047'} fillOpacity={0.55} faultLevel={faults.railLeakRatio} clippingPlanes={clippingPlanes} />
         </group>
-        {controls.prdUnpluggedTest && (
-          <Html position={[POS.commonRail[0] + 1.85, POS.commonRail[1] + 0.42, POS.commonRail[2]]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-            <div style={{ background: faults.railLeakRatio > 0.3 ? 'rgba(153,27,27,0.95)' : 'rgba(20,83,45,0.95)', border: '1px solid #38bdf8', color: '#f8fafc', padding: '2px 6px', borderRadius: 4, fontSize: '9px', fontWeight: 800, whiteSpace: 'nowrap' }}>
-              PRD FİŞ ÇIXARILIB: {telemetry.prdLeakMlMin > 15 ? `SIZIR (${telemetry.prdLeakMlMin} mL/dəq)` : 'QURU (OK ✓)'}
-            </div>
-          </Html>
-        )}
+        {show3DBadges && prdUnpluggedTest && <PrdUnpluggedBadge railLeakRatio={faults.railLeakRatio} />}
         {geos.hpPipes.map((pipeGeo, idx) => (
           <WireMesh key={idx} geometry={pipeGeo} edgeColor="#4ade80" fillOpacity={0.25} faultLevel={faults.railLeakRatio * 0.7} clippingPlanes={clippingPlanes} />
         ))}
@@ -423,7 +435,7 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
               edgeColor={faults.injectorFaults[idx] > 0.25 ? '#ff2e4c' : '#22c55e'}
               fillColor="#064e3b"
               fillOpacity={0.46}
-              tempC={telemetry.coolantTempC * 0.78 + 12}
+              tempC={piezoThermalC}
               faultLevel={faults.injectorFaults[idx]}
               verifiedHealthy={realCaseMode && faults.injectorFaults[idx] === 0}
               selected={selectedPartId === 'piezo_injectors'}
@@ -448,4 +460,4 @@ export const FuelSubsystem: React.FC<FuelSubsystemProps> = ({ clippingPlanes }) 
       </PartGroup>
     </group>
   );
-};
+});

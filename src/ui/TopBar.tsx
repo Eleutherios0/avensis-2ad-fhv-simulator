@@ -21,7 +21,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
-import { engineAudio } from '../engine/engineAudio';
 import { CAMERA_PRESETS } from '../data/dimensions';
 import { computeEngineKinematics } from '../engine/kinematics';
 
@@ -34,6 +33,9 @@ export const TopBar: React.FC = () => {
   const timeScale = useSimulatorStore((s) => s.timeScale);
   const soundEnabled = useSimulatorStore((s) => s.soundEnabled);
   const soundVolume = useSimulatorStore((s) => s.soundVolume);
+  const soundPerspective = useSimulatorStore((s) => s.soundPerspective);
+  const worldMode = useSimulatorStore((s) => s.worldMode);
+  const gameCameraMode = useSimulatorStore((s) => s.gameCameraMode);
   const cameraPresetId = useSimulatorStore((s) => s.cameraPresetId);
   const cutawayAxis = useSimulatorStore((s) => s.cutawayAxis);
   const leftPanelCollapsed = useSimulatorStore((s) => s.leftPanelCollapsed);
@@ -45,6 +47,9 @@ export const TopBar: React.FC = () => {
   const setTimeScale = useSimulatorStore((s) => s.setTimeScale);
   const setSoundEnabled = useSimulatorStore((s) => s.setSoundEnabled);
   const setSoundVolume = useSimulatorStore((s) => s.setSoundVolume);
+  const setSoundPerspective = useSimulatorStore((s) => s.setSoundPerspective);
+  const setWorldMode = useSimulatorStore((s) => s.setWorldMode);
+  const cycleGameCamera = useSimulatorStore((s) => s.cycleGameCamera);
   const stepSingleDegree = useSimulatorStore((s) => s.stepSingleDegree);
   const requestCameraPreset = useSimulatorStore((s) => s.requestCameraPreset);
   const setCutawayAxis = useSimulatorStore((s) => s.setCutawayAxis);
@@ -103,6 +108,34 @@ export const TopBar: React.FC = () => {
             </button>
           </div>
 
+          <div className="mode-switcher" role="tablist" aria-label="World Mode">
+            <button
+              className={`mode-btn ${worldMode === 'open_world' ? 'active' : ''}`}
+              onClick={() => setWorldMode('open_world')}
+              title="Açıq Xəritə Sürüş & Asqı Poliqonu"
+            >
+              🗺️ Xəritə
+            </button>
+            <button
+              className={`mode-btn ${worldMode === 'lab_stand' ? 'active-pro' : ''}`}
+              onClick={() => setWorldMode('lab_stand')}
+              title="Stend / Diaqnostika Rejimi"
+            >
+              🔬 Stend
+            </button>
+          </div>
+
+          {worldMode === 'open_world' && (
+            <button
+              className="ctrl-btn"
+              onClick={cycleGameCamera}
+              title="Sürüş Kamerası: Takib / Uzaq / Kapot / Salon / Asqı / 360°"
+            >
+              <Camera size={12} />
+              <span>{gameCameraMode === 'chase' ? 'Takib' : gameCameraMode === 'chase_far' ? 'Uzaq' : gameCameraMode === 'hood' ? 'Kapot' : gameCameraMode === 'interior' ? 'Salon' : gameCameraMode === 'suspension_fl' ? 'Asqı' : gameCameraMode === 'orbit' ? '360°' : 'Baxış'}</span>
+            </button>
+          )}
+
           <div className={`status-badge ${statusClass}`}>
             {telemetry.chargingFaultActive && <Zap size={12} />}
             <span>{telemetry.statusLabel}</span>
@@ -133,26 +166,45 @@ export const TopBar: React.FC = () => {
           <div className="sound-group">
             <button
               className={`ctrl-btn ${soundEnabled ? 'sound-on' : ''}`}
-              onClick={() => {
-                const next = !soundEnabled;
-                engineAudio.setEnabled(next);
-                setSoundEnabled(next);
-              }}
-              title="Canlı Dizel Mühərrik və VNT Turbo Səsi"
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              title="Canlı Realistik 2AD-FHV Dizel, VNT Turbo, Starter, Yol & EA60 Səsi"
             >
               {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
               <span className="hide-xs">{soundEnabled ? 'Səs ON' : 'Səs'}</span>
             </button>
             {soundEnabled && (
-              <input
-                type="range"
-                min={0.05}
-                max={1}
-                step={0.05}
-                value={soundVolume}
-                onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
-                className="vol-slider desktop-only"
-              />
+              <>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  value={soundVolume}
+                  onChange={(e) => setSoundVolume(parseFloat(e.target.value))}
+                  className="vol-slider desktop-only"
+                />
+                <button
+                  className="ctrl-btn desktop-only"
+                  onClick={() =>
+                    setSoundPerspective(
+                      soundPerspective === 'auto'
+                        ? 'cabin'
+                        : soundPerspective === 'cabin'
+                        ? 'hood_open'
+                        : 'auto'
+                    )
+                  }
+                  title="Akustik rejim: Avto (Kuzov) / Salon / Kapot Açıq"
+                >
+                  <span>
+                    {soundPerspective === 'auto'
+                      ? 'Avto'
+                      : soundPerspective === 'cabin'
+                      ? 'Salon'
+                      : 'Kapot'}
+                  </span>
+                </button>
+              </>
             )}
           </div>
 

@@ -63,10 +63,12 @@ export const LeftPanel: React.FC = () => {
   const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
+  const steeringLocked = useSimulatorStore((s) => s.steeringLocked);
   const visibleSubsystems = useSimulatorStore((s) => s.visibleSubsystems);
   const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
 
   const setControl = useSimulatorStore((s) => s.setControl);
+  const setSteeringLocked = useSimulatorStore((s) => s.setSteeringLocked);
   const setFault = useSimulatorStore((s) => s.setFault);
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
   const turnIgnitionOn = useSimulatorStore((s) => s.turnIgnitionOn);
@@ -505,21 +507,183 @@ export const LeftPanel: React.FC = () => {
           </label>
         )}
 
-        {uiMode === 'advanced' && controls.driveMode === 'realistic' && (
-          <label className="slider-row">
+        {/* Live Ackermann Steering, Hydraulic Rack & PAS Pressure Control Card (A/D or Slider!) */}
+        <div
+          style={{
+            background: 'rgba(15, 23, 42, 0.76)',
+            border: '1px solid rgba(251, 191, 36, 0.35)',
+            borderRadius: 6,
+            padding: '6px 7px',
+            marginTop: 6,
+            marginBottom: 6,
+            fontSize: 10,
+          }}
+        >
+          <label className="slider-row" style={{ marginBottom: 4 }}>
             <div className="slider-label">
-              <span>Yol Meyli (Yoxuş / Eniş)</span>
-              <span className="mono-val">{controls.roadGradePct > 0 ? `+${controls.roadGradePct}%` : `${controls.roadGradePct}%`}</span>
+              <span style={{ fontWeight: 800, color: '#fde047' }}>☸ Sükan &amp; Dönmə (A / D)</span>
+              <span className="mono-val" style={{ color: '#38bdf8' }}>
+                {telemetry.steering?.steeringWheelDeg > 0
+                  ? `SAĞ +${telemetry.steering.steeringWheelDeg.toFixed(0)}°`
+                  : telemetry.steering?.steeringWheelDeg < 0
+                  ? `SOL ${telemetry.steering.steeringWheelDeg.toFixed(0)}°`
+                  : '0° Düz'}
+              </span>
             </div>
             <input
               type="range"
-              min={-8}
-              max={15}
-              step={1}
-              value={controls.roadGradePct}
-              onChange={(e) => setControl('roadGradePct', Number(e.target.value))}
+              min={-1}
+              max={1}
+              step={0.02}
+              value={controls.steeringInput ?? 0}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setSteeringLocked(Math.abs(val) > 0.01);
+                setControl('steeringInput', val);
+              }}
             />
           </label>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 3, marginBottom: 5 }}>
+            <button
+              className={`snap-btn ${(controls.steeringInput ?? 0) <= -0.95 ? 'active' : ''}`}
+              style={{ fontSize: 9.2, padding: '3px 2px' }}
+              onClick={() => {
+                setSteeringLocked(true);
+                setControl('steeringInput', -1);
+              }}
+            >
+              ◀ Tam Sol
+            </button>
+            <button
+              className={`snap-btn ${Math.abs(controls.steeringInput ?? 0) < 0.02 ? 'active' : ''}`}
+              style={{ fontSize: 9.2, padding: '3px 2px' }}
+              onClick={() => {
+                setSteeringLocked(false);
+                setControl('steeringInput', 0);
+              }}
+            >
+              0° Düz
+            </button>
+            <button
+              className={`snap-btn ${(controls.steeringInput ?? 0) >= 0.95 ? 'active' : ''}`}
+              style={{ fontSize: 9.2, padding: '3px 2px' }}
+              onClick={() => {
+                setSteeringLocked(true);
+                setControl('steeringInput', 1);
+              }}
+            >
+              Tam Sağ ▶
+            </button>
+            <button
+              className="snap-btn"
+              style={{ fontSize: 9.2, padding: '3px 2px', borderColor: '#fbbf24', color: '#fef3c7' }}
+              onClick={() => requestCameraPreset('steering_rack')}
+              title="Kameranı Sükan Reykası, Kardan U-Joint və Qranata yaxınlaşdır"
+            >
+              Reyka 3D
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.3, color: '#cbd5e1' }}>
+            <span>
+              Ackermann: <strong style={{ color: '#fde047' }}>{telemetry.steering?.steerLeftDeg.toFixed(1)}° / {telemetry.steering?.steerRightDeg.toFixed(1)}°</strong>
+            </span>
+            <span>
+              Reyka: <strong>{telemetry.steering?.rackDisplacementMm.toFixed(0)}mm</strong> • PAS: <strong style={{ color: '#fb923c' }}>{telemetry.steering?.pasFluidPressureBar.toFixed(0)}bar</strong>
+            </span>
+          </div>
+          {steeringLocked && Math.abs(controls.steeringInput ?? 0) > 0.02 && (
+            <div style={{ fontSize: 9, color: '#93c5fd', marginTop: 2 }}>
+              🔒 Bucaq saxlanılıb — 3D kameranı çevirib reyka, şarovoy və qranatı incələyə bilərsiniz.
+            </div>
+          )}
+        </div>
+
+        {/* Road Slope (Yoxuş / Eniş) & Live Suspension Weight Transfer Dashboard (Always Visible in Realistic Mode!) */}
+        {controls.driveMode === 'realistic' && (
+          <div
+            style={{
+              background: 'rgba(15, 23, 42, 0.72)',
+              border: '1px solid rgba(56, 189, 248, 0.28)',
+              borderRadius: 6,
+              padding: '6px 7px',
+              marginTop: 6,
+              marginBottom: 6,
+              fontSize: 10,
+            }}
+          >
+            <label className="slider-row" style={{ marginBottom: 4 }}>
+              <div className="slider-label">
+                <span style={{ fontWeight: 800, color: '#bae6fd' }}>⛰ Yol Meyli (Yoxuş / Eniş)</span>
+                <span className="mono-val" style={{ color: controls.roadGradePct > 0 ? '#fb923c' : controls.roadGradePct < 0 ? '#38bdf8' : '#4ade80' }}>
+                  {controls.roadGradePct > 0
+                    ? `↗ +${controls.roadGradePct}%`
+                    : controls.roadGradePct < 0
+                    ? `↘ ${controls.roadGradePct}%`
+                    : '0% Düz'}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={-12}
+                max={18}
+                step={1}
+                value={controls.roadGradePct}
+                onChange={(e) => setControl('roadGradePct', Number(e.target.value))}
+              />
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 3, marginBottom: 6 }}>
+              {[
+                { v: -8, lbl: '-8% Eniş' },
+                { v: 0, lbl: '0% Düz' },
+                { v: 10, lbl: '+10% Yox' },
+                { v: 15, lbl: '+15% Dik' },
+              ].map((s) => (
+                <button
+                  key={s.v}
+                  className={`snap-btn ${controls.roadGradePct === s.v ? 'active' : ''}`}
+                  style={{ fontSize: 9.5, padding: '3px 2px' }}
+                  onClick={() => {
+                    setControl('roadGradePct', s.v);
+                    if (s.v !== 0) requestCameraPreset('road_slope');
+                  }}
+                >
+                  {s.lbl}
+                </button>
+              ))}
+            </div>
+
+            {/* Live Front/Rear Weight Distribution Bar & Suspension Travel */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, marginBottom: 3 }}>
+              <span style={{ color: '#fde047', fontWeight: 700 }}>
+                Ön: {telemetry.frontAxleLoadKg}kg ({telemetry.frontWeightPct.toFixed(0)}%)
+              </span>
+              <span style={{ color: '#7dd3fc', fontWeight: 700 }}>
+                Arxa: {telemetry.rearAxleLoadKg}kg ({telemetry.rearWeightPct.toFixed(0)}%)
+              </span>
+            </div>
+            <div style={{ display: 'flex', height: 7, borderRadius: 999, overflow: 'hidden', background: '#070b11', border: '1px solid rgba(148,163,184,0.28)', marginBottom: 5 }}>
+              <div style={{ width: `${telemetry.frontWeightPct}%`, background: 'linear-gradient(90deg, #f59e0b, #fbbf24)', transition: 'width 0.15s' }} />
+              <div style={{ width: `${telemetry.rearWeightPct}%`, background: 'linear-gradient(90deg, #0284c7, #38bdf8)', transition: 'width 0.15s' }} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+              <button
+                className="btn-mini"
+                style={{ fontSize: 9.5, padding: '4px 4px' }}
+                onClick={() => setActiveMicroCutaway('suspension_loads')}
+              >
+                Asqı &amp; Yük Kəsiyi
+              </button>
+              <button
+                className="btn-mini"
+                style={{ fontSize: 9.5, padding: '4px 4px' }}
+                onClick={() => setActiveMicroCutaway('drivetrain_diff')}
+              >
+                Diferensial &amp; Aks
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Live 6-Zone Engine Warm-Up & Thermal Dashboard (Visible in BOTH Basic & Advanced modes!) */}

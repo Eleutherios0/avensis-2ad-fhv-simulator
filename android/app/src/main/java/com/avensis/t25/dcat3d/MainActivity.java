@@ -8,13 +8,16 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private long lastBackPressMs = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +53,37 @@ public class MainActivity extends BridgeActivity {
             window.setAttributes(lp);
         }
 
+        // Smart Back Gesture Handler: first closes open drawers/modals in JS, then requires double-back to exit!
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
+                if (wv == null) {
+                    finish();
+                    return;
+                }
+                wv.evaluateJavascript(
+                    "(function(){var e=new CustomEvent('androidBackButton',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented?'handled':'unhandled';})()",
+                    value -> {
+                        if (value != null && value.contains("handled")) {
+                            return;
+                        }
+                        long now = System.currentTimeMillis();
+                        if (now - lastBackPressMs < 2000L) {
+                            finish();
+                        } else {
+                            lastBackPressMs = now;
+                            Toast.makeText(
+                                MainActivity.this,
+                                "Çıxmaq üçün yenidən Geri basın",
+                                Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                    }
+                );
+            }
+        });
+
         applyImmersiveFullscreen();
     }
 
@@ -59,9 +93,11 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             WebView wv = getBridge().getWebView();
             wv.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+            wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
             WebSettings settings = wv.getSettings();
             settings.setMediaPlaybackRequiresUserGesture(false);
             settings.setDomStorageEnabled(true);
+            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         }
     }
 

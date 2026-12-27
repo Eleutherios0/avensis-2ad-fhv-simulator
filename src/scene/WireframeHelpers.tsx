@@ -36,6 +36,29 @@ interface WireMeshProps {
 const FAULT_COLOR = new THREE.Color('#ff2e4c');
 const HEALTHY_COLOR = new THREE.Color('#22c55e');
 const SELECTED_COLOR = new THREE.Color('#fde047');
+const SCRATCH_THERM_COLOR = new THREE.Color();
+const SCRATCH_GLOW_COLOR = new THREE.Color();
+
+// Global WeakMap EdgesGeometry cache: prevents duplicate EdgesGeometry computation & GPU buffer uploads
+// when multiple WireMeshes share the same BufferGeometry (bolts, clevises, bushings, wheels, struts)!
+const EDGES_GEO_CACHE = new WeakMap<THREE.BufferGeometry, Map<number, THREE.EdgesGeometry>>();
+
+function getCachedEdgesGeometry(
+  geometry: THREE.BufferGeometry,
+  thresholdAngle: number
+): THREE.EdgesGeometry {
+  let byAngle = EDGES_GEO_CACHE.get(geometry);
+  if (!byAngle) {
+    byAngle = new Map<number, THREE.EdgesGeometry>();
+    EDGES_GEO_CACHE.set(geometry, byAngle);
+  }
+  let cached = byAngle.get(thresholdAngle);
+  if (!cached) {
+    cached = new THREE.EdgesGeometry(geometry, thresholdAngle);
+    byAngle.set(thresholdAngle, cached);
+  }
+  return cached;
+}
 
 // Scientific FLIR / Infrared Thermal Color Scale Stops (20°C Cold Ice-Blue -> 88°C Yellow -> 250°C Orange -> 500°C Crimson -> 900°C White-Hot!)
 const THERMAL_STOPS: Array<{ t: number; c: THREE.Color }> = [
@@ -71,11 +94,16 @@ export function sampleThermalColor(tempC: number, out: THREE.Color = new THREE.C
  * - X-Ray mode: Ultra-clear glass (10% fill, 38% crisp contour).
  * - Ghost-Dim Isolation: Non-focused parts fade smoothly to 2.5% glass + 7% contour.
  */
-export const WireMesh: React.FC<WireMeshProps> = ({
+const DEFAULT_POS: [number, number, number] = [0, 0, 0];
+const DEFAULT_ROT: [number, number, number] = [0, 0, 0];
+const DEFAULT_SCALE: [number, number, number] = [1, 1, 1];
+const EMPTY_PLANES: THREE.Plane[] = [];
+
+export const WireMesh = React.memo<WireMeshProps>(({
   geometry,
-  position = [0, 0, 0],
-  rotation = [0, 0, 0],
-  scale = [1, 1, 1],
+  position = DEFAULT_POS,
+  rotation = DEFAULT_ROT,
+  scale = DEFAULT_SCALE,
   edgeColor = '#64b5f6',
   fillColor = '#1e293b',
   fillOpacity = 0.28,
@@ -84,7 +112,7 @@ export const WireMesh: React.FC<WireMeshProps> = ({
   verifiedHealthy = false,
   selected = false,
   xrayMode = false,
-  clippingPlanes = [],
+  clippingPlanes = EMPTY_PLANES,
   thresholdAngle,
   tempC,
 }) => {
@@ -98,7 +126,7 @@ export const WireMesh: React.FC<WireMeshProps> = ({
     thresholdAngle ?? (geometry.type === 'TubeGeometry' || geometry.type === 'LatheGeometry' ? 54 : 28);
 
   const edgesGeo = useMemo(
-    () => new THREE.EdgesGeometry(geometry, resolvedThreshold),
+    () => getCachedEdgesGeometry(geometry, resolvedThreshold),
     [geometry, resolvedThreshold]
   );
 
@@ -138,7 +166,8 @@ export const WireMesh: React.FC<WireMeshProps> = ({
 
   useEffect(() => {
     const useThermal = thermalViewMode && tempC !== undefined && !isGhostDimmed;
-    const thermCol = useThermal && tempC !== undefined ? sampleThermalColor(tempC) : null;
+    const thermCol =
+      useThermal && tempC !== undefined ? sampleThermalColor(tempC, SCRATCH_THERM_COLOR) : null;
 
     if (lineMatRef.current) {
       lineMatRef.current.opacity = useThermal ? Math.max(effectiveEdgeOpacity, 0.36) : effectiveEdgeOpacity;
@@ -165,11 +194,15 @@ export const WireMesh: React.FC<WireMeshProps> = ({
       } else if (thermCol && tempC !== undefined) {
         meshMatRef.current.emissive.copy(thermCol);
         meshMatRef.current.emissiveIntensity = tempC > 300 ? 0.42 : tempC > 85 ? 0.22 : 0.12;
-      } else if (!isGhostDimmed && tempC !== undefined && tempC >= 360) {
-        // Subtle real-world red/orange incandescence on very hot exhaust/glow parts even in normal mode!
-        const hotGlow = sampleThermalColor(tempC);
+      } else if (!isGhostDimmed && tempC !== undefined && tempC >= 285) {
+        // Physical cherry-red -> bright-orange blackbody incandescence on hot brake discs, exhaust manifold & glow plugs!
+        const hotGlow = sampleThermalColor(tempC, SCRATCH_GLOW_COLOR);
+        const glowNorm = Math.min(1, (tempC - 285) / 290);
         meshMatRef.current.emissive.copy(hotGlow);
-        meshMatRef.current.emissiveIntensity = Math.min(0.55, (tempC - 340) / 700);
+        meshMatRef.current.emissiveIntensity = 0.12 + glowNorm * 0.85;
+        if (lineMatRef.current && !selected) {
+          lineMatRef.current.color.lerpColors(baseEdgeColor, hotGlow, glowNorm * 0.85);
+        }
       } else if (isPartHovered && !isGhostDimmed) {
         meshMatRef.current.emissive.copy(baseEdgeColor);
         meshMatRef.current.emissiveIntensity = 0.22;
@@ -241,7 +274,7 @@ export const WireMesh: React.FC<WireMeshProps> = ({
       </lineSegments>
     </group>
   );
-};
+});
 
 interface PipeEndFittingsProps {
   curve: THREE.CatmullRomCurve3;
@@ -260,12 +293,12 @@ const UP_VEC = new THREE.Vector3(0, 1, 0);
  * Renders clean machined automotive pipe end-fittings (silicone coupler clamps, bolted steel flanges,
  * or 14mm/17mm hex union nuts) automatically aligned to the exact start/end tangent of any 3D pipe curve!
  */
-export const PipeEndFittings: React.FC<PipeEndFittingsProps> = ({
+export const PipeEndFittings = React.memo<PipeEndFittingsProps>(({
   curve,
   pipeRadius,
   style = 'clamp',
   color = '#cbd5e1',
-  clippingPlanes = [],
+  clippingPlanes = EMPTY_PLANES,
   bothEnds = true,
   startOnly = false,
   endOnly = false,
@@ -311,7 +344,7 @@ export const PipeEndFittings: React.FC<PipeEndFittingsProps> = ({
       ))}
     </>
   );
-};
+});
 
 interface PartGroupProps {
   partId: string;
@@ -369,9 +402,12 @@ export const PartGroup: React.FC<PartGroupProps> = ({
     };
   }, [hovered]);
 
-  const handleClick = (e: { stopPropagation: () => void }) => {
+  const handleClick = (e: { stopPropagation: () => void; delta?: number }) => {
+    // Ignore orbit/pan/zoom drags so zooming in close never accidentally pops open the inspector!
+    if (typeof e.delta === 'number' && e.delta > 6) return;
     e.stopPropagation();
-    setSelectedPartId(partId);
+    // Clicking the already-selected part toggles the inspector closed cleanly even when zoomed in!
+    setSelectedPartId(isSelected ? null : partId);
   };
 
   const handlePointerOver = (e: { stopPropagation: () => void }) => {

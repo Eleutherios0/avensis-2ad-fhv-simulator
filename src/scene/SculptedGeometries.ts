@@ -1087,3 +1087,1042 @@ export function createTurboChraGeometry(): THREE.BufferGeometry {
   geo.computeVertexNormals();
   return geo;
 }
+
+/**
+ * 1:1 Toyota Avensis T25 (48068/48069-05070) Stamped-Steel L-Shaped Front Lower Control Arm:
+ * Origin at inner pivot line (X=0, Z=0). Extends outward along X = sign * 2.95 to the lower ball joint!
+ * Includes front horizontal bushing ear (+Z), rear vertical compliance bushing ear (-Z), and weight-saving stamped pockets.
+ */
+export function createStampedFrontControlArmGeometry(sign: 1 | -1): THREE.BufferGeometry {
+  const s = sign;
+  const shape = new THREE.Shape();
+  // Drawn in X-Z plane (shape X -> world X, shape Y -> world -Z after rotateX(-PI/2))
+  // Wait: rotateX(-PI/2) maps (sx, sy, sz) -> (sx, sz, -sy), so sy = -worldZ!
+  shape.moveTo(0, -0.85);                        // Front inner pivot (+Z = +0.85)
+  shape.lineTo(s * 0.45, -1.05);
+  shape.quadraticCurveTo(s * 1.55, -0.58, s * 2.92, -0.24); // Front swept flange to ball joint
+  shape.lineTo(s * 3.05, 0.0);                   // Outer ball joint tip (Z = 0)
+  shape.lineTo(s * 2.92, 0.28);
+  shape.quadraticCurveTo(s * 1.65, 0.42, s * 0.62, 1.38);   // Rear compliance arm leg (-Z = -1.38)
+  shape.lineTo(s * 0.05, 1.48);
+  shape.lineTo(-s * 0.22, 1.15);
+  shape.quadraticCurveTo(s * 0.55, 0.38, s * 0.15, -0.35);  // Inner gusset cutout
+  shape.lineTo(-s * 0.18, -0.68);
+  shape.closePath();
+
+  // Stamped lightening oval pocket inside the steel web
+  const hole = new THREE.Path();
+  hole.absellipse(s * 1.38, 0.08, 0.52, 0.22, 0, Math.PI * 2, true, s * -0.18);
+  shape.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.15,
+    bevelEnabled: true,
+    bevelThickness: 0.032,
+    bevelSize: 0.028,
+    bevelSegments: 2,
+    curveSegments: 20,
+  });
+  geo.translate(0, 0, -0.075);
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * 1:1 Cast-Iron Front Steering Knuckle / Upright (Avensis T25 43211-05060):
+ * Central hub bearing housing + upper 2-bolt MacPherson strut clevis + lower ball-joint ear + rearward tie-rod arm.
+ */
+export function createSteeringKnuckleGeometry(sign: 1 | -1): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  // Drawn in Z-Y plane, extruded along X!
+  shape.moveTo(-0.46, -0.78);  // Lower ball-joint boss
+  shape.lineTo(0.42, -0.72);
+  shape.lineTo(0.68, -0.12);   // Front caliper bracket ear (+Z)
+  shape.lineTo(0.56, 0.58);
+  shape.lineTo(0.28, 1.12);    // Upper MacPherson strut clamp clevis
+  shape.lineTo(-0.34, 1.12);
+  shape.lineTo(-0.42, 0.45);
+  shape.lineTo(-0.96, -0.12);  // Rearward steering tie-rod arm (-Z)
+  shape.lineTo(-0.88, -0.44);
+  shape.lineTo(-0.46, -0.52);
+  shape.closePath();
+
+  // Central wheel-bearing bore hole (where outer CV spline passes through!)
+  const bore = new THREE.Path();
+  bore.absarc(0, 0, 0.28, 0, Math.PI * 2, true);
+  shape.holes.push(bore);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.34,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.035,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.17);
+  geo.rotateY(sign === 1 ? Math.PI / 2 : -Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * 1:1 Photo-Verified Toyota Avensis T25 Rear Lower Transverse Control Arm (matches real T25 teardown photo yt_7lwrEhDm2BQ_1!):
+ * Straight tapered stamped-steel U-channel arm with circular lightening holes, inner eccentric camber-bolt eye (X=0),
+ * welded lower coaxial coil-over shock clevis ear, and outer hub carrier pivot (X = sign * 3.04)!
+ */
+export function createRearLowerSpringArmGeometry(sign: 1 | -1): THREE.BufferGeometry {
+  const s = sign;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.24);
+  shape.lineTo(s * 0.65, -0.28);
+  shape.lineTo(s * 2.15, -0.25);
+  shape.lineTo(s * 3.06, -0.21);
+  shape.lineTo(s * 3.06, 0.21);
+  shape.lineTo(s * 2.15, 0.25);
+  shape.lineTo(s * 0.65, 0.28);
+  shape.lineTo(0, 0.24);
+  shape.closePath();
+
+  // Authentic circular lightening holes along stamped arm web (visible in yt_7lwrEhDm2BQ_1.jpg!)
+  [0.95, 1.62, 2.28].forEach((hx) => {
+    const h = new THREE.Path();
+    h.absarc(s * hx, 0, 0.11, 0, Math.PI * 2, true);
+    shape.holes.push(h);
+  });
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.22,
+    bevelEnabled: true,
+    bevelThickness: 0.028,
+    bevelSize: 0.022,
+    bevelSegments: 2,
+    curveSegments: 16,
+  });
+  geo.translate(0, 0, -0.11);
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * 1:1 Photo-Verified Toyota Avensis T25 Rear Upper U-Shaped Camber Wishbone (48770/48790, matches yt_eYfNpWpvAQA_1!):
+ * Wide U-shaped forged wishbone whose twin legs straddle cleanly AROUND the coaxial rear coil-over shock & spring!
+ */
+export function createRearUpperCamberArmGeometry(sign: 1 | -1): THREE.BufferGeometry {
+  const s = sign;
+  const pts = [
+    new THREE.Vector3(0, 0, -0.88),
+    new THREE.Vector3(s * 1.45, 0.16, -0.84),
+    new THREE.Vector3(s * 2.38, 0.12, -0.45),
+    new THREE.Vector3(s * 2.76, 0.05, 0),
+    new THREE.Vector3(s * 2.38, 0.12, 0.45),
+    new THREE.Vector3(s * 1.45, 0.16, 0.84),
+    new THREE.Vector3(0, 0, 0.88),
+  ];
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.11, 10, false);
+}
+
+/**
+ * 1:1 Toyota Avensis T25 Rear Longitudinal Trailing Arm (48780-05030):
+ * Origin at forward body pivot bushing (Z=0), runs rearward (-Z = -4.25) to rear hub carrier!
+ */
+export function createRearTrailingArmGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector3(0, 0.24, 0),
+    new THREE.Vector3(0, 0.12, -1.65),
+    new THREE.Vector3(0, -0.12, -3.25),
+    new THREE.Vector3(0, -0.05, -4.28),
+  ];
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.115, 10, false);
+}
+
+/**
+ * 1:1 Sculpted Rear Wheel Hub Carrier / Sapfa (Avensis T25 42304-05050, FWD sealed hub — NO CV spline!)
+ */
+export function createRearHubCarrierGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.42, -0.68);
+  shape.lineTo(0.48, -0.64);
+  shape.lineTo(0.68, -0.05);
+  shape.lineTo(0.42, 0.72);
+  shape.lineTo(-0.34, 0.78);
+  shape.lineTo(-0.62, 0.12);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.28,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.03,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.14);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-Poly Outer Rzeppa/Birfield CV Joint Bell + ABS Reluctor Ring + Splined Hub Stub (axis along X!)
+ */
+export function createOuterCvBellGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.095, -0.34), // Shaft entry
+    new THREE.Vector2(0.24, -0.26),  // Boot clamp shoulder
+    new THREE.Vector2(0.29, -0.14),  // Spherical Rzeppa ball-cage bell
+    new THREE.Vector2(0.31, 0.0),    // ABS toothed tone ring outer step
+    new THREE.Vector2(0.26, 0.08),
+    new THREE.Vector2(0.15, 0.14),   // Hub bearing journal
+    new THREE.Vector2(0.11, 0.34),   // Splined stub shaft
+    new THREE.Vector2(0.135, 0.38),  // 30mm staked axle nut
+    new THREE.Vector2(0.0, 0.42),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 28);
+  geo.rotateZ(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-Poly 3-Lobe Inner Tripod (DOJ) CV Tulip Housing (real scalloped Toyota inner CV joint cup, axis along X!)
+ */
+export function createTripodTulipGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const steps = 48;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    // Authentic 3-lobe scalloped tripod cross-section!
+    const r = 0.245 + 0.036 * Math.cos(3 * a);
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.38,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.025,
+    bevelSegments: 2,
+  });
+  geo.translate(0, 0, -0.19);
+  geo.rotateY(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * True Automotive Hydroformed Rectangular Box-Section Steel Frame Rail (Lonjeron, Rocker Sill, Subframe Beam, Crash Beam):
+ * Sweeps a chamfered rectangular steel box profile cleanly along any 3D polyline/spline WITHOUT twisting!
+ * Uses world-up stable framing so structural beams always stay level & crisp like real stamped Toyota chassis rails.
+ */
+export function createSweptBoxRailGeometry(
+  points: Array<[number, number, number]>,
+  width: number,
+  height: number,
+  samples: number = 36,
+  chamfer: number = 0.04
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    false,
+    'centripetal',
+    0.25
+  );
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const c = Math.min(chamfer, hw * 0.35, hh * 0.35);
+
+  // 8-vertex chamfered rectangular box cross-section (in local right, up coordinates)
+  const profile: Array<[number, number]> = [
+    [-hw + c, -hh],
+    [hw - c, -hh],
+    [hw, -hh + c],
+    [hw, hh - c],
+    [hw - c, hh],
+    [-hw + c, hh],
+    [-hw, hh - c],
+    [-hw, -hh + c],
+  ];
+  const nP = profile.length;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const altUp = new THREE.Vector3(0, 0, 1);
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  const pos = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+
+  for (let i = 0; i <= samples; i++) {
+    const u = i / samples;
+    curve.getPointAt(u, pos);
+    curve.getTangentAt(u, tan).normalize();
+    const refUp = Math.abs(tan.dot(worldUp)) > 0.94 ? altUp : worldUp;
+    right.crossVectors(refUp, tan).normalize();
+    up.crossVectors(tan, right).normalize();
+
+    for (let j = 0; j < nP; j++) {
+      const [px, py] = profile[j];
+      const vx = pos.x + right.x * px + up.x * py;
+      const vy = pos.y + right.y * px + up.y * py;
+      const vz = pos.z + right.z * px + up.z * py;
+      positions.push(vx, vy, vz);
+    }
+  }
+
+  // Side wall quads
+  for (let i = 0; i < samples; i++) {
+    for (let j = 0; j < nP; j++) {
+      const jNext = (j + 1) % nP;
+      const a = i * nP + j;
+      const b = i * nP + jNext;
+      const cIdx = (i + 1) * nP + jNext;
+      const d = (i + 1) * nP + j;
+      indices.push(a, d, b, b, d, cIdx);
+    }
+  }
+
+  // Start & end caps
+  const startCenterIdx = positions.length / 3;
+  const pStart = curve.getPointAt(0);
+  positions.push(pStart.x, pStart.y, pStart.z);
+  for (let j = 0; j < nP; j++) {
+    const jNext = (j + 1) % nP;
+    indices.push(startCenterIdx, jNext, j);
+  }
+
+  const endCenterIdx = positions.length / 3;
+  const pEnd = curve.getPointAt(1);
+  positions.push(pEnd.x, pEnd.y, pEnd.z);
+  const lastRing = samples * nP;
+  for (let j = 0; j < nP; j++) {
+    const jNext = (j + 1) % nP;
+    indices.push(endCenterIdx, lastRing + j, lastRing + jNext);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stamped-Steel Front MacPherson Strut Shock Tower ("Stakan", origin at Top Hat Dome Y=0, skirt drops down to Y=-3.25!):
+ * Recessed 3-bolt top mounting ring, open central piston-nut bore, tapered cylindrical turret & flared base apron!
+ */
+export function createStrutTowerDomeGeometry(): THREE.BufferGeometry {
+  const pts = [
+    // Inner bore lip at top dome (leaves visible central opening for strut piston nut!)
+    new THREE.Vector2(0.24, 0.04),
+    new THREE.Vector2(0.24, 0.14),
+    new THREE.Vector2(0.68, 0.14),  // Flat 3-bolt strut mount top flange
+    new THREE.Vector2(0.76, 0.06),
+    new THREE.Vector2(0.84, -0.18), // Stepped shoulder
+    new THREE.Vector2(0.92, -0.65),
+    new THREE.Vector2(1.06, -1.45), // Stamped conical wheelhouse turret
+    new THREE.Vector2(1.24, -2.35),
+    new THREE.Vector2(1.48, -3.15), // Flared weld skirt meeting Front Lonjeron!
+    new THREE.Vector2(1.42, -3.22),
+    new THREE.Vector2(1.16, -2.35),
+    new THREE.Vector2(0.96, -1.42),
+    new THREE.Vector2(0.76, -0.22),
+    new THREE.Vector2(0.64, 0.02),
+    new THREE.Vector2(0.24, 0.04),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stamped-Steel Rear Upper Coil-Spring Cup Dome & Rear Shock Absorber Turret Cup
+ */
+export function createSpringCupDomeGeometry(radius: number = 0.68, depth: number = 0.42): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.06, depth),
+    new THREE.Vector2(radius * 0.45, depth),
+    new THREE.Vector2(radius * 0.88, depth * 0.82),
+    new THREE.Vector2(radius * 1.05, 0.06),
+    new THREE.Vector2(radius * 1.26, 0.0),
+    new THREE.Vector2(radius * 1.26, -0.08),
+    new THREE.Vector2(radius * 0.96, -0.06),
+    new THREE.Vector2(radius * 0.82, depth * 0.68),
+    new THREE.Vector2(0.06, depth * 0.78),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 28);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stamped Engine-Bay Firewall / Dash Bulkhead (Motor Şiti) at Z = -3.35:
+ * Full width X = ±7.75, Y = -1.75 .. +4.75, with exact central Exhaust/DPNR Tunnel Arch Cutout!
+ */
+export function createFirewallBulkheadGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  // Outer perimeter (in X-Y plane) with central tunnel arch cutout at bottom!
+  shape.moveTo(-7.65, -1.68);
+  shape.lineTo(-1.35, -1.68);
+  // Central exhaust/DPNR tunnel arch clearing DPNR & Steering/Shift lines
+  shape.quadraticCurveTo(-1.15, -0.15, 0.0, -0.05);
+  shape.quadraticCurveTo(1.15, -0.15, 1.35, -1.68);
+  shape.lineTo(7.65, -1.68);
+  shape.lineTo(7.85, 0.25);
+  shape.lineTo(7.72, 4.45);
+  shape.lineTo(6.4, 4.85);
+  shape.lineTo(-6.4, 4.85);
+  shape.lineTo(-7.72, 4.45);
+  shape.lineTo(-7.85, 0.25);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.04,
+    bevelSize: 0.04,
+    bevelSegments: 2,
+    curveSegments: 20,
+  });
+  geo.translate(0, 0, -0.12);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stamped Underbody Main Cabin Floorpan (Döşəmə) with Raised Central Exhaust & Cable Tunnel:
+ * Spans from Firewall (Z = -3.4) to Rear Seat Heelboard (Z = -20.6), Width X = ±7.65!
+ */
+export function createStampedFloorpanGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  // Cross-section in X-Y plane, extruded along Z (length = 17.2 units = 1,720 mm!)
+  const t = 0.14; // Stamped floorpan sheet thickness (visual)
+  // Top surface left-to-right (including raised central exhaust tunnel!)
+  shape.moveTo(-7.55, -1.42);
+  shape.lineTo(-1.42, -1.42);
+  shape.lineTo(-1.05, -0.18);
+  shape.quadraticCurveTo(0.0, 0.05, 1.05, -0.18);
+  shape.lineTo(1.42, -1.42);
+  shape.lineTo(7.55, -1.42);
+  // Bottom surface right-to-left
+  shape.lineTo(7.55, -1.42 - t);
+  shape.lineTo(1.32, -1.42 - t);
+  shape.lineTo(0.95, -0.18 - t);
+  shape.quadraticCurveTo(0.0, 0.05 - t, -0.95, -0.18 - t);
+  shape.lineTo(-1.32, -1.42 - t);
+  shape.lineTo(-7.55, -1.42 - t);
+  shape.closePath();
+
+  const lenZ = 17.2; // Z = -3.4 .. -20.6
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: lenZ,
+    bevelEnabled: false,
+    curveSegments: 16,
+  });
+  // ExtrudeGeometry extrudes along +Z from 0..lenZ -> shift to Z = -20.6 .. -3.4!
+  geo.translate(0, 0, -20.6);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stamped Rear Trunk Floor Deck with Recessed Circular Spare-Wheel Well ("Zapaska Çuxuru"):
+ * Spans Z = -28.8 .. -36.2, X = ±6.4, sits cleanly ABOVE the rear muffler (X=+2.45) and Rear Double-Wishbone!
+ */
+export function createRearTrunkFloorGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  // Drawn in X-Z plane (rotated -PI/2 around X -> sy = -worldZ)
+  shape.moveTo(-6.35, 28.6);
+  shape.lineTo(6.35, 28.6);
+  shape.lineTo(6.05, 36.1);
+  shape.lineTo(-6.05, 36.1);
+  shape.closePath();
+
+  // Circular spare wheel well opening centered at X = -0.55, Z = -32.6 (offset slightly -X to clear rear muffler at +2.45!)
+  const spareHole = new THREE.Path();
+  spareHole.absarc(-0.55, 32.6, 2.55, 0, Math.PI * 2, true);
+  shape.holes.push(spareHole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.14,
+    bevelEnabled: false,
+    curveSegments: 28,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sculpted Double-Shear Steel Suspension Mounting Clevis Bracket (for Subframe Arm Pivots & Trailing Arm Pockets!)
+ */
+export function createDoubleShearClevisGeometry(
+  width: number = 0.56,
+  height: number = 0.52,
+  depth: number = 0.48
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const wall = width * 0.22;
+  // U-shaped clevis profile in X-Y plane
+  shape.moveTo(-hw, hh);
+  shape.lineTo(hw, hh);
+  shape.lineTo(hw, -hh);
+  shape.lineTo(hw - wall, -hh);
+  shape.lineTo(hw - wall, hh - wall);
+  shape.lineTo(-hw + wall, hh - wall);
+  shape.lineTo(-hw + wall, -hh);
+  shape.lineTo(-hw, -hh);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.012,
+    bevelSegments: 1,
+  });
+  geo.translate(0, 0, -depth * 0.5);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * High-performance typed-array BufferGeometry merger (zero external import overhead):
+ * Merges repetitive static sub-meshes (e.g. 12 tire tread sipes, 5 lug nuts, 8 manifold stud bolts,
+ * 10 turbo impeller blades, cooling fins) into 1 single draw call & 1 EdgesGeometry!
+ */
+export function mergeStaticGeometries(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  let totalVerts = 0;
+  let totalIndices = 0;
+
+  for (const g of geometries) {
+    const pos = g.getAttribute('position');
+    if (!pos) continue;
+    totalVerts += pos.count;
+    const idx = g.getIndex();
+    totalIndices += idx ? idx.count : pos.count;
+  }
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const indices = totalVerts > 65535 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices);
+
+  let vertOffset = 0;
+  let idxOffset = 0;
+
+  for (const g of geometries) {
+    const pos = g.getAttribute('position');
+    if (!pos) continue;
+    let norm = g.getAttribute('normal');
+    if (!norm) {
+      g.computeVertexNormals();
+      norm = g.getAttribute('normal');
+    }
+
+    for (let i = 0; i < pos.count; i++) {
+      const dst = (vertOffset + i) * 3;
+      positions[dst] = pos.getX(i);
+      positions[dst + 1] = pos.getY(i);
+      positions[dst + 2] = pos.getZ(i);
+      if (norm) {
+        normals[dst] = norm.getX(i);
+        normals[dst + 1] = norm.getY(i);
+        normals[dst + 2] = norm.getZ(i);
+      }
+    }
+
+    const idx = g.getIndex();
+    if (idx) {
+      for (let i = 0; i < idx.count; i++) {
+        indices[idxOffset++] = idx.getX(i) + vertOffset;
+      }
+    } else {
+      for (let i = 0; i < pos.count; i++) {
+        indices[idxOffset++] = vertOffset + i;
+      }
+    }
+
+    vertOffset += pos.count;
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  return merged;
+}
+
+/**
+ * 2007 Toyota Avensis T25 3-Spoke Steering Wheel Center SRS Airbag Hub & Sculpted Spokes (XY plane, spins around Z!):
+ * Outer rim radius = 1.72 (344 mm diameter real wheel in 1:100mm scale!).
+ */
+export function createAvensisSteeringWheelCoreGeometry(rimRadius: number = 1.72): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+
+  // 1. Trapezoidal Contoured Center SRS Airbag Pad
+  const hubShape = new THREE.Shape();
+  hubShape.moveTo(-0.46, 0.36);
+  hubShape.quadraticCurveTo(0, 0.46, 0.46, 0.36);
+  hubShape.quadraticCurveTo(0.56, 0.04, 0.42, -0.36);
+  hubShape.quadraticCurveTo(0, -0.48, -0.42, -0.36);
+  hubShape.quadraticCurveTo(-0.56, 0.04, -0.46, 0.36);
+  const hubGeo = new THREE.ExtrudeGeometry(hubShape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.06,
+    bevelSize: 0.05,
+    bevelSegments: 3,
+    curveSegments: 20,
+  });
+  hubGeo.translate(0, 0, -0.08);
+  parts.push(hubGeo);
+
+  // 2. Left (-X in local wheel plane) & Right (+X) Sculpted Horizontal Thumb-Grip Spokes (9 o'clock & 3 o'clock)
+  for (const s of [-1, 1] as const) {
+    const spShape = new THREE.Shape();
+    spShape.moveTo(s * 0.42, 0.22);
+    spShape.lineTo(s * (rimRadius - 0.08), 0.28);
+    spShape.lineTo(s * (rimRadius - 0.08), -0.16);
+    spShape.lineTo(s * 0.38, -0.24);
+    spShape.closePath();
+    const spGeo = new THREE.ExtrudeGeometry(spShape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.025,
+      bevelSegments: 2,
+    });
+    spGeo.translate(0, 0, -0.06);
+    parts.push(spGeo);
+  }
+
+  // 3. Bottom (6 o'clock, -Y) Slotted Twin-Ribbed Vertical Spoke
+  const botShape = new THREE.Shape();
+  botShape.moveTo(-0.28, -0.36);
+  botShape.lineTo(0.28, -0.36);
+  botShape.lineTo(0.22, -(rimRadius - 0.08));
+  botShape.lineTo(-0.22, -(rimRadius - 0.08));
+  botShape.closePath();
+
+  const slot = new THREE.Path();
+  slot.moveTo(-0.065, -0.58);
+  slot.lineTo(0.065, -0.58);
+  slot.lineTo(0.05, -(rimRadius - 0.28));
+  slot.lineTo(-0.05, -(rimRadius - 0.28));
+  slot.closePath();
+  botShape.holes.push(slot);
+
+  const botGeo = new THREE.ExtrudeGeometry(botShape, {
+    depth: 0.13,
+    bevelEnabled: true,
+    bevelThickness: 0.028,
+    bevelSize: 0.022,
+    bevelSegments: 2,
+  });
+  botGeo.translate(0, 0, -0.06);
+  parts.push(botGeo);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Machined Chrome Steel Hydraulic Steering Rack Shaft with Involute Rack Gear Teeth (aligned along X axis!):
+ * Total span = 8.84 units (X = -4.42 .. +4.42 between Left & Right Inner Tie-Rod Ball Joints),
+ * with 18 machined rack teeth on the +X driver pinion engagement zone (X = +2.35 .. +3.95)!
+ */
+export function createToothedSteeringRackBarGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const mainRod = new THREE.CylinderGeometry(0.105, 0.105, 8.84, 18);
+  mainRod.rotateZ(Math.PI / 2);
+  parts.push(mainRod);
+
+  // Hydraulic assist piston collar in the center of the rack cylinder
+  const pistonRing = new THREE.CylinderGeometry(0.175, 0.175, 0.26, 20);
+  pistonRing.rotateZ(Math.PI / 2);
+  pistonRing.translate(-0.35, 0, 0);
+  parts.push(pistonRing);
+
+  // Machined rack teeth facing upward (+Y) where the helical pinion gear engages at X = +3.25!
+  const toothGeo = new THREE.BoxGeometry(0.048, 0.065, 0.14);
+  for (let i = 0; i < 18; i++) {
+    const tx = 2.42 + i * 0.092;
+    const tClone = toothGeo.clone();
+    tClone.translate(tx, 0.115, 0);
+    parts.push(tClone);
+  }
+  toothGeo.dispose();
+
+  // Left & Right Spherical Inner Axial Tie-Rod Ball-Joint Sockets at X = ±4.42
+  for (const s of [-1, 1] as const) {
+    const cup = new THREE.CylinderGeometry(0.155, 0.125, 0.28, 16);
+    cup.rotateZ(s * (Math.PI / 2));
+    cup.translate(s * 4.38, 0, 0);
+    parts.push(cup);
+  }
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Forged Cardan Universal Joint (U-Joint) Twin-Fork Yoke + Central Cross Spider (spins around local Y axis!)
+ */
+export function createCardanUJointGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const hubLow = new THREE.CylinderGeometry(0.115, 0.115, 0.12, 14);
+  hubLow.translate(0, -0.18, 0);
+  parts.push(hubLow);
+
+  const hubHigh = new THREE.CylinderGeometry(0.115, 0.115, 0.12, 14);
+  hubHigh.translate(0, 0.18, 0);
+  parts.push(hubHigh);
+
+  // Lower fork ears (along ±X)
+  for (const s of [-1, 1] as const) {
+    const ear = new THREE.BoxGeometry(0.048, 0.22, 0.11);
+    ear.translate(s * 0.105, -0.07, 0);
+    parts.push(ear);
+  }
+  // Upper perpendicular fork ears (along ±Z)
+  for (const s of [-1, 1] as const) {
+    const ear = new THREE.BoxGeometry(0.11, 0.22, 0.048);
+    ear.translate(0, 0.07, s * 0.105);
+    parts.push(ear);
+  }
+  // Central Cross Spider Trunnions
+  const crossX = new THREE.CylinderGeometry(0.038, 0.038, 0.27, 10);
+  crossX.rotateZ(Math.PI / 2);
+  parts.push(crossX);
+  const crossZ = new THREE.CylinderGeometry(0.038, 0.038, 0.27, 10);
+  crossZ.rotateX(Math.PI / 2);
+  parts.push(crossZ);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Forged Rearward Knuckle Steering Arm + Tapered Tie-Rod Boss Eye:
+ * Mounted inside `frontKnuckleRef` ([sign * 6.72, AXLE_Y, FRONT_AXLE_Z]), extends cleanly rearward (-Z)
+ * to exact outer tie-rod ball-joint eye at [-sign * 0.24, -0.38, -1.16]!
+ */
+export function createForgedSteeringArmGeometry(sign: 1 | -1): THREE.BufferGeometry {
+  const armBeam = createSweptBoxRailGeometry(
+    [
+      [0.0, -0.22, -0.44],
+      [-sign * 0.1, -0.31, -0.82],
+      [-sign * 0.24, -0.38, -1.16],
+    ],
+    0.19,
+    0.15,
+    12,
+    0.03
+  );
+  const bossEye = new THREE.CylinderGeometry(0.155, 0.165, 0.18, 16);
+  bossEye.translate(-sign * 0.24, -0.38, -1.16);
+
+  const merged = mergeStaticGeometries([armBeam, bossEye]);
+  armBeam.dispose();
+  bossEye.dispose();
+  return merged;
+}
+
+/**
+ * Authentic Ventilated Automotive Brake Disc Rotor (axis aligned along X!):
+ * Features stepped central mounting hat, inboard & outboard machined friction rings, and radial cooling vane slots!
+ */
+export function createVentilatedBrakeDiscGeometry(
+  outerRadius: number = 1.48,
+  hatRadius: number = 0.78,
+  thicknessX: number = 0.16
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const plateT = thicknessX * 0.34;
+  const gapOffset = thicknessX * 0.33;
+
+  // Outboard & Inboard ventilated friction rings
+  for (const side of [-1, 1] as const) {
+    const ringShape = new THREE.Shape();
+    ringShape.absarc(0, 0, outerRadius, 0, Math.PI * 2, false);
+    const bore = new THREE.Path();
+    bore.absarc(0, 0, hatRadius * 0.94, 0, Math.PI * 2, true);
+    ringShape.holes.push(bore);
+
+    const ringGeo = new THREE.ExtrudeGeometry(ringShape, {
+      depth: plateT,
+      bevelEnabled: false,
+      curveSegments: 32,
+    });
+    ringGeo.translate(0, 0, -plateT * 0.5);
+    ringGeo.rotateY(Math.PI / 2);
+    ringGeo.translate(side * gapOffset, 0, 0);
+    parts.push(ringGeo);
+  }
+
+  // 16 Radial Cooling Pillar Vanes sandwiched between the two rotor friction plates!
+  const vaneLen = outerRadius - hatRadius * 0.98;
+  const vaneMidR = (outerRadius + hatRadius * 0.98) * 0.5;
+  const baseVane = new THREE.BoxGeometry(thicknessX * 0.36, 0.045, vaneLen * 0.9);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const v = baseVane.clone();
+    v.translate(0, 0, vaneMidR);
+    v.rotateX(a);
+    parts.push(v);
+  }
+  baseVane.dispose();
+
+  // Stepped Center Rotor Mounting Hat Bell
+  const hatPts = [
+    new THREE.Vector2(0.34, -0.22),
+    new THREE.Vector2(hatRadius * 0.88, -0.22),
+    new THREE.Vector2(hatRadius * 0.98, -gapOffset),
+    new THREE.Vector2(hatRadius * 0.98, 0.02),
+    new THREE.Vector2(hatRadius * 0.84, -0.15),
+    new THREE.Vector2(0.34, -0.15),
+  ];
+  const hatGeo = new THREE.LatheGeometry(hatPts, 28);
+  hatGeo.rotateZ(-Math.PI / 2);
+  parts.push(hatGeo);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Machined Multi-Ribbed 6PK Accessory Belt Pulley / Harmonic Damper (axis aligned along X!):
+ * Outer raised belt flanges + multi-V ribbed belt groove bed + recessed web + hex center bolt!
+ */
+export function createRibbedPulleyGeometry(
+  radius: number = 0.24,
+  widthX: number = 0.14,
+  grooves: number = 4
+): THREE.BufferGeometry {
+  const hw = widthX * 0.5;
+  const pts: THREE.Vector2[] = [];
+  // Center hub boss -> recessed web -> outer flange
+  pts.push(new THREE.Vector2(0.0, -hw * 0.92));
+  pts.push(new THREE.Vector2(radius * 0.32, -hw * 0.92));
+  pts.push(new THREE.Vector2(radius * 0.36, -hw * 0.45));
+  pts.push(new THREE.Vector2(radius * 0.78, -hw * 0.45));
+  pts.push(new THREE.Vector2(radius * 0.84, -hw));
+  pts.push(new THREE.Vector2(radius * 1.04, -hw));
+  pts.push(new THREE.Vector2(radius * 1.04, -hw * 0.84));
+
+  const span = widthX * 0.84;
+  for (let i = 0; i < grooves; i++) {
+    const y0 = -hw * 0.84 + (i / grooves) * span;
+    const yMid = -hw * 0.84 + ((i + 0.5) / grooves) * span;
+    const y1 = -hw * 0.84 + ((i + 1) / grooves) * span;
+    pts.push(new THREE.Vector2(radius, y0));
+    pts.push(new THREE.Vector2(radius - 0.022, yMid));
+    pts.push(new THREE.Vector2(radius, y1));
+  }
+
+  pts.push(new THREE.Vector2(radius * 1.04, hw * 0.84));
+  pts.push(new THREE.Vector2(radius * 1.04, hw));
+  pts.push(new THREE.Vector2(radius * 0.84, hw));
+  pts.push(new THREE.Vector2(radius * 0.78, hw * 0.45));
+  pts.push(new THREE.Vector2(radius * 0.34, hw * 0.45));
+  pts.push(new THREE.Vector2(radius * 0.34, hw * 0.85));
+  pts.push(new THREE.Vector2(0.0, hw * 0.85));
+
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.rotateZ(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Stepped Dual-Diaphragm Denso Vacuum Brake Booster Shell (axis along Z!)
+ */
+export function createSteppedBrakeBoosterGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, -0.22),
+    new THREE.Vector2(0.38, -0.22),
+    new THREE.Vector2(0.56, -0.14),
+    new THREE.Vector2(0.59, -0.04),
+    new THREE.Vector2(0.62, -0.02), // Center crimped seam ring!
+    new THREE.Vector2(0.59, 0.01),
+    new THREE.Vector2(0.56, 0.14),
+    new THREE.Vector2(0.32, 0.22),
+    new THREE.Vector2(0.18, 0.24),
+    new THREE.Vector2(0.0, 0.24),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.rotateX(Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Contoured Cast-Aluminum 2AD-FHV Front Timing Chain Cover (-X Passenger Side):
+ * Replaces flat rectangular slab with true DOHC flared twin-cam upper contour, tapered mid-waist,
+ * lower crankshaft oil-seal boss, and 10 perimeter M8 bolt bosses!
+ */
+export function createSculptedTimingCoverGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const shape = new THREE.Shape();
+  // Drawn in Z-Y plane (centered around Y=0, Z=0 -> spans Y = -0.95..+3.55, Z = -0.82..+0.82), extruded along X!
+  shape.moveTo(-0.56, -0.95);
+  shape.lineTo(0.56, -0.95);
+  shape.quadraticCurveTo(0.76, -0.45, 0.72, 0.25);
+  shape.lineTo(0.66, 1.45);
+  shape.quadraticCurveTo(0.84, 2.55, 0.78, 3.38);
+  shape.quadraticCurveTo(0.45, 3.58, 0.0, 3.48);
+  shape.quadraticCurveTo(-0.45, 3.58, -0.78, 3.38);
+  shape.quadraticCurveTo(-0.84, 2.55, -0.66, 1.45);
+  shape.lineTo(-0.72, 0.25);
+  shape.quadraticCurveTo(-0.76, -0.45, -0.56, -0.95);
+  shape.closePath();
+
+  // Crankshaft front seal bore opening at (Z=0, Y=0)
+  const crankHole = new THREE.Path();
+  crankHole.absarc(0, 0, 0.17, 0, Math.PI * 2, true);
+  shape.holes.push(crankHole);
+
+  const plate = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.13,
+    bevelEnabled: true,
+    bevelThickness: 0.026,
+    bevelSize: 0.024,
+    bevelSegments: 2,
+    curveSegments: 18,
+  });
+  plate.translate(0, 0, -0.065);
+  plate.rotateY(Math.PI / 2);
+  parts.push(plate);
+
+  // Raised circular crankshaft oil-seal collar boss
+  const sealCollar = new THREE.CylinderGeometry(0.24, 0.26, 0.18, 22);
+  sealCollar.rotateZ(Math.PI / 2);
+  parts.push(sealCollar);
+
+  // 10 Cast M8 Perimeter Mounting Bolt Bosses
+  const bossCoords: Array<[number, number]> = [
+    [-0.52, -0.86],
+    [0.52, -0.86],
+    [-0.68, 0.15],
+    [0.68, 0.15],
+    [-0.63, 1.45],
+    [0.63, 1.45],
+    [-0.75, 2.65],
+    [0.75, 2.65],
+    [-0.58, 3.42],
+    [0.58, 3.42],
+  ];
+  const boltGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.19, 6);
+  boltGeo.rotateZ(Math.PI / 2);
+  for (const [bz, by] of bossCoords) {
+    const b = boltGeo.clone();
+    b.translate(-0.02, by, bz);
+    parts.push(b);
+  }
+  boltGeo.dispose();
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Stepped Cast-Iron/Aluminum Hydraulic PAS Vane Pump Body with Suction & Banjo Pressure Bosses (axis along X!)
+ */
+export function createSculptedPasPumpGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const pts = [
+    new THREE.Vector2(0.07, -0.24),
+    new THREE.Vector2(0.16, -0.24),
+    new THREE.Vector2(0.18, -0.14),
+    new THREE.Vector2(0.25, -0.09),
+    new THREE.Vector2(0.26, 0.14),
+    new THREE.Vector2(0.22, 0.21),
+    new THREE.Vector2(0.14, 0.24),
+    new THREE.Vector2(0.0, 0.24),
+  ];
+  const body = new THREE.LatheGeometry(pts, 24);
+  body.rotateZ(-Math.PI / 2);
+  parts.push(body);
+
+  // Top suction elbow barb & bottom pressure banjo boss
+  const topPort = new THREE.CylinderGeometry(0.055, 0.065, 0.2, 12);
+  topPort.translate(-0.04, 0.22, 0);
+  parts.push(topPort);
+
+  const botBanjo = new THREE.CylinderGeometry(0.068, 0.068, 0.18, 6);
+  botBanjo.translate(0.02, -0.22, 0);
+  parts.push(botBanjo);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Scalloped Ergonomic Twist Oil Filler Cap (Toyota 710 / Engine Oil Cap!)
+ */
+export function createScallopedCapGeometry(radius: number = 0.145, height: number = 0.11): THREE.BufferGeometry {
+  const base = new THREE.CylinderGeometry(radius, radius * 0.94, height * 0.55, 22);
+  const gripBar = createRoundedBoxGeometry(radius * 1.92, height * 0.58, radius * 0.44, 0.02);
+  gripBar.translate(0, height * 0.36, 0);
+  const merged = mergeStaticGeometries([base, gripBar]);
+  base.dispose();
+  gripBar.dispose();
+  return merged;
+}
+
+/**
+ * Stamped Louvered Aluminum Exhaust Manifold Heat Shield (sits cleanly over the 4-to-1 cast exhaust manifold!)
+ */
+export function createStampedManifoldHeatShieldGeometry(): THREE.BufferGeometry {
+  const rows: Array<Array<[number, number, number]>> = [];
+  const xSteps = 14;
+  for (let i = 0; i <= xSteps; i++) {
+    const u = (i / xSteps) * 2 - 1;
+    const x = u * 1.68;
+    const rib = Math.sin(i * Math.PI) * 0.022;
+    rows.push([
+      [x, 2.88 + rib, -0.76],
+      [x, 2.86 + rib, -1.12],
+      [x * 0.88, 2.66 + rib, -1.46],
+      [x * 0.78, 2.38, -1.58],
+    ]);
+  }
+  const nR = rows.length;
+  const nC = rows[0].length;
+  const positions = new Float32Array(nR * nC * 3);
+  const indices: number[] = [];
+  let ptr = 0;
+  for (let i = 0; i < nR; i++) {
+    for (let j = 0; j < nC; j++) {
+      positions[ptr++] = rows[i][j][0];
+      positions[ptr++] = rows[i][j][1];
+      positions[ptr++] = rows[i][j][2];
+    }
+  }
+  for (let i = 0; i < nR - 1; i++) {
+    for (let j = 0; j < nC - 1; j++) {
+      const a = i * nC + j;
+      const b = (i + 1) * nC + j;
+      const c = (i + 1) * nC + (j + 1);
+      const d = i * nC + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}

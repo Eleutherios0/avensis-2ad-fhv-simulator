@@ -2,29 +2,49 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  Car,
-  Clock,
+  Camera,
+  Compass,
   Eye,
-  Flame,
+  FlaskConical,
+  Focus,
   Layers,
   Lock,
   Maximize2,
   Minimize2,
-  Monitor,
   Power,
   RotateCw,
   Settings,
-  Snowflake,
+  Sliders,
+  Stethoscope,
   Thermometer,
+  Timer,
   Unlock,
   Volume2,
   VolumeX,
+  Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { engineAudio } from '../engine/engineAudio';
-import type { GearSelection } from '../engine/types';
+import type { GameCameraMode, GearSelection } from '../engine/types';
+import { PARTS_BY_ID } from '../data/partsManifest';
 import { RightPanel } from './RightPanel';
+import { MyAvensisDiagnosisPanel } from './MyAvensisDiagnosisPanel';
+import { DamageSystemPanel } from './DamageSystemPanel';
+import { PerformanceDynoPanel } from './PerformanceDynoPanel';
+import { CockpitViewsTab, CockpitDriveTab, CockpitLabTab } from './CockpitSettingsTabs';
+import { OpenWorldMinimap } from './OpenWorldMinimap';
+
+const CAM_SHORT_LABELS: Record<GameCameraMode, string> = {
+  chase: 'Takib',
+  chase_far: 'Uzaq',
+  hood: 'Kapot',
+  interior: 'Salon',
+  suspension_fl: 'Asqı',
+  orbit: '360°',
+  preset: 'Baxış',
+};
 
 const GEARS: Array<{ g: GearSelection; lbl: string }> = [
   { g: -1, lbl: 'R' },
@@ -35,22 +55,6 @@ const GEARS: Array<{ g: GearSelection; lbl: string }> = [
   { g: 4, lbl: '4' },
   { g: 5, lbl: '5' },
   { g: 6, lbl: '6' },
-];
-
-const QUICK_CAMERAS = [
-  { id: 'overview', label: 'Ümumi' },
-  { id: 'starter_startup', label: 'Starter' },
-  { id: 'full_vehicle', label: 'Tam Maşın' },
-  { id: 'dpnr_tsb', label: 'DPNR' },
-  { id: 'egr_intake', label: 'EGR' },
-  { id: 'charging_alt', label: 'Şarj/Alt' },
-];
-
-const TIME_PRESETS = [
-  { val: 0.02, lbl: '0.02×' },
-  { val: 0.08, lbl: '0.08×' },
-  { val: 0.25, lbl: '0.25×' },
-  { val: 1.0, lbl: '1.0× Real' },
 ];
 
 interface AnalogPedalProps {
@@ -168,37 +172,53 @@ const AnalogPedal: React.FC<AnalogPedalProps> = ({
 export const DrivingCockpitOverlay: React.FC = () => {
   const telemetry = useSimulatorStore((s) => s.telemetry);
   const controls = useSimulatorStore((s) => s.controls);
-  const timeScale = useSimulatorStore((s) => s.timeScale);
   const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
-  const xrayMode = useSimulatorStore((s) => s.xrayMode);
-  const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
-  const partSpreadFactor = useSimulatorStore((s) => s.partSpreadFactor);
-  const soundEnabled = useSimulatorStore((s) => s.soundEnabled);
   const cameraPresetId = useSimulatorStore((s) => s.cameraPresetId);
-  const activePresetId = useSimulatorStore((s) => s.activePresetId);
+  const steeringLocked = useSimulatorStore((s) => s.steeringLocked);
+  const isolatedSubsystem = useSimulatorStore((s) => s.isolatedSubsystem);
+  const isolateSelectedPart = useSimulatorStore((s) => s.isolateSelectedPart);
+  const selectedPartId = useSimulatorStore((s) => s.selectedPartId);
+  const uiMode = useSimulatorStore((s) => s.uiMode);
+  const soundEnabled = useSimulatorStore((s) => s.soundEnabled);
+  const worldMode = useSimulatorStore((s) => s.worldMode);
+  const gameCameraMode = useSimulatorStore((s) => s.gameCameraMode);
+  const steeringControlMode = useSimulatorStore((s) => s.steeringControlMode);
 
   const setControl = useSimulatorStore((s) => s.setControl);
-  const setTimeScale = useSimulatorStore((s) => s.setTimeScale);
+  const setSteeringLocked = useSimulatorStore((s) => s.setSteeringLocked);
   const startEngine = useSimulatorStore((s) => s.startEngine);
   const turnIgnitionOff = useSimulatorStore((s) => s.turnIgnitionOff);
-  const triggerColdStartDemo = useSimulatorStore((s) => s.triggerColdStartDemo);
-  const setThermalViewMode = useSimulatorStore((s) => s.setThermalViewMode);
-  const setXrayMode = useSimulatorStore((s) => s.setXrayMode);
-  const setShowWagonBody = useSimulatorStore((s) => s.setShowWagonBody);
-  const setPartSpreadFactor = useSimulatorStore((s) => s.setPartSpreadFactor);
-  const setSoundEnabled = useSimulatorStore((s) => s.setSoundEnabled);
   const requestCameraPreset = useSimulatorStore((s) => s.requestCameraPreset);
-  const applyPreset = useSimulatorStore((s) => s.applyPreset);
-  const setCockpitMode = useSimulatorStore((s) => s.setCockpitMode);
+  const repairAllDamage = useSimulatorStore((s) => s.repairAllDamage);
+  const refuelTank = useSimulatorStore((s) => s.refuelTank);
+  const toggleCruiseSet = useSimulatorStore((s) => s.toggleCruiseSet);
   const setRightTab = useSimulatorStore((s) => s.setRightTab);
+  const setIsolatedSubsystem = useSimulatorStore((s) => s.setIsolatedSubsystem);
+  const setIsolateSelectedPart = useSimulatorStore((s) => s.setIsolateSelectedPart);
+  const setUiMode = useSimulatorStore((s) => s.setUiMode);
+  const setSoundEnabled = useSimulatorStore((s) => s.setSoundEnabled);
+  const cycleGameCamera = useSimulatorStore((s) => s.cycleGameCamera);
+  const teleportCar = useSimulatorStore((s) => s.teleportCar);
 
   const [gasHoldLocked, setGasHoldLocked] = useState(false);
   const [clutchHoldLocked, setClutchHoldLocked] = useState(false);
+  const steerTrackRef = useRef<HTMLDivElement>(null);
+  const steerPointerRef = useRef<number | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPortrait, setIsPortrait] = useState(
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth && window.innerWidth < 760 : false
   );
-  const [drawerOpen, setDrawerOpen] = useState<'none' | 'quick' | 'diag'>('none');
+  const [drawerOpen, setDrawerOpen] = useState<
+    'none' | 'views' | 'drive' | 'lab' | 'dyno' | 'damage' | 'problem' | 'diag'
+  >('none');
+
+  const hasIsolation = isolatedSubsystem !== null || (isolateSelectedPart && selectedPartId !== null);
+  const isolatedLabel =
+    isolateSelectedPart && selectedPartId
+      ? PARTS_BY_ID[selectedPartId]?.name.split('(')[0].trim() ?? selectedPartId
+      : isolatedSubsystem
+      ? isolatedSubsystem.replace('_', ' ').toUpperCase()
+      : '';
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -215,7 +235,19 @@ export const DrivingCockpitOverlay: React.FC = () => {
     };
   }, []);
 
-  // Keyboard analog driving in Cockpit Mode (W/Up = Gas, S/Down = Brake, Shift = Clutch, Q/E = Gear)
+  // Android Native Hardware Back Button -> closes open settings drawer cleanly!
+  useEffect(() => {
+    const onAndroidBack = (e: Event) => {
+      if (drawerOpen !== 'none') {
+        e.preventDefault();
+        setDrawerOpen('none');
+      }
+    };
+    window.addEventListener('androidBackButton', onAndroidBack);
+    return () => window.removeEventListener('androidBackButton', onAndroidBack);
+  }, [drawerOpen]);
+
+  // Keyboard analog driving in Cockpit Mode (W/Up=Gas, S/Down=Brake, Shift=Clutch, Space=Handbrake, Q/E=Gear, V=Cam, L=Lights, H=Horn, R=Reset; A/D handled smoothly in App.tsx!)
   useEffect(() => {
     const keys = { gas: false, brake: false, clutch: false };
     let rafId = 0;
@@ -249,6 +281,9 @@ export const DrivingCockpitOverlay: React.FC = () => {
         e.preventDefault();
         keys.brake = true;
         if (!rafId) rafId = requestAnimationFrame(loop);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        s.setControl('handbrake', true);
       } else if (e.key === 'Shift') {
         keys.clutch = true;
         s.setControl('clutchPedalPct', 1);
@@ -258,6 +293,17 @@ export const DrivingCockpitOverlay: React.FC = () => {
       } else if (e.key === 'q' || e.key === 'Q') {
         const idx = GEARS.findIndex((x) => x.g === s.controls.selectedGear);
         if (idx > 0) s.setControl('selectedGear', GEARS[idx - 1].g);
+      } else if (e.key === 'c' || e.key === 'C') {
+        s.toggleCruiseSet();
+      } else if (e.key === 'v' || e.key === 'V') {
+        s.cycleGameCamera();
+      } else if (e.key === 'l' || e.key === 'L') {
+        s.setControl('headlightsOn', !s.controls.headlightsOn);
+      } else if (e.key === 'r' || e.key === 'R') {
+        s.resetCarUpright();
+      } else if (e.key === 'h' || e.key === 'H') {
+        if (!s.soundEnabled) s.setSoundEnabled(true);
+        engineAudio.setHorn(true);
       }
     };
 
@@ -269,9 +315,13 @@ export const DrivingCockpitOverlay: React.FC = () => {
       } else if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') {
         keys.brake = false;
         s.setControl('brakePedalPct', 0);
+      } else if (e.key === ' ') {
+        s.setControl('handbrake', false);
       } else if (e.key === 'Shift') {
         keys.clutch = false;
         if (!clutchHoldLocked) s.setControl('clutchPedalPct', 0);
+      } else if (e.key === 'h' || e.key === 'H') {
+        engineAudio.setHorn(false);
       }
     };
 
@@ -280,6 +330,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
     return () => {
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
+      engineAudio.setHorn(false);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [gasHoldLocked, clutchHoldLocked]);
@@ -324,15 +375,26 @@ export const DrivingCockpitOverlay: React.FC = () => {
   };
 
   const maxRpm = 5000;
-  const rpmClamped = Math.max(0, Math.min(maxRpm, telemetry.rpm));
+  const isOverRev = telemetry.rpm > 4750;
+  const rpmClamped = Math.max(0, Math.min(5450, telemetry.rpm));
   const needleAngleDeg = -135 + (rpmClamped / maxRpm) * 270;
   const coolantPct = Math.max(0, Math.min(100, ((telemetry.coolantTempC - 15) / 85) * 100));
+  const dmg = telemetry.damage;
+  const activeDamageToast =
+    dmg.lastEvent &&
+    (dmg.engineDestroyed ||
+      dmg.gearboxDestroyed ||
+      dmg.clutchDestroyed ||
+      telemetry.timestampSec - dmg.lastEvent.timestampSec < 5.5)
+      ? dmg.lastEvent
+      : null;
 
   return (
     <div className="cockpit-hud">
-      {/* CLEAN NON-OVERLAPPING TOP ROW: LEFT CLUSTER + ONLY 3 ESSENTIAL RIGHT BUTTONS */}
+      {/* CLEAN NON-OVERLAPPING TOP ROW: LEFT CLUSTER + OPEN-WORLD MINIMAP + COMPACT RIGHT ACTIONS */}
       <div className="cockpit-top-row">
-        <div className="cockpit-cluster">
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, pointerEvents: 'none' }}>
+          <div className="cockpit-cluster">
           <div className="tacho-dial-wrap">
             <svg viewBox="0 0 120 120" className="tacho-svg">
               <circle cx="60" cy="60" r="54" fill="rgba(7, 12, 20, 0.84)" stroke="rgba(56, 189, 248, 0.32)" strokeWidth="2" />
@@ -369,10 +431,10 @@ export const DrivingCockpitOverlay: React.FC = () => {
                 );
               })}
               <g transform={`rotate(${needleAngleDeg} 60 60)`}>
-                <line x1="60" y1="64" x2="60" y2="16" stroke={telemetry.rpm > 4200 ? '#ef4444' : '#38bdf8'} strokeWidth="2.8" strokeLinecap="round" />
+                <line x1="60" y1="64" x2="60" y2="16" stroke={isOverRev ? '#ff2a2a' : telemetry.rpm > 4200 ? '#ef4444' : '#38bdf8'} strokeWidth={isOverRev ? '3.4' : '2.8'} strokeLinecap="round" />
               </g>
-              <circle cx="60" cy="60" r="6" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.8" />
-              <text x="60" y="84" textAnchor="middle" fontSize="14" fontWeight="900" fill="#f8fafc" fontFamily="Consolas, monospace">
+              <circle cx="60" cy="60" r="6" fill="#1e293b" stroke={isOverRev ? '#ef4444' : '#38bdf8'} strokeWidth="1.8" />
+              <text x="60" y="84" textAnchor="middle" fontSize="14" fontWeight="900" fill={isOverRev ? '#f87171' : '#f8fafc'} fontFamily="Consolas, monospace">
                 {telemetry.rpm}
               </text>
               <text x="60" y="95" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#94a3b8">
@@ -409,21 +471,94 @@ export const DrivingCockpitOverlay: React.FC = () => {
               <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
             </div>
 
+            {/* AUTHENTIC AVENSIS T25 AMBER MULTI-INFO TRIP COMPUTER STRIP */}
+            <button
+              className="cluster-t25-lcd"
+              onClick={() => setDrawerOpen('dyno')}
+              title="Bort-kompüter, Dyno & 0-100 Ölçümü aç"
+            >
+              <span>
+                {telemetry.trip.dfcoActive
+                  ? '0.0 DFCO'
+                  : telemetry.vehicleSpeedKmh >= 4
+                  ? `${telemetry.trip.instantFuelL100km.toFixed(1)} L/100`
+                  : `${telemetry.trip.fuelRateLh.toFixed(1)} L/h`}
+              </span>
+              <span>AVG {telemetry.trip.avgFuelL100km.toFixed(1)}</span>
+              <span className={telemetry.trip.lowFuelWarning ? 'lcd-low-fuel' : ''}>
+                ⛽{telemetry.trip.fuelTankLiters.toFixed(0)}L
+              </span>
+            </button>
+
             <div className="cluster-leds">
-              <span className={`led-pill ${timeScale >= 0.95 ? 'on-green' : ''}`}>
-                {timeScale >= 0.95 ? '1.0× REAL' : `${timeScale.toFixed(2)}×`}
-              </span>
-              <span className={`led-pill ${telemetry.ignitionState === 'glow_preheat' ? 'on-amber' : ''}`}>
-                <Flame size={9} /> {telemetry.glowPlugTipTempC > 200 ? `${telemetry.glowPlugTipTempC}°` : 'Şam'}
-              </span>
+              <button
+                className="led-pill on-cyan"
+                style={{ cursor: 'pointer' }}
+                onClick={() => setDrawerOpen('dyno')}
+                title="Canlı Mühərrik Gücü & 0-100 Taymer"
+              >
+                <Zap size={9} /> {telemetry.dyno.enginePowerPs.toFixed(0)}PS
+              </button>
+
+              {(telemetry.traction.trcIntervening || telemetry.traction.wheelSlipPct > 12) && (
+                <span className="led-pill on-amber led-flash">
+                  SLIP {telemetry.traction.wheelSlipPct}%
+                </span>
+              )}
+
+              {telemetry.traction.absIntervening && (
+                <span className="led-pill on-amber led-flash">ABS</span>
+              )}
+
+              {(!telemetry.traction.trcEnabled || telemetry.traction.c1201VscTrcDisabled) && (
+                <button
+                  className="led-pill on-amber"
+                  style={{ cursor: 'pointer' }}
+                  onClick={() =>
+                    telemetry.traction.c1201VscTrcDisabled
+                      ? setDrawerOpen('dyno')
+                      : setControl('trcEnabled', !controls.trcEnabled)
+                  }
+                  title={telemetry.traction.c1201VscTrcDisabled ? 'C1201 mühərrik xətası VSC/TRC-ni bloklayıb' : 'TRC qoş'}
+                >
+                  {telemetry.traction.c1201VscTrcDisabled ? 'VSC/TRC!' : 'TRC OFF'}
+                </button>
+              )}
+
+              {(telemetry.traction.cruiseActive || (telemetry.vehicleSpeedKmh >= 38 && controls.selectedGear >= 3 && !telemetry.traction.c1201VscTrcDisabled)) && (
+                <button
+                  className={`led-pill ${telemetry.traction.cruiseActive ? 'on-green' : ''}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={toggleCruiseSet}
+                  title="Toyota Cruise Control SET / CANCEL (C)"
+                >
+                  <Compass size={9} />{' '}
+                  {telemetry.traction.cruiseActive ? `CRUISE ${telemetry.traction.cruiseTargetKmh}` : 'SET'}
+                </button>
+              )}
+
               <span className={`led-pill ${telemetry.chargingFaultActive ? 'on-red' : ''}`}>
                 {telemetry.batteryVoltageV.toFixed(1)}V
               </span>
+              {dmg.overallHealth < 99 && (
+                <button
+                  className={`led-pill ${dmg.overallHealth < 55 || dmg.engineDestroyed || dmg.gearboxDestroyed ? 'on-red' : 'on-amber'}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setDrawerOpen('damage')}
+                  title="Mexaniki zərər vəziyyəti — təmir üçün kliklə"
+                >
+                  <Wrench size={9} /> {dmg.overallHealth.toFixed(0)}%
+                </button>
+              )}
             </div>
           </div>
+          </div>
+          {worldMode === 'open_world' && (
+            <OpenWorldMinimap onQuickTeleport={teleportCar} />
+          )}
         </div>
 
-        {/* ULTRA-CLEAN TOP-RIGHT: ONLY START/STOP, FULLSCREEN & SETTINGS (ALL EXTRAS INSIDE SETTINGS!) */}
+        {/* ULTRA-CLEAN TOP-RIGHT: START/STOP, CAMERA, SOUND, FULLSCREEN & SETTINGS */}
         <div className="cockpit-top-actions">
           <button
             className={`start-stop-btn ${
@@ -450,6 +585,25 @@ export const DrivingCockpitOverlay: React.FC = () => {
             </span>
           </button>
 
+          {worldMode === 'open_world' && (
+            <button
+              className="cockpit-pill-btn cockpit-cam-pill"
+              onClick={cycleGameCamera}
+              title="Sürüş Kamerasını Dəyiş (V): Takib / Uzaq / Kapot / Salon / Asqı / 360°"
+            >
+              <Camera size={14} />
+              <span>{CAM_SHORT_LABELS[gameCameraMode]}</span>
+            </button>
+          )}
+
+          <button
+            className={`cockpit-pill-btn ${soundEnabled ? 'is-on' : ''}`}
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            title={soundEnabled ? 'Realistik 2AD-FHV Səsini Bağla' : 'Realistik 2AD-FHV Səsini Aç'}
+          >
+            {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
+
           <button
             className={`cockpit-pill-btn ${isFullscreen ? 'is-on' : ''}`}
             onClick={toggleFullscreenLandscape}
@@ -460,8 +614,8 @@ export const DrivingCockpitOverlay: React.FC = () => {
 
           <button
             className={`cockpit-pill-btn ${drawerOpen !== 'none' ? 'is-on' : ''}`}
-            onClick={() => setDrawerOpen(drawerOpen === 'none' ? 'quick' : 'none')}
-            title="Ayarlar, Zaman Sürəti & Görünüş"
+            onClick={() => setDrawerOpen(drawerOpen === 'none' ? 'views' : 'none')}
+            title="Görünüş, Ayarlar, Testlər & ECU Diaqnostika"
           >
             <Settings size={15} />
           </button>
@@ -477,6 +631,45 @@ export const DrivingCockpitOverlay: React.FC = () => {
           </button>
         )}
 
+        {hasIsolation && (
+          <div className="cockpit-banner banner-isolation">
+            <Focus size={12} color="#38bdf8" />
+            <span>
+              Tək göstərilir: <strong>{isolatedLabel}</strong>
+            </span>
+            <button
+              className="banner-action-btn"
+              onClick={() => {
+                setIsolatedSubsystem(null);
+                setIsolateSelectedPart(false);
+              }}
+            >
+              Hamısını Göstər
+            </button>
+          </div>
+        )}
+
+        {activeDamageToast && (
+          <div className={`cockpit-banner banner-damage sev-${activeDamageToast.severity}`}>
+            <AlertTriangle size={13} />
+            <span>
+              <strong>{activeDamageToast.title}</strong> {activeDamageToast.detail}
+            </span>
+            <button
+              className="banner-action-btn"
+              onClick={() => {
+                if (dmg.engineDestroyed || dmg.gearboxDestroyed || dmg.clutchDestroyed) {
+                  repairAllDamage();
+                } else {
+                  setDrawerOpen('damage');
+                }
+              }}
+            >
+              {dmg.engineDestroyed || dmg.gearboxDestroyed || dmg.clutchDestroyed ? 'Təmir Et' : 'Bax'}
+            </button>
+          </div>
+        )}
+
         {telemetry.stalled && (
           <div className="cockpit-banner banner-stall">
             <AlertTriangle size={13} />
@@ -486,6 +679,14 @@ export const DrivingCockpitOverlay: React.FC = () => {
             <button
               className="banner-action-btn"
               onClick={() => {
+                if (telemetry.trip.fuelTankLiters <= 0.05) {
+                  refuelTank(60);
+                  return;
+                }
+                if (dmg.engineDestroyed) {
+                  repairAllDamage();
+                  return;
+                }
                 setClutchHoldLocked(false);
                 setControl('selectedGear', 0);
                 setControl('throttle', 0);
@@ -493,7 +694,7 @@ export const DrivingCockpitOverlay: React.FC = () => {
                 startEngine();
               }}
             >
-              N &amp; Start
+              {telemetry.trip.fuelTankLiters <= 0.05 ? '⛽ 60L Doldur' : dmg.engineDestroyed ? 'Təmir Et' : 'N & Start'}
             </button>
           </div>
         )}
@@ -561,6 +762,169 @@ export const DrivingCockpitOverlay: React.FC = () => {
               </button>
             ))}
           </div>
+          <button
+            className={`handbrake-pill-btn ${controls.handbrake ? 'is-engaged' : ''}`}
+            onClick={() => setControl('handbrake', !controls.handbrake)}
+            title="Mexaniki Əl Əyləci (Space) — Yoxuşda saxlama və drift üçün"
+          >
+            <span>(P)</span>
+            <small>{controls.handbrake ? 'ÇƏKİLİ' : 'ƏL ƏYL.'}</small>
+          </button>
+        </div>
+      </div>
+
+      {/* BOTTOM-CENTER: INTERACTIVE 3-SPOKE AVENSIS STEERING WHEEL & ACKERMANN TOUCH SLIDER (A/D or ←/→) */}
+      <div className="cockpit-steering-dock">
+        <div className="steer-top-pills">
+          <button
+            className={`pedal-lock-btn ${steeringLocked ? 'is-locked' : ''}`}
+            onClick={() => {
+              const next = !steeringLocked;
+              setSteeringLocked(next);
+              if (!next) setControl('steeringInput', 0);
+            }}
+            title="Sükan bucağını kilidlə (3D-də reyka, şarovoy və qranatı dönmüş vəziyyətdə incələmək üçün)"
+          >
+            {steeringLocked ? <Lock size={10} /> : <Unlock size={10} />}
+            <span>{steeringLocked ? 'Sükan Kilid' : 'Kilid'}</span>
+          </button>
+
+          <button
+            className={`pedal-lock-btn ${cameraPresetId === 'steering_rack' ? 'is-locked' : ''}`}
+            onClick={() =>
+              requestCameraPreset(cameraPresetId === 'steering_rack' ? 'full_vehicle' : 'steering_rack')
+            }
+            title="3D Kameranı Sükan Reykası, U-Joint və Dönmə Mexanizminə yaxınlaşdır"
+          >
+            <Eye size={10} />
+            <span>Reyka</span>
+          </button>
+
+          {Math.abs(controls.steeringInput ?? 0) > 0.02 && (
+            <button
+              className="pedal-lock-btn"
+              onClick={() => setControl('steeringInput', 0)}
+              title="Sükanı dərhal düzəlt (0°)"
+            >
+              <span>0°</span>
+            </button>
+          )}
+        </div>
+
+        {steeringControlMode === 'buttons' ? (
+          <div className="steer-btn-pad">
+            <button
+              className="steer-dir-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                setControl('steeringInput', -0.92);
+              }}
+              onPointerUp={() => !steeringLocked && setControl('steeringInput', 0)}
+              onPointerLeave={() => !steeringLocked && setControl('steeringInput', 0)}
+              onPointerCancel={() => !steeringLocked && setControl('steeringInput', 0)}
+            >
+              ◀ SOL
+            </button>
+            <button
+              className="steer-dir-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                setControl('steeringInput', 0.92);
+              }}
+              onPointerUp={() => !steeringLocked && setControl('steeringInput', 0)}
+              onPointerLeave={() => !steeringLocked && setControl('steeringInput', 0)}
+              onPointerCancel={() => !steeringLocked && setControl('steeringInput', 0)}
+            >
+              SAĞ ▶
+            </button>
+          </div>
+        ) : (
+          <div
+            ref={steerTrackRef}
+            className="steer-touch-pad"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              steerPointerRef.current = e.pointerId;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              const rect = e.currentTarget.getBoundingClientRect();
+              const norm = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+              setControl('steeringInput', Number(Math.max(-1, Math.min(1, norm)).toFixed(3)));
+            }}
+            onPointerMove={(e) => {
+              if (steerPointerRef.current !== e.pointerId) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const rect = e.currentTarget.getBoundingClientRect();
+              const norm = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+              setControl('steeringInput', Number(Math.max(-1, Math.min(1, norm)).toFixed(3)));
+            }}
+            onPointerUp={(e) => {
+              if (steerPointerRef.current !== e.pointerId) return;
+              e.preventDefault();
+              e.stopPropagation();
+              steerPointerRef.current = null;
+              if (!steeringLocked) {
+                setControl('steeringInput', 0);
+              }
+            }}
+            onPointerCancel={(e) => {
+              if (steerPointerRef.current !== e.pointerId) return;
+              steerPointerRef.current = null;
+              if (!steeringLocked) {
+                setControl('steeringInput', 0);
+              }
+            }}
+          >
+            <span className="steer-dir-lbl">◀ SOL</span>
+
+            <div className="steer-wheel-center">
+              <svg
+                viewBox="0 0 64 64"
+                className="steer-wheel-svg"
+                style={{
+                  transform: `rotate(${telemetry.steering?.steeringWheelDeg ?? 0}deg)`,
+                }}
+              >
+                <circle cx="32" cy="32" r="27" fill="none" stroke="#cbd5e1" strokeWidth="5.2" />
+                {/* Top 12-o'clock cyan alignment marker */}
+                <line x1="32" y1="2.5" x2="32" y2="8" stroke="#38bdf8" strokeWidth="3.5" strokeLinecap="round" />
+                {/* 3 Sculpted Avensis T25 Spokes + Airbag Hub */}
+                <path d="M8 30 L23 28 L41 28 L56 30 L56 35 L40 36 L35 57 L29 57 L24 36 L8 35 Z" fill="#334155" stroke="#94a3b8" strokeWidth="1.2" />
+                <ellipse cx="32" cy="32" rx="9" ry="7.5" fill="#1e293b" stroke="#7dd3fc" strokeWidth="1.4" />
+              </svg>
+            </div>
+
+            <span className="steer-dir-lbl">SAĞ ▶</span>
+
+            {/* Sliding Thumb Position Indicator along bottom of pad */}
+            <div className="steer-rail-bar">
+              <div
+                className="steer-rail-thumb"
+                style={{
+                  left: `${50 + (telemetry.steering?.steeringInput ?? 0) * 46}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="steer-telemetry-line">
+          <span>
+            {(telemetry.steering?.steerLeftDeg ?? 0) > 0.4
+              ? `SOL ${telemetry.steering.steerLeftDeg.toFixed(0)}°/${telemetry.steering.steerRightDeg.toFixed(0)}°`
+              : (telemetry.steering?.steerRightDeg ?? 0) < -0.4
+              ? `SAĞ ${Math.abs(telemetry.steering.steerRightDeg).toFixed(0)}°/${Math.abs(telemetry.steering.steerLeftDeg).toFixed(0)}°`
+              : 'DÜZ 0.0° (A / D)'}
+          </span>
+          {telemetry.steering?.turningRadiusM && (
+            <span>• R={telemetry.steering.turningRadiusM.toFixed(1)}m</span>
+          )}
+          {Math.abs(telemetry.steering?.lateralAccelG ?? 0) >= 0.05 && (
+            <span style={{ color: telemetry.steering.understeerScrub ? '#f87171' : '#fbbf24' }}>
+              • {Math.abs(telemetry.steering.lateralAccelG).toFixed(2)}G
+            </span>
+          )}
         </div>
       </div>
 
@@ -598,16 +962,52 @@ export const DrivingCockpitOverlay: React.FC = () => {
         </div>
       </div>
 
-      {/* SETTINGS & DIAGNOSTICS SLIDE-OVER DRAWER (ALL EXTRA BUTTONS LIVE CLEANLY HERE!) */}
+      {/* SETTINGS & DIAGNOSTICS SLIDE-OVER DRAWER (ALL DESKTOP VISIBILITY, LAB & ECU TOOLS ORGANIZED CLEANLY HERE!) */}
       {drawerOpen !== 'none' && (
         <div className="cockpit-drawer">
           <div className="cockpit-drawer-header">
             <div className="cockpit-drawer-tabs">
               <button
-                className={drawerOpen === 'quick' ? 'active' : ''}
-                onClick={() => setDrawerOpen('quick')}
+                className={drawerOpen === 'views' ? 'active' : ''}
+                onClick={() => setDrawerOpen('views')}
+                title="Bütün 3D görünüş qatları, 7 sistem, 17 kamera, sökülmə və 3D kəsik"
               >
-                <Layers size={12} /> Ayarlar
+                <Layers size={11} /> Görünüş
+              </button>
+              <button
+                className={drawerOpen === 'drive' ? 'active' : ''}
+                onClick={() => setDrawerOpen('drive')}
+                title="Sürüş, zaman sürəti, səs, hava, yoxuş, 6-zona istilik və masaüstü keçid"
+              >
+                <Sliders size={11} /> Sürüş
+              </button>
+              <button
+                className={drawerOpen === 'lab' ? 'active' : ''}
+                onClick={() => setDrawerOpen('lab')}
+                title="Techstream Snapshots, RLO Şarj Testi, 4-Şüşə Piezo Obratka və TSB Lab"
+              >
+                <FlaskConical size={11} /> Test
+              </button>
+              <button
+                className={drawerOpen === 'dyno' ? 'active' : ''}
+                onClick={() => setDrawerOpen('dyno')}
+                title="Canlı Dyno qrafiki, 0-100 taymer və bort-kompüter"
+              >
+                <Timer size={11} /> Dyno
+              </button>
+              <button
+                className={drawerOpen === 'damage' ? 'active' : ''}
+                onClick={() => setDrawerOpen('damage')}
+                title="Mexaniki zərər və təmir paneli"
+              >
+                <Wrench size={11} /> Zərər{dmg.overallHealth < 99 ? ` ${dmg.overallHealth.toFixed(0)}%` : ''}
+              </button>
+              <button
+                className={drawerOpen === 'problem' ? 'active' : ''}
+                onClick={() => setDrawerOpen('problem')}
+                title="Hal-hazırkı Avensis problemi və OEM parça kodları"
+              >
+                <Stethoscope size={11} /> Problem
               </button>
               <button
                 className={drawerOpen === 'diag' ? 'active' : ''}
@@ -615,161 +1015,61 @@ export const DrivingCockpitOverlay: React.FC = () => {
                   setRightTab('oscilloscope');
                   setDrawerOpen('diag');
                 }}
+                title="ECU Data List, 12 Osiloskop, DTC, JSON/CSV, Manual Faults və Bələdçi"
               >
-                <Activity size={12} /> Diaqnostika
+                <Activity size={11} /> ECU
               </button>
             </div>
-            <button className="icon-btn" onClick={() => setDrawerOpen('none')}>
+            <button className="icon-btn" onClick={() => setDrawerOpen('none')} title="Bağla">
               <X size={14} />
             </button>
           </div>
 
-          {drawerOpen === 'quick' ? (
+          {drawerOpen === 'views' ? (
+            <CockpitViewsTab onCloseDrawer={() => setDrawerOpen('none')} />
+          ) : drawerOpen === 'drive' ? (
+            <CockpitDriveTab
+              onOpenProblem={() => setDrawerOpen('problem')}
+              onCloseDrawer={() => setDrawerOpen('none')}
+            />
+          ) : drawerOpen === 'lab' ? (
+            <CockpitLabTab
+              onOpenNarrator={() => {
+                setRightTab('narrator');
+                setDrawerOpen('diag');
+              }}
+            />
+          ) : drawerOpen === 'dyno' ? (
             <div className="cockpit-drawer-body">
-              {/* REAL-TIME (1.0x) vs SLOW-MOTION TIME SPEED CONTROL */}
-              <div className="drawer-card">
-                <div className="drawer-card-title">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Clock size={12} /> Zaman Sürəti (Real-Time / Slow-Mo)
-                  </span>
-                  <strong className="mono-val" style={{ color: timeScale >= 0.95 ? '#4ade80' : '#38bdf8' }}>
-                    {timeScale >= 0.95 ? '1.00× REAL-TIME' : `${timeScale.toFixed(2)}×`}
-                  </strong>
-                </div>
-                <div className="drawer-time-grid">
-                  {TIME_PRESETS.map((p) => (
-                    <button
-                      key={p.val}
-                      className={`btn-mini ${Math.abs(timeScale - p.val) < 0.015 ? 'active-cyan' : ''}`}
-                      onClick={() => setTimeScale(p.val)}
-                    >
-                      {p.lbl}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="range"
-                  min={0.01}
-                  max={1.0}
-                  step={0.01}
-                  value={timeScale}
-                  onChange={(e) => setTimeScale(parseFloat(e.target.value))}
-                />
-                <div style={{ fontSize: 9.5, color: '#94a3b8' }}>
-                  1.00× = Real-time (800 RPM = saniyədə 13.3 dövr) • 0.08× = Yavaş izləmə
-                </div>
-              </div>
-
-              {/* VIEW & SIMULATION TOGGLES (MOVED OFF SCREEN TO KEEP VIEWPORT CLEAN!) */}
-              <div className="drawer-card">
-                <div className="drawer-card-title">Görünüş &amp; Nümayiş</div>
-                <div className="drawer-toggle-grid">
-                  <button
-                    className="btn-mini"
-                    onClick={() => {
-                      triggerColdStartDemo();
-                      setDrawerOpen('none');
-                    }}
-                  >
-                    <Snowflake size={12} /> 20°C Soyuq Start
-                  </button>
-                  <button
-                    className={`btn-mini ${thermalViewMode ? 'active-orange' : ''}`}
-                    onClick={() => setThermalViewMode(!thermalViewMode)}
-                  >
-                    <Thermometer size={12} /> İstilik Rəngi
-                  </button>
-                  <button
-                    className={`btn-mini ${showWagonBody ? 'active-cyan' : ''}`}
-                    onClick={() => setShowWagonBody(!showWagonBody)}
-                  >
-                    <Car size={12} /> Kuzov
-                  </button>
-                  <button
-                    className={`btn-mini ${xrayMode ? 'active-cyan' : ''}`}
-                    onClick={() => setXrayMode(!xrayMode)}
-                  >
-                    <Eye size={12} /> Şəffaf X-Ray
-                  </button>
-                  <button
-                    className={`btn-mini ${soundEnabled ? 'active-cyan' : ''}`}
-                    onClick={() => {
-                      const next = !soundEnabled;
-                      engineAudio.setEnabled(next);
-                      setSoundEnabled(next);
-                    }}
-                  >
-                    {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />} Mühərrik Səsi
-                  </button>
-                  <button
-                    className={`btn-mini ${activePresetId === 'my-avensis-real-case' ? 'active-orange' : ''}`}
-                    onClick={() =>
-                      applyPreset(
-                        activePresetId === 'my-avensis-real-case' ? 'healthy-baseline' : 'my-avensis-real-case'
-                      )
-                    }
-                  >
-                    {activePresetId === 'my-avensis-real-case' ? 'Sağlam Rejim' : 'My Avensis Case'}
-                  </button>
-                </div>
-              </div>
-
-              {/* CAMERA ANGLES */}
-              <div className="drawer-card">
-                <div className="drawer-card-title">Kamera Bucaqları</div>
-                <div className="drawer-cam-grid">
-                  {QUICK_CAMERAS.map((c) => (
-                    <button
-                      key={c.id}
-                      className={`btn-mini ${cameraPresetId === c.id ? 'active-cyan' : ''}`}
-                      onClick={() => requestCameraPreset(c.id)}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* PART SPREAD & COOLANT TEMP */}
-              <div className="drawer-card">
-                <div className="drawer-card-title">
-                  <span>Parçaları Ayır (Spread)</span>
-                  <strong className="mono-val">{Math.round(partSpreadFactor * 100)}%</strong>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={partSpreadFactor}
-                  onChange={(e) => setPartSpreadFactor(parseFloat(e.target.value))}
-                />
-
-                <div className="drawer-card-title" style={{ marginTop: 4 }}>
-                  <span>Coolant Temp (Antifriz)</span>
-                  <strong className="mono-val">{telemetry.coolantTempC.toFixed(0)}°C</strong>
-                </div>
-                <input
-                  type="range"
-                  min={15}
-                  max={98}
-                  step={1}
-                  value={Math.round(telemetry.coolantTempC)}
-                  onChange={(e) => setControl('engineTempC', Number(e.target.value))}
-                />
-              </div>
-
-              <button
-                className="btn-mini full-width"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px' }}
-                onClick={() => setCockpitMode(false)}
-              >
-                <Monitor size={13} />
-                <span>Tam Masaüstü Panelinə Keç</span>
-              </button>
+              <PerformanceDynoPanel />
+            </div>
+          ) : drawerOpen === 'damage' ? (
+            <div className="cockpit-drawer-body">
+              <DamageSystemPanel onCloseDrawer={() => setDrawerOpen('none')} />
+            </div>
+          ) : drawerOpen === 'problem' ? (
+            <div className="cockpit-drawer-body">
+              <MyAvensisDiagnosisPanel onCloseDrawer={() => setDrawerOpen('none')} />
             </div>
           ) : (
             <div className="cockpit-drawer-body cockpit-drawer-diag">
+              <div className="cockpit-ecu-mode-bar">
+                <span>ECU Panel Rejimi:</span>
+                <div className="mode-switcher">
+                  <button
+                    className={`mode-btn ${uiMode === 'basic' ? 'active' : ''}`}
+                    onClick={() => setUiMode('basic')}
+                  >
+                    Sadə
+                  </button>
+                  <button
+                    className={`mode-btn ${uiMode === 'advanced' ? 'active-pro' : ''}`}
+                    onClick={() => setUiMode('advanced')}
+                  >
+                    Tam (Pro: JSON/CSV/Faults)
+                  </button>
+                </div>
+              </div>
               <RightPanel />
             </div>
           )}

@@ -4,14 +4,23 @@ import {
   DEFAULT_FAULT_STATE,
 } from '../engine/types';
 import type {
+  CarPaintId,
   DiagnosticScenarioJSON,
   EngineControls,
   FaultState,
+  GameCameraMode,
+  GraphicsQuality,
+  SteeringControlMode,
   TechstreamLog,
   TelemetryFrame,
+  TimeOfDayMode,
+  WorldMode,
 } from '../engine/types';
 import { stepEngineSimulation } from '../engine/simulation';
+import { createInitialOpenWorldState } from '../engine/worldVehiclePhysics';
+import { TELEPORT_SPOTS } from '../engine/worldTerrain';
 import { liveSim, pushHistorySample } from '../engine/liveState';
+import { engineAudio, type AcousticPerspective } from '../engine/engineAudio';
 import {
   FAULT_PRESETS,
   buildControlsFromPreset,
@@ -21,7 +30,7 @@ import type { MicroCutawayType, SubsystemId } from '../data/partsManifest';
 import { AVENSIS_NARRATOR_STEPS } from '../data/narratorSteps';
 
 export type CutawayAxis = 'none' | 'x' | 'y' | 'z';
-export type RightPanelTab = 'oscilloscope' | 'presets' | 'narrator' | 'json' | 'csv';
+export type RightPanelTab = 'oscilloscope' | 'dyno' | 'my_problem' | 'damage' | 'presets' | 'narrator' | 'json' | 'csv';
 export type UiMode = 'basic' | 'advanced';
 export type RealCaseSnapshotId = 'load_ffd' | 'idle_p0400' | 'koeo_b2799';
 export type MobileSheetTab = 'none' | 'controls' | 'parts' | 'telemetry' | 'faults';
@@ -55,6 +64,7 @@ interface SimulatorStore {
   timeScale: number;
   soundEnabled: boolean;
   soundVolume: number;
+  soundPerspective: AcousticPerspective;
 
   // Camera & View
   cameraPresetId: string;
@@ -75,12 +85,24 @@ interface SimulatorStore {
   isolateSelectedPart: boolean;
   showGhostWheels: boolean;
   showWagonBody: boolean;
+  showChassisFrame: boolean;
+  showLoadVectors: boolean;
+  showRoadSurface: boolean;
   activeMicroCutaway: MicroCutawayType | null;
 
   // Mobile Responsive Drawer, Fullscreen Driving Cockpit & Phone Access Modal
   cockpitMode: boolean;
+  steeringLocked: boolean;
   mobileSheetTab: MobileSheetTab;
   showPhoneModal: boolean;
+
+  // Open-World Proving Ground, Flagship Graphics & Driving Cameras
+  worldMode: WorldMode;
+  timeOfDay: TimeOfDayMode;
+  graphicsQuality: GraphicsQuality;
+  gameCameraMode: GameCameraMode;
+  carPaintId: CarPaintId;
+  steeringControlMode: SteeringControlMode;
 
   // UI Navigation
   rightTab: RightPanelTab;
@@ -114,12 +136,18 @@ interface SimulatorStore {
   applyPreset: (presetId: string) => void;
   applyRealCaseSnapshot: (snapshot: RealCaseSnapshotId) => void;
   applyJsonScenario: (scenario: DiagnosticScenarioJSON, mergedFaults: FaultState) => void;
+  repairAllDamage: () => void;
+  refuelTank: (liters?: number) => void;
+  resetPerformanceTimers: () => void;
+  toggleCruiseSet: () => void;
+  nudgeCruiseSpeed: (deltaKmh: number) => void;
   resetHealthy: () => void;
 
   setPaused: (paused: boolean) => void;
   setTimeScale: (scale: number) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSoundVolume: (volume: number) => void;
+  setSoundPerspective: (perspective: AcousticPerspective) => void;
   requestCameraPreset: (presetId: string) => void;
   setCutawayAxis: (axis: CutawayAxis) => void;
   setCutawayOffset: (offset: number) => void;
@@ -136,10 +164,23 @@ interface SimulatorStore {
   setIsolateSelectedPart: (isolate: boolean) => void;
   setShowGhostWheels: (show: boolean) => void;
   setShowWagonBody: (show: boolean) => void;
+  setShowChassisFrame: (show: boolean) => void;
+  setShowLoadVectors: (show: boolean) => void;
+  setShowRoadSurface: (show: boolean) => void;
   setActiveMicroCutaway: (type: MicroCutawayType | null) => void;
   setMobileSheetTab: (tab: MobileSheetTab) => void;
   setCockpitMode: (enabled: boolean) => void;
+  setSteeringLocked: (locked: boolean) => void;
   setShowPhoneModal: (show: boolean) => void;
+  setWorldMode: (mode: WorldMode) => void;
+  setTimeOfDay: (tod: TimeOfDayMode) => void;
+  setGraphicsQuality: (q: GraphicsQuality) => void;
+  setGameCameraMode: (cam: GameCameraMode) => void;
+  cycleGameCamera: () => void;
+  setCarPaintId: (paint: CarPaintId) => void;
+  setSteeringControlMode: (mode: SteeringControlMode) => void;
+  teleportCar: (spotId: string) => void;
+  resetCarUpright: () => void;
 
   setRightTab: (tab: RightPanelTab) => void;
   goToNarratorStep: (index: number) => void;
@@ -188,9 +229,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   rightPanelCollapsed: false,
 
   paused: false,
-  timeScale: 0.08,
+  timeScale: 1.0,
   soundEnabled: false,
-  soundVolume: 0.65,
+  soundVolume: 0.78,
+  soundPerspective: 'auto',
 
   cameraPresetId: 'overview',
   cameraRequestCounter: 0,
@@ -199,7 +241,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   xrayMode: false,
   thermalViewMode: false,
   show3DBadges: false,
-  visibleSubsystems: { ...BASIC_VISIBILITY },
+  visibleSubsystems: { ...ADVANCED_VISIBILITY },
 
   teardownProgress: 0,
   partSpreadFactor: 0,
@@ -209,12 +251,23 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   isolateSelectedPart: false,
   showGhostWheels: true,
   showWagonBody: true,
+  showChassisFrame: true,
+  showLoadVectors: false,
+  showRoadSurface: true,
   activeMicroCutaway: null,
   cockpitMode:
     typeof window !== 'undefined' &&
     (window.innerWidth <= 960 || window.innerHeight <= 540),
+  steeringLocked: false,
   mobileSheetTab: 'none',
   showPhoneModal: false,
+
+  worldMode: 'open_world',
+  timeOfDay: 'day',
+  graphicsQuality: 'ultra',
+  gameCameraMode: 'chase',
+  carPaintId: 'silver_1e7',
+  steeringControlMode: 'slider',
 
   rightTab: 'oscilloscope',
   narratorStepIndex: 0,
@@ -312,14 +365,31 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       }
     }
 
+    const prevDamageEventId = liveSim.runtime.lastDamageEvent?.id ?? 0;
+
     const { nextRuntime, telemetry: rawTelemetry } = stepEngineSimulation(
       liveSim.runtime,
       effectiveControls,
       state.faults,
       dt,
       state.timeScale,
-      state.paused
+      state.paused,
+      state.worldMode
     );
+
+    const newDamageEv = rawTelemetry.damage.lastEvent;
+    const damageEventTriggered = Boolean(newDamageEv && newDamageEv.id !== prevDamageEventId);
+    if (damageEventTriggered && newDamageEv && state.soundEnabled) {
+      if (newDamageEv.part === 'valvetrain') {
+        engineAudio.playDamageSound('money_shift');
+      } else if (newDamageEv.part === 'gearbox') {
+        engineAudio.playDamageSound('gear_grind');
+      } else if (newDamageEv.part === 'clutch') {
+        engineAudio.playDamageSound('clutch_burn');
+      } else {
+        engineAudio.playDamageSound('warning');
+      }
+    }
 
     let telemetry = rawTelemetry;
     if (csvOverrideSample) {
@@ -363,6 +433,10 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       state.controls.ignitionKey === 'start' &&
       (nextRuntime.ignitionState === 'running' || nextRuntime.ignitionState === 'stalled');
 
+    // Authentic Toyota Cruise Control auto-cancel latch (Brake, Clutch, Gear<3, Speed<36, C1201 fault, TRC/ABS slip!)
+    const cruiseAutoCancelled =
+      state.controls.cruiseActive && !rawTelemetry.traction.cruiseActive;
+
     // Mutate high-frequency liveSim directly (ZERO React render cost!)
     liveSim.runtime = nextRuntime;
     liveSim.telemetry = telemetry;
@@ -384,14 +458,29 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       });
     }
 
-    // Throttle React HUD state updates to ~8 Hz (every 125ms) unless teardown/CSV/ignition state changed!
+    // Throttle React HUD state updates to ~8 Hz (every 125ms) unless teardown/CSV/ignition/damage/cruise state changed!
     liveSim.uiSyncAccumSec += dt;
-    if (liveSim.uiSyncAccumSec >= 0.125 || teardownChanged || csvIdxChanged || keySpringReturn) {
+    if (
+      liveSim.uiSyncAccumSec >= 0.125 ||
+      teardownChanged ||
+      csvIdxChanged ||
+      keySpringReturn ||
+      damageEventTriggered ||
+      cruiseAutoCancelled
+    ) {
       liveSim.uiSyncAccumSec = 0;
       set((s) => ({
         telemetry,
         fpsEstimate: liveSim.fpsEstimate,
-        ...(keySpringReturn ? { controls: { ...s.controls, ignitionKey: 'ig_on' as const } } : {}),
+        ...(keySpringReturn || cruiseAutoCancelled
+          ? {
+              controls: {
+                ...s.controls,
+                ...(keySpringReturn ? { ignitionKey: 'ig_on' as const } : {}),
+                ...(cruiseAutoCancelled ? { cruiseActive: false } : {}),
+              },
+            }
+          : {}),
         ...(teardownChanged ? { teardownProgress: nextTeardown, autoTeardownDir: nextAutoDir } : {}),
         ...(csvIdxChanged ? { csvSampleIndex: nextCsvIdx, csvPlaybackAccumSec: nextCsvAccum } : { csvPlaybackAccumSec: nextCsvAccum }),
       }));
@@ -672,19 +761,158 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
       cameraRequestCounter: s.cameraRequestCounter + 1,
     })),
 
+  repairAllDamage: () => {
+    const rt = liveSim.runtime;
+    const wasDestroyed = rt.valvetrainHealth <= 0 || rt.headGasketHealth <= 0;
+    rt.valvetrainHealth = 100;
+    rt.gearboxHealth = 100;
+    rt.clutchHealth = 100;
+    rt.headGasketHealth = 100;
+    rt.turboHealth = 100;
+    rt.brakesHealth = 100;
+    rt.clutchTempC = 28;
+    rt.currentBrakeRotorC = 22;
+    rt.peakOverRevRpm = 0;
+    rt.damageCooldowns = {};
+    rt.lastDamageEvent = null;
+    rt.damageEventLog = [];
+    rt.stallShudder = 0;
+    if (wasDestroyed) {
+      rt.stalled = false;
+      rt.stallReason = null;
+      rt.ignitionState = 'running';
+      rt.currentRpm = 800;
+      rt.vehicleSpeedMps = 0;
+    }
+    const s = get();
+    const { nextRuntime, telemetry } = stepEngineSimulation(
+      rt,
+      wasDestroyed ? { ...s.controls, selectedGear: 0, throttle: 0, brakePedalPct: 0, clutchPedalPct: 0, ignitionKey: 'ig_on' } : s.controls,
+      s.faults,
+      0.016,
+      s.timeScale,
+      s.paused
+    );
+    liveSim.runtime = nextRuntime;
+    liveSim.telemetry = telemetry;
+    set((prev) => ({
+      telemetry,
+      ...(wasDestroyed
+        ? {
+            controls: {
+              ...prev.controls,
+              selectedGear: 0,
+              throttle: 0,
+              brakePedalPct: 0,
+              clutchPedalPct: 0,
+              ignitionKey: 'ig_on',
+            },
+          }
+        : {}),
+    }));
+  },
+
+  refuelTank: (liters = 60) => {
+    const rt = liveSim.runtime;
+    rt.fuelTankLiters = Math.max(0, Math.min(60, liters));
+    if (rt.stalled && rt.stallReason?.includes('Yanacaq')) {
+      rt.stalled = false;
+      rt.stallReason = null;
+      rt.ignitionState = 'running';
+      rt.currentRpm = 800;
+    }
+    const s = get();
+    const { nextRuntime, telemetry } = stepEngineSimulation(rt, s.controls, s.faults, 0.016, s.timeScale, s.paused);
+    liveSim.runtime = nextRuntime;
+    liveSim.telemetry = telemetry;
+    set({ telemetry });
+  },
+
+  resetPerformanceTimers: () => {
+    const rt = liveSim.runtime;
+    rt.accelArmed = rt.vehicleSpeedMps * 3.6 < 0.8;
+    rt.accelRunning = false;
+    rt.accelTimerSec = 0;
+    rt.accelDistM = 0;
+    rt.zeroTo60Sec = null;
+    rt.zeroTo100Sec = null;
+    rt.zeroTo160Sec = null;
+    rt.quarterMileSec = null;
+    rt.quarterMileTrapKmh = null;
+    rt.elastArmed = true;
+    rt.elastRunning = false;
+    rt.elastTimerSec = 0;
+    rt.eightyTo120Sec = null;
+    rt.brakeTestArmed = false;
+    rt.brakeTestRunning = false;
+    rt.brakeTestTimerSec = 0;
+    rt.brakeTestDistM = 0;
+    rt.hundredToZeroSec = null;
+    rt.hundredToZeroMeters = null;
+    rt.tripDistanceKm = 0;
+    rt.tripVirtualDistKm = 2.0;
+    rt.tripVirtualFuelL = 0.136;
+    const s = get();
+    const { nextRuntime, telemetry } = stepEngineSimulation(rt, s.controls, s.faults, 0.016, s.timeScale, s.paused);
+    liveSim.runtime = nextRuntime;
+    liveSim.telemetry = telemetry;
+    set({ telemetry });
+  },
+
+  toggleCruiseSet: () => {
+    const s = get();
+    if (s.controls.cruiseActive) {
+      if (s.soundEnabled) engineAudio.playClusterBeep('info');
+      set({ controls: { ...s.controls, cruiseActive: false } });
+      return;
+    }
+    const curKmh = liveSim.telemetry.vehicleSpeedKmh;
+    if (
+      curKmh >= 38 &&
+      (s.controls.selectedGear ?? 0) >= 3 &&
+      !liveSim.telemetry.traction.c1201VscTrcDisabled
+    ) {
+      if (s.soundEnabled) engineAudio.playClusterBeep('info');
+      liveSim.runtime.cruiseIntegral = s.controls.throttle * 0.55;
+      set({
+        controls: {
+          ...s.controls,
+          cruiseActive: true,
+          cruiseTargetKmh: Math.min(200, Math.max(40, Math.round(curKmh))),
+        },
+      });
+    }
+  },
+
+  nudgeCruiseSpeed: (deltaKmh) =>
+    set((s) => ({
+      controls: {
+        ...s.controls,
+        cruiseTargetKmh: Math.min(200, Math.max(40, Math.round((s.controls.cruiseTargetKmh ?? 90) + deltaKmh))),
+      },
+    })),
+
   resetHealthy: () => {
+    liveSim.runtime.fuelTankLiters = 48.0;
+    get().repairAllDamage();
     get().applyPreset('healthy-baseline');
   },
 
   setPaused: (paused) => set({ paused }),
   setTimeScale: (timeScale) => set({ timeScale }),
   setSoundEnabled: (soundEnabled) => {
+    engineAudio.setEnabled(soundEnabled);
     set({ soundEnabled });
   },
   setSoundVolume: (soundVolume) => set({ soundVolume: Math.max(0, Math.min(1, soundVolume)) }),
+  setSoundPerspective: (soundPerspective) => {
+    engineAudio.setPerspective(soundPerspective);
+    set({ soundPerspective });
+  },
   requestCameraPreset: (cameraPresetId) =>
     set((s) => ({
       cameraPresetId,
+      gameCameraMode: 'preset',
       cameraRequestCounter: s.cameraRequestCounter + 1,
       cutawayAxis:
         cameraPresetId === 'cylinders'
@@ -732,10 +960,133 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setIsolateSelectedPart: (isolateSelectedPart) => set({ isolateSelectedPart }),
   setShowGhostWheels: (showGhostWheels) => set({ showGhostWheels }),
   setShowWagonBody: (showWagonBody) => set({ showWagonBody }),
+  setShowChassisFrame: (showChassisFrame) => set({ showChassisFrame }),
+  setShowLoadVectors: (showLoadVectors) => set({ showLoadVectors }),
+  setShowRoadSurface: (showRoadSurface) => set({ showRoadSurface }),
   setActiveMicroCutaway: (activeMicroCutaway) => set({ activeMicroCutaway }),
   setMobileSheetTab: (mobileSheetTab) => set({ mobileSheetTab }),
   setCockpitMode: (cockpitMode) => set({ cockpitMode, mobileSheetTab: 'none' }),
+  setSteeringLocked: (steeringLocked) => set({ steeringLocked }),
   setShowPhoneModal: (showPhoneModal) => set({ showPhoneModal }),
+
+  setWorldMode: (worldMode) =>
+    set((s) => {
+      if (worldMode === 'open_world') {
+        return {
+          worldMode,
+          timeScale: 1.0,
+          gameCameraMode: 'chase',
+          showWagonBody: true,
+          showRoadSurface: true,
+          visibleSubsystems: { ...ADVANCED_VISIBILITY },
+          controls: {
+            ...s.controls,
+            driveMode: 'realistic',
+            hoodOpen: false,
+          },
+        };
+      }
+      return {
+        worldMode,
+        gameCameraMode: 'preset',
+        showLoadVectors: true,
+        cameraPresetId: 'overview',
+        cameraRequestCounter: s.cameraRequestCounter + 1,
+        controls: {
+          ...s.controls,
+          hoodOpen: true,
+        },
+      };
+    }),
+
+  setTimeOfDay: (timeOfDay) =>
+    set((s) => ({
+      timeOfDay,
+      controls: {
+        ...s.controls,
+        headlightsOn: timeOfDay === 'night' || timeOfDay === 'sunset',
+      },
+    })),
+
+  setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
+
+  setGameCameraMode: (gameCameraMode) =>
+    set((s) => ({
+      gameCameraMode,
+      cameraRequestCounter: s.cameraRequestCounter + 1,
+    })),
+
+  cycleGameCamera: () =>
+    set((s) => {
+      const order: GameCameraMode[] = ['chase', 'chase_far', 'hood', 'interior', 'suspension_fl', 'orbit'];
+      const idx = order.indexOf(s.gameCameraMode);
+      const next = order[(idx + 1) % order.length];
+      return {
+        gameCameraMode: next,
+        cameraRequestCounter: s.cameraRequestCounter + 1,
+      };
+    }),
+
+  setCarPaintId: (carPaintId) => set({ carPaintId }),
+
+  setSteeringControlMode: (steeringControlMode) => set({ steeringControlMode }),
+
+  teleportCar: (spotId) => {
+    const spot = TELEPORT_SPOTS.find((p) => p.id === spotId) ?? TELEPORT_SPOTS[0];
+    liveSim.runtime.openWorld = createInitialOpenWorldState(spot.xM, spot.zM, spot.yawRad);
+    liveSim.runtime.vehicleSpeedMps = 0;
+    liveSim.runtime.stallShudder = 0;
+    const s = get();
+    const nextControls = {
+      ...s.controls,
+      driveMode: 'realistic' as const,
+      throttle: 0,
+      brakePedalPct: 0,
+      handbrake: false,
+      steeringInput: 0,
+    };
+    const { nextRuntime, telemetry } = stepEngineSimulation(
+      liveSim.runtime,
+      nextControls,
+      s.faults,
+      0.016,
+      1.0,
+      false,
+      'open_world'
+    );
+    liveSim.runtime = nextRuntime;
+    liveSim.telemetry = telemetry;
+    set((prev) => ({
+      worldMode: 'open_world',
+      timeScale: 1.0,
+      telemetry,
+      controls: nextControls,
+      gameCameraMode: prev.gameCameraMode === 'preset' ? 'chase' : prev.gameCameraMode,
+      cameraRequestCounter: prev.cameraRequestCounter + 1,
+    }));
+  },
+
+  resetCarUpright: () => {
+    const ow = liveSim.runtime.openWorld;
+    liveSim.runtime.openWorld = createInitialOpenWorldState(ow.posXM, ow.posZM, ow.yawRad);
+    liveSim.runtime.vehicleSpeedMps = 0;
+    const s = get();
+    const { nextRuntime, telemetry } = stepEngineSimulation(
+      liveSim.runtime,
+      { ...s.controls, throttle: 0, brakePedalPct: 0, handbrake: false },
+      s.faults,
+      0.016,
+      s.timeScale,
+      false,
+      s.worldMode
+    );
+    liveSim.runtime = nextRuntime;
+    liveSim.telemetry = telemetry;
+    set({
+      telemetry,
+      controls: { ...s.controls, throttle: 0, brakePedalPct: 0, handbrake: false },
+    });
+  },
 
   setRightTab: (rightTab) => set({ rightTab }),
   goToNarratorStep: (index) => {

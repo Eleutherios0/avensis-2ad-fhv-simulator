@@ -4,6 +4,8 @@ import { useSimulatorStore } from '../store/useSimulatorStore';
 import type { MicroCutawayType } from '../data/partsManifest';
 
 const CUTAWAY_TABS: Array<{ id: MicroCutawayType; label: string }> = [
+  { id: 'drivetrain_diff', label: 'Ötürmə & Ön Diferensial (FWD)' },
+  { id: 'suspension_loads', label: 'Asqı & Çəki Paylanması' },
   { id: 'dpf_diff_sensor', label: 'DPF Pipe No.1 (P2002)' },
   { id: 'egr_throttle_choke', label: 'EGR & 89% Throttle (P0400)' },
   { id: 'alternator_charging', label: '12.1V Alternator & B2799' },
@@ -41,6 +43,10 @@ export const MicroCutawayModal: React.FC = () => {
                 '2AD-FHV Twin Balance Shafts — Letter "B" + M6 Locking Bolt & Anti-Backlash Scissor Gear'}
               {active === 'head_gasket_cyl2' &&
                 '2AD-FHV Classic Cyl #2 MLS Head Gasket Burn-Through & Open-Deck Block Erosion'}
+              {active === 'drivetrain_diff' &&
+                '2AD-FHV → LuK Mufta → EA60 6MT → Ön Açıq Diferensial → 2-Hissəli Qranat Aksları (FWD)'}
+              {active === 'suspension_loads' &&
+                'Toyota Avensis T25 Tam Asqı Sistemi (Ön MacPherson + Arxa Double-Wishbone) & Dinamik Çəki Paylanması'}
             </h3>
           </div>
           <button className="icon-btn" onClick={() => setActive(null)} aria-label="Close">
@@ -501,6 +507,189 @@ export const MicroCutawayModal: React.FC = () => {
                 </p>
                 <p style={{ color: '#fde047', fontSize: '11px' }}>
                   <strong>Təmir Qaydası:</strong> Əvvəlcə EGR soyuducusunu təzyiqlə yoxlayın. Başlıq açıldıqda 2-ci silindr kənarındakı aypara eroziyasını cilalayın və alüminium blokun çökməsini (<em>просел блок</em>) mütləq xətkeşlə ölçün!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {active === 'drivetrain_diff' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                <text x="190" y="22" textAnchor="middle" fill="#38bdf8" fontSize="11" fontWeight="800">
+                  MÜHƏRRİKDƏN ÖN TƏKƏRLƏRƏ TORK ÖTÜRMƏ ZƏNCİRİ (FWD)
+                </text>
+
+                {/* 1. 2AD-FHV Engine Block */}
+                <rect x="20" y="42" width="96" height="58" rx="6" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.6" />
+                <text x="68" y="64" textAnchor="middle" fill="#f8fafc" fontSize="10" fontWeight="800">2AD-FHV</text>
+                <text x="68" y="78" textAnchor="middle" fill="#4ade80" fontSize="9.5" fontWeight="700">{telemetry.rpm} RPM</text>
+                <text x="68" y="92" textAnchor="middle" fill="#fde047" fontSize="9">{telemetry.engineTorqueNm} Nm</text>
+
+                {/* Arrow Engine -> Clutch */}
+                <line x1="116" y1="71" x2="142" y2="71" stroke="#facc15" strokeWidth="3" />
+
+                {/* 2. LuK DMF & SAC Clutch */}
+                <rect x="142" y="42" width="76" height="58" rx="6" fill="#431407" stroke="#fb923c" strokeWidth="1.6" />
+                <text x="180" y="62" textAnchor="middle" fill="#fed7aa" fontSize="9.5" fontWeight="800">LuK DMF</text>
+                <text x="180" y="76" textAnchor="middle" fill="#fb923c" fontSize="9">240mm SAC</text>
+                <text x="180" y="90" textAnchor="middle" fill="#fde047" fontSize="8.5">Mufta {Math.round(controls.clutchPedalPct * 100)}%</text>
+
+                {/* Arrow Clutch -> EA60 */}
+                <line x1="218" y1="71" x2="244" y2="71" stroke="#38bdf8" strokeWidth="3" />
+
+                {/* 3. EA60 Twin-Output Gearbox */}
+                <rect x="244" y="38" width="116" height="66" rx="6" fill="#0f2942" stroke="#38bdf8" strokeWidth="1.8" />
+                <text x="302" y="57" textAnchor="middle" fill="#7dd3fc" fontSize="10" fontWeight="800">EA60 6MT [{telemetry.gearLabel}]</text>
+                <text x="302" y="71" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">Val #1 (1-4: 3.777)</text>
+                <text x="302" y="83" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">Val #2 (5-6-R: 3.238)</text>
+                <text x="302" y="96" textAnchor="middle" fill="#4ade80" fontSize="9" fontWeight="700">Ümumi: {telemetry.gearOverallRatio || '0'}×</text>
+
+                {/* Down arrow into Front Open Differential */}
+                <line x1="274" y1="104" x2="274" y2="140" stroke="#22d3ee" strokeWidth="3.5" />
+
+                {/* 4. FRONT OPEN DIFFERENTIAL INSIDE EA60 */}
+                <rect x="196" y="140" width="144" height="62" rx="8" fill="#083344" stroke="#22d3ee" strokeWidth="2" />
+                <text x="268" y="158" textAnchor="middle" fill="#67e8f9" fontSize="9.5" fontWeight="800">ÖN AÇIQ DİFERENSİAL (42T)</text>
+                <text x="268" y="173" textAnchor="middle" fill="#fde047" fontSize="8.5">2× Yan + 2× Satellit Dişli</text>
+                <text x="268" y="188" textAnchor="middle" fill="#4ade80" fontSize="9.5" fontWeight="800">
+                  Cəmi Təkər Torku: {telemetry.wheelTorqueNm} Nm
+                </text>
+
+                {/* Left Short CV Axle (+X) -> Left Front Tire */}
+                <line x1="340" y1="171" x2="366" y2="171" stroke="#4ade80" strokeWidth="4" />
+                <text x="355" y="158" textAnchor="middle" fill="#86efac" fontSize="8" fontWeight="700">SOL</text>
+                <text x="355" y="190" textAnchor="middle" fill="#86efac" fontSize="8">50%</text>
+
+                {/* Right 2-Piece Intermediate Shaft + Carrier Bearing -> Right Front Tire */}
+                <line x1="196" y1="171" x2="124" y2="171" stroke="#7dd3fc" strokeWidth="4.5" />
+                <rect x="108" y="158" width="22" height="26" rx="3" fill="#78350f" stroke="#fde047" strokeWidth="1.5" />
+                <text x="119" y="152" textAnchor="middle" fill="#fde047" fontSize="7.5" fontWeight="700">Dayaq Podş.</text>
+                <line x1="108" y1="171" x2="22" y2="171" stroke="#38bdf8" strokeWidth="4" />
+                <text x="64" y="162" textAnchor="middle" fill="#bae6fd" fontSize="8" fontWeight="700">SAĞ 2-Hissəli Aks (50%)</text>
+                <text x="64" y="187" textAnchor="middle" fill="#94a3b8" fontSize="7.5">Tripod + Rzeppa Qranat</text>
+
+                {/* Rear Axle Honest FWD Box */}
+                <rect x="20" y="224" width="340" height="78" rx="8" fill="#131c2b" stroke="#64748b" strokeDasharray="5 3" strokeWidth="1.5" />
+                <text x="190" y="246" textAnchor="middle" fill="#fbbf24" fontSize="10.5" fontWeight="800">
+                  ARXA OX (DOUBLE-WISHBONE) — DİFERENSİAL VƏ KARDAN YOXDUR!
+                </text>
+                <text x="190" y="264" textAnchor="middle" fill="#cbd5e1" fontSize="9.5">
+                  Avensis T25 2.2 D-CAT 100% Ön Çəkişlidir (FWD): Arxa təkərlərə 0 Nm tork gedir.
+                </text>
+                <text x="190" y="280" textAnchor="middle" fill="#94a3b8" fontSize="9">
+                  Ön təkərlər maşını dartır, arxa təkərlər isə asfalt sürtünməsi ilə sərbəst fırlanır.
+                </text>
+                <text x="190" y="294" textAnchor="middle" fill="#38bdf8" fontSize="8.8" fontWeight="700">
+                  Arxada: 4-qollu asqı + 280mm disk + baraban-içi əl əyləci + ABS sensorları var.
+                </text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>Hərəkət Mühərrikdən Təkərə Necə Ötürülür?</h4>
+                <div className="metric-list">
+                  <div>Mühərrik Torku: <strong>{telemetry.engineTorqueNm} Nm</strong> ({telemetry.rpm} RPM)</div>
+                  <div>EA60 Pillə: <strong>[{telemetry.gearLabel}]</strong> (Ümumi Nisbət <strong>{telemetry.gearOverallRatio || 0}×</strong>)</div>
+                  <div>Ön Təkər Torku (Cəmi): <strong>{telemetry.wheelTorqueNm} Nm</strong> ({Math.round(telemetry.wheelTorqueNm / 2)} Nm Sol + {Math.round(telemetry.wheelTorqueNm / 2)} Nm Sağ)</div>
+                  <div>Arxa Təkər Torku: <strong>0 Nm (FWD Sərbəst Fırlanma)</strong></div>
+                </div>
+                <p>
+                  <strong>Niyə sağ aks 2 hissəlidir?</strong> EA60 qutu sol tərəfdə (+X) yerləşdiyi üçün sağ təkərə məsafə uzundur. Toyota sağ tərəfdə mühərrik blokuna bərkidilmiş <strong>Dayaq Podşipnikli aralıq val</strong> qoyub ki, sol və sağ qranatların iş bucağı bərabərləşsin və 400 Nm torkda sükan yana dartmasın!
+                </p>
+                <p style={{ color: '#fde047', fontSize: '11px' }}>
+                  <strong>Ön Diferensial nə iş görür?</strong> Döngədə xarici ön təkər daxili təkərdən daha uzun yol gedir. Qutu daxilindəki <strong>satellit konus dişliləri</strong> hər iki təkərə bərabər tork (50/50) verərək fərqli sürətlərdə fırlanmasına imkan yaradır.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {active === 'suspension_loads' && (
+            <div className="cutaway-grid">
+              <svg viewBox="0 0 380 320" className="cutaway-svg">
+                <rect x="0" y="0" width="380" height="320" fill="#0b111a" rx="8" />
+                <text x="190" y="22" textAnchor="middle" fill="#38bdf8" fontSize="11" fontWeight="800">
+                  AVENSIS T25 ASQI SİSTEMİ &amp; DİNAMİK YÜK PAYLANMASI (1,525 KG)
+                </text>
+
+                {/* Tilted road + schematic vehicle */}
+                <g transform={`rotate(${(-telemetry.roadGradeRad * 180) / Math.PI} 190 165)`}>
+                  {/* Asphalt line */}
+                  <line x1="22" y1="215" x2="358" y2="215" stroke="#475569" strokeWidth="6" />
+                  <line x1="28" y1="215" x2="352" y2="215" stroke="#f59e0b" strokeDasharray="10 8" strokeWidth="1.5" />
+
+                  {/* Wagon Body Silhouette (Rear Left -> Front Right) */}
+                  <path
+                    d="M 55 170 L 66 118 L 195 114 L 252 142 L 326 150 L 330 182 L 52 182 Z"
+                    fill="#1e293b"
+                    stroke="#94a3b8"
+                    strokeWidth="2"
+                  />
+                  {/* Center of Gravity (CG) marker — 61% toward Front! */}
+                  <circle cx="220" cy="158" r="7" fill="#4ade80" stroke="#fff" strokeWidth="1.5" />
+                  <text x="220" y="144" textAnchor="middle" fill="#86efac" fontSize="9" fontWeight="800">CG (61/39)</text>
+
+                  {/* Rear Wheel (Double-Wishbone) */}
+                  <circle cx="102" cy="192" r="22" fill="#0f172a" stroke="#38bdf8" strokeWidth="3" />
+                  <circle cx="102" cy="192" r="10" fill="#334155" />
+
+                  {/* Front Wheel (MacPherson + FWD) */}
+                  <circle cx="282" cy="192" r="22" fill="#0f172a" stroke="#f59e0b" strokeWidth="3" />
+                  <circle cx="282" cy="192" r="10" fill="#334155" />
+
+                  {/* Dynamic Vertical Load Arrows */}
+                  <line
+                    x1="102"
+                    y1={192 - 26 - (telemetry.rearWeightPct / 100) * 75}
+                    x2="102"
+                    y2="168"
+                    stroke="#38bdf8"
+                    strokeWidth="4"
+                  />
+                  <line
+                    x1="282"
+                    y1={192 - 26 - (telemetry.frontWeightPct / 100) * 75}
+                    x2="282"
+                    y2="168"
+                    stroke="#f59e0b"
+                    strokeWidth="4"
+                  />
+                </g>
+
+                {/* Live Axle Telemetry Cards */}
+                <rect x="18" y="242" width="166" height="64" rx="6" fill="#0f1b2d" stroke="#38bdf8" strokeWidth="1.4" />
+                <text x="101" y="259" textAnchor="middle" fill="#7dd3fc" fontSize="9.5" fontWeight="800">ARXA: DOUBLE-WISHBONE</text>
+                <text x="101" y="275" textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="800">
+                  {telemetry.rearAxleLoadKg} kg ({telemetry.rearWeightPct.toFixed(1)}%)
+                </text>
+                <text x="101" y="293" textAnchor="middle" fill="#94a3b8" fontSize="8.8">
+                  Yay Sıxılması: {telemetry.rearSuspCompMm >= 0 ? '+' : ''}{telemetry.rearSuspCompMm.toFixed(1)} mm • 4 Qol
+                </text>
+
+                <rect x="196" y="242" width="166" height="64" rx="6" fill="#23180c" stroke="#f59e0b" strokeWidth="1.4" />
+                <text x="279" y="259" textAnchor="middle" fill="#fde047" fontSize="9.5" fontWeight="800">ÖN: MACPHERSON (FWD)</text>
+                <text x="279" y="275" textAnchor="middle" fill="#f8fafc" fontSize="11" fontWeight="800">
+                  {telemetry.frontAxleLoadKg} kg ({telemetry.frontWeightPct.toFixed(1)}%)
+                </text>
+                <text x="279" y="293" textAnchor="middle" fill="#94a3b8" fontSize="8.8">
+                  Yay Sıxılması: {telemetry.frontSuspCompMm >= 0 ? '+' : ''}{telemetry.frontSuspCompMm.toFixed(1)} mm • L-Qol
+                </text>
+              </svg>
+
+              <div className="cutaway-notes">
+                <h4>Yüklər Necə Paylanır və Asqı Necə İşləyir?</h4>
+                <div className="metric-list">
+                  <div>Yol Meyli: <strong>{telemetry.roadGradePct > 0 ? `+${telemetry.roadGradePct}% Yoxuş` : telemetry.roadGradePct < 0 ? `${telemetry.roadGradePct}% Eniş` : '0% Düz Yol'}</strong></div>
+                  <div>Statik Balans: <strong>61% Ön (~930 kg) / 39% Arxa (~595 kg)</strong> (ağır 2AD dizel + EA60 öndə)</div>
+                  <div>Canlı Balans: <strong>{telemetry.frontWeightPct.toFixed(1)}% Ön / {telemetry.rearWeightPct.toFixed(1)}% Arxa</strong></div>
+                </div>
+                <p>
+                  <strong>1) Yoxuşda (+%):</strong> Ağırlıq mərkəzinin (CG h=56 sm) momenti çəkini <strong>arxa Double-Wishbone yaylarına</strong> ötürür. Ön təkərlərin asfalta basma gücü azalır — buna görə dik yaş yoxuşda FWD ön təkərlər patinaj edə bilər!
+                </p>
+                <p>
+                  <strong>2) Əyləcdə və Enişdə (-%):</strong> Çəki kəskin şəkildə <strong>ön MacPherson yaylarına</strong> yüklənir (70–78%-ə qədər). Məhz buna görə ön disklər daha böyük (295mm ventilyasiyalı), arxa disklər isə 280mm-dir.
+                </p>
+                <p style={{ color: '#bae6fd', fontSize: '11px' }}>
+                  <strong>4-Qollu Arxa Double-Wishbone:</strong> Hər arxa təkərdə <em>Aşağı Yaylı Qol</em> (şaquli yük), <em>Yuxarı Kamber Qolu</em> (döngədə təkər bucağı), <em>Sxojdeniye Qolu</em> (düz istiqamət) və <em>Uzununa Trailing Arm</em> (əyləc/çuxur zərbəsi) birlikdə işləyir!
                 </p>
               </div>
             </div>

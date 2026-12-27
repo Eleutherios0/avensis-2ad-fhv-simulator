@@ -1,0 +1,29 @@
+{
+  "mesh_object_count": 135,
+  "collections": [
+    "01_Unibody_BIW_Chassis",
+    "02_Front_Suspension_HPS_Brakes",
+    "03_Rear_Suspension_Brakes_Wheels",
+    "04_Engine_2AD_FHV_Core_BeltDrive",
+    "05_EA60_Transaxle_Clutch_CV_Axles",
+    "06_Turbo_Intercooler_EGR_Intake",
+    "07_Fuel_HP3_CommonRail_Piezo",
+    "08_Exhaust_DPNR_5thInjector",
+    "09_Cooling_Brakes_Electrical_Bay"
+  ],
+  "total_vertices": 105596,
+  "total_polygons": 95582,
+  "total_triangles": 206228,
+  "nan_vertices": 0,
+  "empty_meshes": [],
+  "wheelbase_m": 2.7,
+  "track_width_m": 1.516,
+  "front_rotor_od_mm": 295.0,
+  "rear_rotor_od_mm": 280.0,
+  "overall_bbox_m": {
+    "width_x": 1.727,
+    "length_y": 4.451,
+    "height_z": 0.895,
+    "min_z_ground": -0.3764
+  }
+}

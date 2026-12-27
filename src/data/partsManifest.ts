@@ -14,7 +14,9 @@ export type MicroCutawayType =
   | 'egr_throttle_choke'
   | 'alternator_charging'
   | 'balance_shaft_timing'
-  | 'head_gasket_cyl2';
+  | 'head_gasket_cyl2'
+  | 'drivetrain_diff'
+  | 'suspension_loads';
 
 export interface PartManifestEntry {
   id: string;
@@ -635,33 +637,38 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // --- DRIVETRAIN & AUXILIARIES (ADVANCED MODE) ---
   {
     id: 'gearbox_transaxle',
-    name: 'EA60 Twin-Output-Shaft 6-Speed Gearbox & LuK DMF/SAC Clutch',
+    name: 'EA60 6-Pilləli Qutu, LuK DMF/Mufta & ÖN DİFERENSİAL (FWD)',
     subsystem: 'drivetrain_aux',
     teardownOrder: 5,
     explodeVector: [3.2, -0.3, 0.0],
     functionSummary:
-      'NCF288E compact 3-shaft transaxle paired with LuK 415 0284 10 Dual-Mass Flywheel (70.5 N·m) & 240 mm Self-Adjusting SAC Clutch (10,800 N clamp load!). Output Shaft #1 (final 3.777) drives 1st–4th; Output Shaft #2 (final 3.238) drives 5th, 6th (0.638) & Reverse.',
+      'Mühərrikdən gələn 400 Nm tork əvvəlcə LuK 415 0284 10 ikikütləli nazimçarxdan (DMF) və 240mm SAC muftadan keçib EA60 giriş valına ötürülür. Val #1 (1–4-cü pillələr, baş ötürmə 3.777) və Val #2 (5–6–R, baş ötürmə 3.238) 42-dişli ÖN DİFERENSİAL tac dişlisini fırladır. QEYD: Avensis T25 2.2 D-CAT ön çəkişlidir (FWD) — diferensial arxada deyil, məhz bu qutunun daxilində öndə yerləşir!',
     faultSymptoms: [
-      'Worn LuK DMF rattles at idle and clunks on engine shutdown',
-      'Thick 75W-90 oil causes stiff cold 1st/2nd shifts (requires strictly 2.3 L monograde SAE 75W API GL-4!)',
+      'Aşınmış LuK DMF boş gedişdə taqqıldayır və mühərrik sönəndə zərbə verir',
+      'Qatı 75W-90 yağ soyuqda 1/2-ci pilləni sərtləşdirir (yalnız 2.3 L SAE 75W API GL-4 LV tələb olunur!)',
     ],
     relatedSensors: ['Vehicle Speed SPD (A12-14)', 'Neutral Position Switch'],
-    repairGuidance: 'Fill exclusively with 2.2–2.3 L Toyota Gear Oil LV SAE 75W GL-4. TRAP: unlike 5-speed boxes, EA60 6-speed 24 mm drain plug is on the RIGHT side of the case and 24 mm fill plug is on the FRONT face!',
+    repairGuidance:
+      'Yalnız 2.2–2.3 L Toyota Gear Oil LV SAE 75W GL-4 tökün. 24 mm boşaltma tıpası sağ tərəfdə, 24 mm doldurma tıpası ön üzdədir. "Kəsik" düyməsindən tam mühərrik→diferensial→təkər zəncirinə baxın!',
+    microCutaway: 'drivetrain_diff',
   },
   {
     id: 'front_wheels_axles',
-    name: 'CV Half-Shafts, Intermediate Bearing & Ghost Front Wheels (205/55 R16)',
+    name: 'Ön Qranat Aksları (Sol Qısa + Sağ 2-Hissəli Aralıq Val) & 205/55 R16 Ön Təkərlər',
     subsystem: 'drivetrain_aux',
     teardownOrder: 4,
     explodeVector: [0.0, -1.4, -1.6],
     functionSummary:
-      'Transfers EA60 front differential torque via the left short CV axle and right long intermediate shaft (block support bracket 64 N·m) to the ventilated front brake discs and semi-transparent 205/55 R16 front wheels.',
+      'EA60 ön diferensialından çıxan fırlanma momentini hər iki ön təkərə (50/50) ötürür. Sol tərəfdə (+X) qısa yarımox, sağ tərəfdə (-X) isə 400 Nm tork zamanı sükanı yana çəkməməsi ("torque steer" olmaması) üçün mühərrik blokuna bərkidilmiş Dayaq Podşipnikli (64 N·m) 2-hissəli bərabər bucaqlı aralıq val + daxili 3-pərli Tripod və xarici Rzeppa/Birfield qranatları işləyir!',
     faultSymptoms: [
-      'Torn CV boot causes clicking under full steering lock',
-      'Worn right intermediate carrier bearing produces speed-dependent front hum',
+      'Cırılmış xarici qranat pılniki tam sükan dönəndə "tıq-tıq" səsi yaradır',
+      'Aşınmış daxili Tripod oynağı 60–90 km/saat sürətlənmədə gövdədə titrəmə yaradır',
+      'Sağ aralıq valın dayaq podşipniki aşınanda sürətlə artan uğultu verir',
     ],
-    relatedSensors: ['Wheel Speed / ABS Sensors', 'Vehicle Speed (km/h)'],
-    repairGuidance: 'Shift gears (R, N, 1–6) in the simulator to observe real-time shaft ratio changes and wheel rotation speed/direction.',
+    relatedSensors: ['Ön Sol/Sağ ABS Təkər Sürət Sensorları (Tone Ring)', 'Vehicle Speed (km/h)'],
+    repairGuidance:
+      'Daxili və xarici pılnikləri müntəzəm yoxlayın; sağ aralıq val podşipnikini 64 N·m ilə bərkidin. Qutuda pilləni (1–6, R) dəyişib asqının necə oynaqla işlədiyini canlı izləyin.',
+    microCutaway: 'drivetrain_diff',
   },
   {
     id: 'ecu_edu_auxiliaries',
@@ -783,51 +790,56 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // --- GROUP B: TRUE 1:1 SCALE AVENSIS T25 CHASSIS (STEERING, SUSPENSION, REAR WHEELS & BRAKES) ---
   {
     id: 'steering_system',
-    name: 'Steering Column, Hydraulic Rack & Pinion & Tie Rods',
+    name: '3-Qollu Sükan, Kardan U-Joint Valı, Hidravlik Reyka & Ackermann Tiyaqaları (±36.5°)',
     subsystem: 'drivetrain_aux',
     teardownOrder: 4,
     explodeVector: [0.0, -1.6, -1.6],
     functionSummary:
-      'Driver-side (+X) steering column shaft linked to the subframe-mounted hydraulic Rack & Pinion steering gear (fed by the -X belt-driven PAS pump), driving left and right inner/outer tie rods connected to both front steering knuckles.',
+      'Avensis T25-in tam işlək hidravlik sükan və Ackermann dönmə mexanizmi: 3-qollu sükan çarxı (±540°, 3 tam dövr), 2 ədəd fırlanan kardan oynaqlı (U-joint) teleskopik sükan valı, hidravlik paylayıcı klapan və helikal şesternya (pinion), şəffaf korpus daxilində ±68 mm sağa-sola sürüşən dişli xrom reyka mili, sıxılıb-açılan qarmon rezin körüklər, daxili/xarici sükan tiyaqaları (şarovoy ucluqlar) və dönmə yumruğunun (kulakın) arxa döymə qolları. Ackermann həndəsəsi sayəsində döngədə daxili təkər 36.5°, xarici təkər isə 29.5° dönür (R_min = 5.4 m)!',
     faultSymptoms: [
-      'Worn inner tie-rod ends or rack bushings cause steering play and front-end clunk over bumps',
-      'Torn rack bellows boots let dirt destroy hydraulic pinion seals',
+      'Aşınmış daxili tiyaqa ("yabloko") və ya reyka vtulkası çuxurlarda sükan boşluğu və taqqıltı yaradır',
+      'Cırılmış qarmon rezin körük reyka milinə su/qum buraxaraq hidravlik salnikləri sıradan çıxarır',
+      'Teleskopik ara sükan valının şlis aşınması tam dönüşlərdə taqqıltı verir (Toyota T25 geri-çağırma bülleteni)',
     ],
-    relatedSensors: ['Steering Angle Sensor (VSC)'],
+    relatedSensors: ['VSC Sükan Bucağı Sensoru', 'Hidravlik PAS Nasosu (8–85 bar)'],
     repairGuidance:
-      'Inspect rubber rack bellows, outer tie-rod ball joints, and check VIN against official Toyota Avensis T25 Steering Intermediate Shaft spline wear recall (causes knocking on full-lock turns).',
+      'A / D düymələri və ya ekrandakı sükan çarxı ilə təkərləri tam sola/sağa çevirib "Kilid" vurun, sonra "Sükan & Reyka" kamerası ilə kardan U-joint-lərin fırlanmasını, dişli reykanın sürüşməsini və qranatların (CV joint) əyilməsini canlı izləyin.',
   },
   {
     id: 'front_suspension_subframe',
-    name: 'Front Steel Subframe, MacPherson Struts, Control Arms & Sway Bar',
+    name: 'Ön MacPherson Asqısı, Podramnik, L-Şəkilli Alt Qollar & Stabilizator (61% Statik Yük)',
     subsystem: 'drivetrain_aux',
     teardownOrder: 4,
     explodeVector: [0.0, -2.0, 1.4],
     functionSummary:
-      'True 1:1 scale (1,516 mm front track, 153 mm clearance) front steel subframe (подрамник) supporting the engine torque mounts, steering rack, lower wishbone control arms, front anti-roll sway bar, and MacPherson coil-over struts.',
+      'Avensis T25 2.2 D-CAT avtomobilinin ~61% çəkisini (~930 kg) daşıyan müstəqil MacPherson ön asqısı: hidroformlanmış polad podramnik (4 rezin yastıqla), ştamplanmış L-şəkilli alt qollar (ön üfüqi + arxa şaquli "saylentblok" + şarovoy), çuqun dönmə yumruğu (kulak), canlı sıxılan 6.5-dövrəli spiral yaylar + amortizatorlar + stoyka rezinləri və D-vtulkalı ön stabilizator ("stoykalar" ilə amortizatora bağlıdır).',
     faultSymptoms: [
-      'Worn sway bar end-links or lower ball joints knock over sharp potholes',
-      'Leaking MacPherson damper oil causes front-end bounce and uneven tire wear',
+      'Aşınmış stabilizator stoykaları və ya şarovoy çuxurlarda kəskin taqqıltı verir',
+      'Cırılmış arxa şaquli saylentblok əyləcdə ön təkərin geriyə oynamasına səbəb olur',
+      'Yağ buraxan MacPherson amortizator əyləcdə burnun həddən artıq çökməsinə ("dive") səbəb olur',
     ],
-    relatedSensors: ['Front Left/Right ABS Wheel Speed Sensors'],
+    relatedSensors: ['Ön Sol/Sağ ABS Təkər Sürət Sensorları'],
     repairGuidance:
-      'Check lower arm rear compliance bushings and sway-bar drop links whenever front wheels are off.',
+      'Əyləcə basdıqda və ya enişdə çəkinin ön oxa necə yükləndiyini (61% → 75%+) və ön MacPherson yaylarının sıxılmasını 3D-də canlı izləyin. "Kəsik" düyməsi ilə tam yük sxemini açın.',
+    microCutaway: 'suspension_loads',
   },
   {
     id: 'rear_suspension_wheels',
-    name: 'Rear Double-Wishbone Suspension, Subframe & Free-Rolling FWD Rear Wheels (205/55 R16)',
+    name: 'Arxa Double-Wishbone Müstəqil Asqı (4-Qollu IRS) & Sərbəst Fırlanan FWD Arxa Təkərlər',
     subsystem: 'drivetrain_aux',
     teardownOrder: 3,
     explodeVector: [0.0, -1.4, -3.2],
     functionSummary:
-      'Signature Avensis T25 independent Double-Wishbone rear suspension mounted on a rear steel subframe at true 2,700 mm wheelbase (Z = -27.55, 1,516 mm track). IMPORTANT: Avensis 2.2 D-CAT is Front-Wheel Drive (FWD) — there is NO rear driveshaft; the front wheels pull the chassis forward and road friction rolls the rear wheels at identical speed, while twin parking-brake cables actuate the rear drum-in-hat shoes.',
+      'Avensis T25-in real fotoşəkillərlə təsdiqlənmiş 4-qollu müstəqil Double-Wishbone arxa asqısı (2,700 mm baza, ~39% statik çəki / ~595 kg): arxa polad podramnik (51206-05060) + 4 böyük saylentblok, düz ştamplanmış aşağı eninə qol (eksantrik razval boltu ilə), koaksial (iç-içə) arxa yay+amortizator stoykasının ətrafını qucaqlayan U-şəkilli yuxarı kamber qolu (48770/48790), altıbucaqlı muftalı tənzimlənən sxojdeniye ("toe") qolu, önə uzanan uzununa Trailing Arm (48710/48720 — birbaşa alt gövdə yuvasına bağlanır), 14mm vtulkalı arxa stabilizator + şaquli stoykalar və əl əyləci trosları. VACİB: FWD olduğu üçün arxada diferensial və kardan YOXDUR!',
     faultSymptoms: [
-      'Seized rear camber/toe eccentric bolts prevent 4-wheel alignment',
-      'Sticking rear drum-in-hat handbrake shoes overheat rear hubs (as seen in MB channel videos)',
+      'Paslanıb tutulmuş sarı eksantrik razval/sxojdeniye boltları 4-təkərli razval tənzimləməsinə mane olur',
+      'Aşınmış uzununa trailing arm saylentbloku yoxuşda/çuxurda arxa hissəni yellədir',
+      'Tutulmuş baraban-içi (drum-in-hat) əl əyləci bəndləri arxa topu qızdırır',
     ],
-    relatedSensors: ['Rear Left/Right ABS/VSC Wheel Speed Sensors'],
+    relatedSensors: ['Arxa Sol/Sağ ABS/VSC Təkər Sürət Sensorları'],
     repairGuidance:
-      'Inspect rear wishbone bushings, rear shock absorbers, and clean/adjust the internal drum-in-hat parking brake shoes.',
+      'Yoxuşa (+15%) qalxanda və ya qaz verəndə çəkinin ön oxdan arxa Double-Wishbone yaylarına necə keçdiyini canlı görün. Arxa qollar yolla gələn yan və şaquli yükləri təkərləri bir-birindən müstəqil saxlayaraq udur.',
+    microCutaway: 'suspension_loads',
   },
   {
     id: 'hydraulic_brake_system',
@@ -844,6 +856,76 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     relatedSensors: ['Brake Fluid Level Switch', 'ABS/VSC Pressure & 4× Wheel Speed Sensors'],
     repairGuidance:
       'Flush DOT 4 brake fluid every 2 years and inspect rear underbody brake hard-lines for corrosion.',
+  },
+
+  // --- STRUCTURAL MONOCOQUE UNIBODY CHASSIS (BODY-IN-WHITE, NO INTERIOR) ---
+  {
+    id: 'unibody_front_frame',
+    name: 'Ön Monokok Şassi: Lonjeronlar, MacPherson Stakanları, Televizor & Motor Şiti',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [0.0, 1.6, 2.2],
+    functionSummary:
+      'Avensis T25 kuzovunun əsas ön yükdaşıyıcı polad karkası: ön bamper balkası + zərbə qutuları (crush cans), radiator dəstək çərçivəsi ("televizor"), sağ/sol qutu-profilli ön lonjeronlar (mühərrik və EA60 qutu yastıqları məhz bu lonjeronların üstünə bərkidilir!), ön MacPherson amortizator "stakanları" (üst 3 bolt buraya oturur) və mühərrik bölməsini salondan ayıran polad motor şiti (firewall).',
+    faultSymptoms: [
+      'Ağır ön zərbədən sonra əyilmiş lonjeron ön razval/kaster bucağını pozur',
+      'Paslanmış stakan yuxarı dayağı amortizatorun üstündə taqqıltı və çat yaradır',
+    ],
+    relatedSensors: ['Ön SRS Zərbə Sensorları'],
+    repairGuidance:
+      'Kuzovu gizlədib yalnız Şassi karkasını açıq saxlayın — mühərrik yastıqlarının, ön podramnikin və MacPherson stoykalarının polad karkasa birə-bir necə bağlandığını görün.',
+    microCutaway: 'suspension_loads',
+  },
+  {
+    id: 'unibody_floor_sills',
+    name: 'Alt Döşəmə, Mərkəzi Egzoz Tuneli, Poroqlar & Arxa Trailing-Arm Yuvaları',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [0.0, -1.8, 0.0],
+    functionSummary:
+      'Avtomobilin bütün bükülmə və burulma sərtliyini təmin edən ştamplanmış alt gövdə: güclü sağ/sol qutu-profilli poroqlar (4 domkrat yeri ilə), mərkəzi egzoz/tros tuneli, 3 eninə döşəmə balkası, arxa oturacaq pilləsi (60L yanacaq çəninin önündə) və arxa uzununa "Trailing Arm" qollarının birbaşa bərkidildiyi iki-qulaqlı polad şassi yuvaları.',
+    faultSymptoms: [
+      'Domkrat yerlərində və poroq kənarlarında paslanma alt gövdə sərtliyini azaldır',
+      'Zədələnmiş trailing-arm şassi yuvası arxa oxun həndəsəsini pozur',
+    ],
+    relatedSensors: ['Alt Gövdə ABS & Yanacaq Xətləri'],
+    repairGuidance:
+      'Avtomobili qaldırarkən yalnız poroqların altındakı 4 sarı gücləndirilmiş domkrat nöqtəsindən istifadə edin.',
+    microCutaway: 'suspension_loads',
+  },
+  {
+    id: 'unibody_rear_structure',
+    name: 'Arxa Lonjeronlar, Yay/Amortizator Stakanları, Zapaska Çuxuru & Çən Kəmərləri',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [0.0, 1.4, -2.6],
+    functionSummary:
+      'Arxa Double-Wishbone asqısını və 60L yanacaq çənini daşıyan arxa şassi karkası: arxa podramnikin 4 böyük saylentblokunun bağlandığı şaquli polad qüllələr, arxa spiral yayların yuxarı oturduğu qaynaqlı polad yay kasaları, arxa amortizatorların yuxarı stakanları, baqaj döşəməsi + ehtiyat təkər (zapaska) çuxuru, 2 polad yanacaq çəni kəməri, 3 rezin egzoz asqısı və arxa bamper balkası.',
+    faultSymptoms: [
+      'Paslanmış yanacaq çəni kəmərləri 60L çənin sallanmasına səbəb ola bilər',
+      'Qırılmış rezin egzoz asqıları səsboğucunun alt gövdəyə dəyib səs salmasına səbəb olur',
+    ],
+    relatedSensors: ['Arxa Park/ABS Kabelləri'],
+    repairGuidance:
+      'Arxa asqı qolları və amortizatorların yuxarı uclarının arxa lonjeron və təkər tağı stakanlarına necə oturduğunu "Arxa IRS" kamerasından yoxlayın.',
+    microCutaway: 'suspension_loads',
+  },
+  {
+    id: 'unibody_roof_cage',
+    name: 'Üst Polad Dam Karkası: A/B/C/D Dirəkləri, Dam Lonjeronları & 4 Eninə Qövs',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 1,
+    explodeVector: [0.0, 2.8, -0.4],
+    functionSummary:
+      'Avensis T25 Universal (ADT251) kuzovunun üst təhlükəsizlik qəfəsi və tavan skeleti: motor şitindən qalxan qutu-profilli A-dirəkləri, bütöv yan dam lonjeronları (cantrails), ön alın şüşəsi və arxa baqaj qapağı tavan balkaları, poroqlardan tavana qaynaqlanan B/C/D dirəkləri və tavan vərəqini saxlayan 4 ədəd ştamplanmış eninə polad tavan qövsü (roof bows).',
+    faultSymptoms: [
+      'Aşma və ya yan zərbə zamanı B-dirəyi və 4 eninə tavan qövsü salon həcmini qoruyur',
+      'Tavan reylinqlərinin yükü birbaşa yan dam lonjeronlarına (cantrails) ötürülür',
+    ],
+    relatedSensors: ['Yan Pərdə Hava Yastıqları (SRS Curtain Airbags)'],
+    repairGuidance:
+      'Kuzovu gizlətdikdə belə Şassi Karkası açıq ikən tavanın 4 eninə polad qövsü və bütün dirəklərin alt poroqlara necə bağlandığı aydın görünür.',
+    microCutaway: 'suspension_loads',
   },
 ];
 
