@@ -1,0 +1,308 @@
+[
+  {
+    "vid": "BFqeoRbFG3Y",
+    "slug": "tm32_01_2adfhv_before_teardown",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 81.6,
+    "frames": 18,
+    "elapsed_s": 20.8
+  },
+  {
+    "vid": "r0a_LYz3V7Q",
+    "slug": "tm32_02_2adfhv_teardown",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 121.3,
+    "frames": 20,
+    "elapsed_s": 20.8
+  },
+  {
+    "vid": "pkNZgVoj6tY",
+    "slug": "tm32_03_2adfhv_teardown",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 55.1,
+    "frames": 20,
+    "elapsed_s": 29.3
+  },
+  {
+    "vid": "9lc8KhThQ14",
+    "slug": "tm32_04_2adfhv_teardown",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 93.1,
+    "frames": 18,
+    "elapsed_s": 28.7
+  },
+  {
+    "vid": "eK1iVMf_A94",
+    "slug": "tm32_05_2adfhv_350k",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 46.9,
+    "frames": 14,
+    "elapsed_s": 30.1
+  },
+  {
+    "vid": "bMc85uoCagw",
+    "slug": "tm32_08_2adfhv_bare_block",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 102.7,
+    "frames": 18,
+    "elapsed_s": 31.9
+  },
+  {
+    "vid": "f_RyUEq8aPs",
+    "slug": "tm32_14_2adfhv_assembly",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 207.4,
+    "frames": 24,
+    "elapsed_s": 57.1
+  },
+  {
+    "vid": "bleH9VQ-NjU",
+    "slug": "tm32_17_2adfhv_assembly",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 317.4,
+    "frames": 24,
+    "elapsed_s": 56.5
+  },
+  {
+    "vid": "IU1ZauurcbE",
+    "slug": "cmt_22d4d_timing_chain",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 1785.9,
+    "frames": 32,
+    "elapsed_s": 136.7
+  },
+  {
+    "vid": "NkXIUP6r9f4",
+    "slug": "cmt_22d4d_cylinder_head",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 2029.8,
+    "frames": 30,
+    "elapsed_s": 146.7
+  },
+  {
+    "vid": "PNv6kwJZEUM",
+    "slug": "gold_dcat_engine_disassembly",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 893.5,
+    "frames": 32,
+    "elapsed_s": 148.0
+  },
+  {
+    "vid": "hux6XCYJR3Q",
+    "slug": "finn_22_serpentine_belt",
+    "folder": "04-engine-2ad-fhv-core-timing",
+    "status": "ok",
+    "duration_s": 1252.5,
+    "frames": 26,
+    "elapsed_s": 124.9
+  },
+  {
+    "vid": "y362tNb_pzo",
+    "slug": "m2_ea60_gearbox_teardown",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 476.5,
+    "frames": 32,
+    "elapsed_s": 65.3
+  },
+  {
+    "vid": "HoDHwlT0VuI",
+    "slug": "pmw_t25_clutch_gearbox",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 374.7,
+    "frames": 28,
+    "elapsed_s": 49.5
+  },
+  {
+    "vid": "tYws6y3saSo",
+    "slug": "ruslan_t25_clutch_subframe",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 1174.2,
+    "frames": 32,
+    "elapsed_s": 80.5
+  },
+  {
+    "vid": "bzJWesgGxNs",
+    "slug": "florida_t25_right_cv_axle",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 1312.4,
+    "frames": 32,
+    "elapsed_s": 78.4
+  },
+  {
+    "vid": "o7DcoUKLpF0",
+    "slug": "finn_22_6spd_gearbox_underside",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 198.0,
+    "frames": 20,
+    "elapsed_s": 38.9
+  },
+  {
+    "vid": "l4puV-ZnMOg",
+    "slug": "peters_t250_22_ea6_gearbox",
+    "folder": "05-gearbox-ea60-clutch-cv-axles",
+    "status": "ok",
+    "duration_s": 410.4,
+    "frames": 24,
+    "elapsed_s": 43.0
+  },
+  {
+    "vid": "DPAMFMIPVFE",
+    "slug": "2adfhv_177hp_intake_egr",
+    "folder": "06-turbo-intercooler-egr-intake",
+    "status": "ok",
+    "duration_s": 1345.7,
+    "frames": 32,
+    "elapsed_s": 78.4
+  },
+  {
+    "vid": "pA_xbPHOPmg",
+    "slug": "t25_22dcat_egr_removal",
+    "folder": "06-turbo-intercooler-egr-intake",
+    "status": "ok",
+    "duration_s": 720.8,
+    "frames": 26,
+    "elapsed_s": 30.1
+  },
+  {
+    "vid": "7FKg8fccmO0",
+    "slug": "t25_intercooler_pipes",
+    "folder": "06-turbo-intercooler-egr-intake",
+    "status": "ok",
+    "duration_s": 94.6,
+    "frames": 18,
+    "elapsed_s": 26.9
+  },
+  {
+    "vid": "sjlZlb-Suvk",
+    "slug": "t25_turbo_teardown",
+    "folder": "06-turbo-intercooler-egr-intake",
+    "status": "ok",
+    "duration_s": 653.5,
+    "frames": 28,
+    "elapsed_s": 45.6
+  },
+  {
+    "vid": "nkrT_7cDoXI",
+    "slug": "2ad_vnt_turbo_bench_360",
+    "folder": "06-turbo-intercooler-egr-intake",
+    "status": "ok",
+    "duration_s": 64.0,
+    "frames": 16,
+    "elapsed_s": 15.8
+  },
+  {
+    "vid": "8vhA2UUHovY",
+    "slug": "mb_22dcat_5th_inj_dpnr",
+    "folder": "07-exhaust-dpnr-5th-injector",
+    "status": "ok",
+    "duration_s": 2724.2,
+    "frames": 32,
+    "elapsed_s": 183.2
+  },
+  {
+    "vid": "SmKJIHax1vY",
+    "slug": "22_177hp_5th_injector_exhaust",
+    "folder": "07-exhaust-dpnr-5th-injector",
+    "status": "ok",
+    "duration_s": 689.3,
+    "frames": 26,
+    "elapsed_s": 67.6
+  },
+  {
+    "vid": "2LqRFpemprQ",
+    "slug": "t25_dpf_diff_pressure_pipes",
+    "folder": "07-exhaust-dpnr-5th-injector",
+    "status": "ok",
+    "duration_s": 679.3,
+    "frames": 24,
+    "elapsed_s": 69.6
+  },
+  {
+    "vid": "kJPzQNXkRbg",
+    "slug": "22dcat_dpf_cat_underside",
+    "folder": "07-exhaust-dpnr-5th-injector",
+    "status": "ok",
+    "duration_s": 533.2,
+    "frames": 26,
+    "elapsed_s": 44.4
+  },
+  {
+    "vid": "pfX6oLti6-A",
+    "slug": "mb_22dcat_piezo_injectors_rail",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 3043.9,
+    "frames": 30,
+    "elapsed_s": 136.7
+  },
+  {
+    "vid": "Yv1e_uy5wB4",
+    "slug": "t25_22d4d_water_pump",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 393.5,
+    "frames": 24,
+    "elapsed_s": 45.6
+  },
+  {
+    "vid": "mrunXWXe720",
+    "slug": "t25_22d_cooling_radiator",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 581.2,
+    "frames": 24,
+    "elapsed_s": 42.4
+  },
+  {
+    "vid": "sC-bJVZerrw",
+    "slug": "t25_d4d_thermostat_housing",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 335.9,
+    "frames": 22,
+    "elapsed_s": 24.4
+  },
+  {
+    "vid": "Tao6GmJLtO8",
+    "slug": "t25_22d_alternator",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 1093.9,
+    "frames": 24,
+    "elapsed_s": 105.7
+  },
+  {
+    "vid": "EGtDR7JFO2Y",
+    "slug": "bildeler_t25_d4d_starter",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 216.2,
+    "frames": 22,
+    "elapsed_s": 23.7
+  },
+  {
+    "vid": "EG6uUd_zuUU",
+    "slug": "t25_22dcat_starter",
+    "folder": "08-fuel-hp3-injectors-cooling-aux",
+    "status": "ok",
+    "duration_s": 60.4,
+    "frames": 16,
+    "elapsed_s": 15.8
+  }
+]
