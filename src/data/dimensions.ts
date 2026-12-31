@@ -81,7 +81,7 @@ export const POS = {
   oilPressureSwitch: [-1.52, 0.18, -0.75] as [number, number, number],
   evrvTurboSolenoid: [1.95, 3.38, -2.18] as [number, number, number],
   vacuumReservoirTank: [0.88, 3.22, -2.12] as [number, number, number],
-  ecbvEgrVsv: [-1.55, 2.78, -1.62] as [number, number, number],
+  ecbvEgrVsv: [-1.35, 2.52, -1.48] as [number, number, number],
   fuelTempSensor: [2.22, 3.08, 0.12] as [number, number, number],
   acPressureSensor: [-3.68, 2.55, 2.65] as [number, number, number],
 

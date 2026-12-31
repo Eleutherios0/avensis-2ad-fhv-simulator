@@ -859,8 +859,56 @@ export function createFlatSerpentineBeltGeometry(
     curveSegments: 1,
   });
   geo.translate(0, 0, -beltWidthX * 0.5);
-  geo.rotateY(Math.PI / 2);
+  // CRITICAL: rotateY(-PI/2) maps (shapeX=+Z, shapeY=+Y, depth) -> (-depth, +Y, +Z), preserving exact +Z pulley coords!
+  geo.rotateY(-Math.PI / 2);
   geo.translate(xCenter, 0, 0);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * True Ported Cast Manifold Head Flange with 4 Open Through-Holes (Exhaust & Intake Manifolds):
+ * Replaces solid closed rectangular slabs with a real machined flange showing 4 open circular ports
+ * aligned with CYLINDER_X = [-1.44, -0.48, +0.48, +1.44]!
+ */
+export function createPortedManifoldFlangeGeometry(
+  widthX: number = 3.52,
+  heightY: number = 0.44,
+  thicknessZ: number = 0.085,
+  portCentersX: readonly number[] = [-1.44, -0.48, 0.48, 1.44],
+  portRadius: number = 0.118
+): THREE.BufferGeometry {
+  const hw = widthX * 0.5;
+  const hh = heightY * 0.5;
+  const r = 0.06;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  shape.closePath();
+
+  // Cut 4 true circular through-port holes aligned with all 4 cylinders!
+  for (const cx of portCentersX) {
+    const hole = new THREE.Path();
+    hole.absarc(cx, 0, portRadius, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thicknessZ,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.01,
+    bevelSegments: 2,
+    curveSegments: 20,
+  });
+  geo.translate(0, 0, -thicknessZ * 0.5);
   geo.computeVertexNormals();
   return geo;
 }
@@ -1040,30 +1088,41 @@ export function createSculptedHp3PumpGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Forged Roller Rocker Arm (replaces plain BoxGeometry stick in DOHC 16V valvetrain!)
+ * Forged Roller Rocker Arm with Visible Central Steel Cam Roller Bearing (DOHC 16V valvetrain!):
+ * Oriented along Z (spans from valve stem tip at -0.115 to HLA pivot cup at +0.115; center roller at 0 touches cam lobe!)
  */
 export function createSculptedRockerArmGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
   const shape = new THREE.Shape();
-  shape.moveTo(-0.13, -0.025);
-  shape.quadraticCurveTo(-0.06, -0.045, 0.0, -0.048);
-  shape.quadraticCurveTo(0.07, -0.042, 0.13, -0.022);
-  shape.lineTo(0.135, 0.018);
-  shape.quadraticCurveTo(0.05, 0.046, 0.0, 0.048);
-  shape.quadraticCurveTo(-0.05, 0.046, -0.135, 0.018);
+  shape.moveTo(-0.135, -0.032);
+  shape.quadraticCurveTo(-0.06, -0.048, 0.0, -0.045);
+  shape.quadraticCurveTo(0.06, -0.048, 0.135, -0.032);
+  shape.lineTo(0.14, 0.018);
+  shape.quadraticCurveTo(0.06, 0.042, 0.0, 0.044);
+  shape.quadraticCurveTo(-0.06, 0.042, -0.14, 0.018);
   shape.closePath();
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.055,
+  const arm = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.068,
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: 0.008,
     bevelSegments: 2,
     curveSegments: 16,
   });
-  geo.translate(0, 0, -0.0275);
-  geo.rotateY(Math.PI / 2);
-  geo.computeVertexNormals();
-  return geo;
+  arm.translate(0, 0, -0.034);
+  arm.rotateY(Math.PI / 2);
+  parts.push(arm);
+
+  // Raised central steel roller wheel that physically rides against the rotating camshaft lobe!
+  const roller = new THREE.CylinderGeometry(0.056, 0.056, 0.052, 18);
+  roller.rotateZ(Math.PI / 2);
+  roller.translate(0, 0.036, 0);
+  parts.push(roller);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
 }
 
 /**
@@ -2497,40 +2556,40 @@ export function createWasherTankGeometry(): THREE.BufferGeometry {
  */
 export function createEngineHarnessDuctGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  // Front horizontal ribbed plastic cable duct along X = -1.78..+1.88, Y = 3.68, Z = 0.86
-  const frontBar = createRoundedBoxGeometry(3.66, 0.18, 0.22, 0.035);
-  frontBar.translate(0.05, 3.68, 0.86);
+  // Front horizontal ribbed plastic cable duct cleanly outside/above valve cover front rim (Z = 0.98, Y = 3.74)
+  const frontBar = createRoundedBoxGeometry(3.76, 0.16, 0.2, 0.032);
+  frontBar.translate(0.1, 3.74, 0.98);
   parts.push(frontBar);
-  // Right-side (+X) curved return duct heading toward firewall / ECU / fuel filter
-  const sideBar = createRoundedBoxGeometry(0.22, 0.18, 1.56, 0.035);
-  sideBar.translate(1.86, 3.64, 0.16);
+  // Right-side (+X) return duct cleanly outboard of camshafts & CMP sensor (X = +2.02, Z = -0.35..+0.98)
+  const sideBar = createRoundedBoxGeometry(0.18, 0.16, 1.38, 0.032);
+  sideBar.translate(2.02, 3.74, 0.34);
   parts.push(sideBar);
   // 2 iconic steel engine-cover mounting brackets with vertical ball studs (visible in b3iAK_1553k 00:38 & mb_avensis_t25_glow_plugs_busbar_location.jpg!)
-  const studBase = createRoundedBoxGeometry(0.18, 0.05, 0.26, 0.012);
+  const studBase = createRoundedBoxGeometry(0.18, 0.05, 0.24, 0.012);
   const studPin = new THREE.CylinderGeometry(0.028, 0.034, 0.22, 12);
   const studBall = new THREE.SphereGeometry(0.045, 12, 12);
   for (const sx of [-0.72, 1.02]) {
     const sb = studBase.clone();
-    sb.translate(sx, 3.79, 0.94);
+    sb.translate(sx, 3.84, 1.02);
     const sp = studPin.clone();
-    sp.translate(sx, 3.91, 0.98);
+    sp.translate(sx, 3.96, 1.04);
     const sbl = studBall.clone();
-    sbl.translate(sx, 4.02, 0.98);
+    sbl.translate(sx, 4.07, 1.04);
     parts.push(sb, sp, sbl);
   }
   studBase.dispose();
   studPin.dispose();
   studBall.dispose();
 
-  // 4 Piezo injector branch boots + 2-pin connector housings snapping over all 4 cylinder injectors!
+  // 4 Piezo injector branch boots + 2-pin connector housings snapping cleanly over all 4 cylinder injectors!
   const connPlug = createRoundedBoxGeometry(0.14, 0.11, 0.16, 0.02);
   for (const cx of [-1.44, -0.48, 0.48, 1.44]) {
     const bootCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(cx + 0.08, 3.68, 0.78),
-      new THREE.Vector3(cx + 0.1, 3.96, 0.44),
+      new THREE.Vector3(cx + 0.08, 3.74, 0.9),
+      new THREE.Vector3(cx + 0.1, 4.0, 0.48),
       new THREE.Vector3(cx + 0.06, 4.08, 0.14),
     ]);
-    parts.push(new THREE.TubeGeometry(bootCurve, 12, 0.034, 10, false));
+    parts.push(new THREE.TubeGeometry(bootCurve, 12, 0.032, 10, false));
     const p = connPlug.clone();
     p.translate(cx + 0.04, 4.08, 0.08);
     parts.push(p);

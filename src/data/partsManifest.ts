@@ -327,21 +327,21 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   },
   {
     id: 'egr_cooler',
-    name: '5-Layer Water-Cooled EGR Cooler & Vacuum Bypass VSV (Rear-Left Block)',
+    name: 'Su Soyuduculu 5-Qatlı EGR Soyuducu & Bypass VSV (Mühərrikin Arxası)',
     subsystem: 'exhaust_dcat',
     teardownOrder: 6,
     explodeVector: [-2.1, 1.5, -1.7],
     functionSummary:
-      'NCF288E 5-layer stainless heat exchanger with vacuum-actuated bypass valve (ECBV VSV 28.3–31.1 Ω) for cold/light-load warm gas bypass. Its coolant outlet directly feeds the water-cooled VNT turbocharger!',
+      'NƏDİR VƏ NİYƏ ORADADIR? Çıxış kollektorundan gələn ~450°C qaynar egzoz qazını 89°C mühərrik antifrizi ilə ~120°C-ə qədər soyudan 5-qatlı paslanmaz istilik dəyişdiricidir (soyuyan qaz sıxlaşır, silindr istiliyini aşağı salıb zəhərli NOx qazını kəskin azaldır). Soyuq işə salmada vakuum bypass klapanı (ECBV VSV 28.3–31.1 Ω) qazı qısa yolla buraxır ki, mühərrik tez qızsın. Soyudulmuş qaz başlığın +X kanalından və ön qofra borudan (25611-26010) ön EGR klapanına gedir; buradan çıxan antifriz isə birbaşa su-soyuduculu IHI RHF5V turbosunu soyudur!',
     faultSymptoms: [
-      'Soot-packed fins cause chronic P0400 (TSB EG-0041T-0412 / cleaning TSB EG-0130T-1014)',
-      'Internal coolant crack causes white smoke & coolant loss mimicking a blown 2AD head gasket!',
+      '5 daxili kanal hislə tutulduqda P0400 xətası verir (TSB EG-0041T-0412 / EG-0130T-1014)',
+      'Daxili su köynəyi çatladıqda ağ tüstü və antifriz itkisi verərək yanmış başlıq araqatı (GBC) kimi aldadır!',
     ],
     relatedSensors: ['Target EGR (%)', 'Coolant Temp (°C)', 'MAF (g/s)'],
     repairGuidance:
-      'Clean per TSB EG-0130T-1014 and pressure-test before condemning head gasket. CRITICAL: Never cap off EGR cooler coolant hoses — its outlet feeds the VNT turbo cooling jacket!',
+      'Başlıq araqatını sökməzdən əvvəl EGR soyuducusunu təzyiqlə yoxlayın. KRİTİK: EGR soyuducunun antifriz şlanqlarını heç vaxt bağlamayın (tıxamayın) — onun çıxışı su-soyuduculu IHI RHF5V turbosunu qidalandırır!',
     realCaseStatus: 'fault',
-    realCaseNote: 'Soot restriction in EGR cooler/ports contributing to P0400.',
+    realCaseNote: 'EGR soyuducu/kanal hislənməsi P0400 axın çatışmazlığına səbəb olur.',
     microCutaway: 'egr_throttle_choke',
   },
   {

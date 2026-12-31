@@ -7,6 +7,7 @@ import { liveSim } from '../engine/liveState';
 import { CYLINDER_X, POS } from '../data/dimensions';
 import {
   createAirboxGeometry,
+  createPortedManifoldFlangeGeometry,
   createRoundedBoxGeometry,
   createTurboVoluteGeometry,
   mergeStaticGeometries,
@@ -117,7 +118,7 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = React.m
     singleCompBlade.dispose();
     bladeParts.forEach((p) => p.dispose());
 
-    const intakeHeadFlange = createRoundedBoxGeometry(3.48, 0.36, 0.08, 0.03);
+    const intakeHeadFlange = createPortedManifoldFlangeGeometry(3.52, 0.38, 0.08, CYLINDER_X, 0.115);
     const singleInBolt = new THREE.CylinderGeometry(0.038, 0.038, 0.055, 6);
     singleInBolt.rotateX(Math.PI / 2);
     const inBoltParts: THREE.BufferGeometry[] = [];
@@ -178,8 +179,8 @@ export const IntakeTurboSubsystem: React.FC<IntakeTurboSubsystemProps> = React.m
       (cx) =>
         new THREE.CatmullRomCurve3([
           new THREE.Vector3(cx, POS.intakeManifold[1], POS.intakeManifold[2]),
-          new THREE.Vector3(cx, POS.intakeManifold[1] + 0.12, POS.intakeManifold[2] - 0.32),
-          new THREE.Vector3(cx, POS.intakeManifold[1] - 0.05, 0.62),
+          new THREE.Vector3(cx, POS.intakeManifold[1] + 0.08, POS.intakeManifold[2] - 0.22),
+          new THREE.Vector3(cx, POS.intakeManifold[1] - 0.04, 0.72),
         ])
     );
     const runners = runnerCurves.map((c) => new THREE.TubeGeometry(c, 28, 0.135, 22, false));

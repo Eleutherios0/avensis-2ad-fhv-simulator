@@ -125,6 +125,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
   const combustionMeshRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const intakeValveRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const exhaustValveRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
+  const intakeRockerRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
+  const exhaustRockerRefs = useRef<Array<THREE.Group | null>>([null, null, null, null]);
   const glowTipRefs = useRef<Array<THREE.Mesh | null>>([null, null, null, null]);
   const busPulseRef = useRef<THREE.Mesh>(null);
 
@@ -175,13 +177,15 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
       18,
       false
     );
-    const camShaft = new THREE.CylinderGeometry(0.085, 0.085, 4.15, 24);
-    const singleLobe = createCamLobeGeometry(0.1, 0.09, 0.085);
+    const camShaft = new THREE.CylinderGeometry(0.075, 0.075, 4.18, 24);
+    // Exact zero-gap DOHC cam lobe: baseRadius=0.145 (bottom at 3.58-0.145=3.435, flush on rocker roller top 3.432!),
+    // noseLift=0.105 (pushes roller & valve down by ~10 mm when nose points straight down!)
+    const singleLobe = createCamLobeGeometry(0.145, 0.105, 0.088);
     const inLobeParts: THREE.BufferGeometry[] = [];
     const exLobeParts: THREE.BufferGeometry[] = [];
     CYLINDER_X.forEach((cx, i) => {
-      const inPhase = Math.PI - (((462 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
-      const exPhase = Math.PI - (((261 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
+      const inPhase = Math.PI - (((464.5 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
+      const exPhase = Math.PI - (((245.5 - CYLINDER_PHASE_OFFSETS_DEG[i]) * 0.5) * Math.PI) / 180;
       for (const dx of [-0.16, 0.16]) {
         const li = singleLobe.clone();
         li.rotateX(inPhase);
@@ -199,19 +203,21 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
     inLobeParts.forEach((p) => p.dispose());
     exLobeParts.forEach((p) => p.dispose());
 
-    const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.56, 16);
+    // Exact Zero-Gap Valve Stack: Head at Y=2.41, Stem spans Y=2.41..3.31 (length 0.90), Retainer Cap at Y=3.28!
+    const valveStem = new THREE.CylinderGeometry(0.028, 0.028, 0.9, 16);
     const valveHead = new THREE.CylinderGeometry(0.13, 0.11, 0.045, 24);
-    // TRUE 3D Coiled Helical Valve Springs merged into 2 clean intake/exhaust banks (16 helical springs in 2 draw calls!)
-    const singleValveSpring = createHelicalSpringGeometry(0.068, 0.25, 5.5, 0.012);
+    const valveRetainerCap = new THREE.CylinderGeometry(0.086, 0.072, 0.045, 18);
+    // TRUE 3D Coiled Helical Valve Springs spanning Y=2.77..3.27 cleanly up to the spring retainer cap!
+    const singleValveSpring = createHelicalSpringGeometry(0.068, 0.5, 6.5, 0.012);
     const inSpringParts: THREE.BufferGeometry[] = [];
     const exSpringParts: THREE.BufferGeometry[] = [];
     CYLINDER_X.forEach((cx) => {
       for (const dx of [-0.16, 0.16]) {
         const si = singleValveSpring.clone();
-        si.translate(cx + dx, DECK_Y + 0.42, INTAKE_CAM_Z * 0.72);
+        si.translate(cx + dx, 3.02, INTAKE_CAM_Z * 0.72);
         inSpringParts.push(si);
         const se = singleValveSpring.clone();
-        se.translate(cx + dx, DECK_Y + 0.42, EXHAUST_CAM_Z * 0.72);
+        se.translate(cx + dx, 3.02, EXHAUST_CAM_Z * 0.72);
         exSpringParts.push(se);
       }
     });
@@ -227,7 +233,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
     const glowNut = new THREE.CylinderGeometry(0.052, 0.052, 0.05, 6);
     const glowBusbar = new THREE.BoxGeometry(3.08, 0.065, 0.028);
 
-    // Group A: MLS Multi-Layer Steel Head Gasket + Merged Fire Rings + Merged 16x Forged Roller Rockers & 16x HLAs!
+    // Group A: MLS Multi-Layer Steel Head Gasket + Merged Fire Rings + 16x Animated Forged Roller Rockers & 16x HLAs!
     const mlsGasketPlate = new THREE.BoxGeometry(4.06, 0.032, 1.66);
     const singleFireRing = new THREE.TorusGeometry(BORE_RADIUS + 0.02, 0.022, 12, 36);
     singleFireRing.rotateX(Math.PI / 2);
@@ -241,33 +247,20 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
     fireRingParts.forEach((p) => p.dispose());
 
     const singleRocker = createSculptedRockerArmGeometry();
-    const singleHla = new THREE.CylinderGeometry(0.042, 0.042, 0.16, 16);
-    const inRockerParts: THREE.BufferGeometry[] = [];
-    const exRockerParts: THREE.BufferGeometry[] = [];
+    const singleHla = new THREE.CylinderGeometry(0.046, 0.046, 0.3, 16);
     const hlaParts: THREE.BufferGeometry[] = [];
     CYLINDER_X.forEach((cx) => {
       for (const dx of [-0.16, 0.16]) {
-        const ri = singleRocker.clone();
-        ri.translate(cx + dx, CAM_Y - 0.18, INTAKE_CAM_Z * 0.85);
-        inRockerParts.push(ri);
-        const re = singleRocker.clone();
-        re.translate(cx + dx, CAM_Y - 0.18, EXHAUST_CAM_Z * 0.85);
-        exRockerParts.push(re);
         const hi = singleHla.clone();
-        hi.translate(cx + dx, CAM_Y - 0.3, INTAKE_CAM_Z * 1.15);
+        hi.translate(cx + dx, 3.16, INTAKE_CAM_Z + 0.12);
         hlaParts.push(hi);
         const he = singleHla.clone();
-        he.translate(cx + dx, CAM_Y - 0.3, EXHAUST_CAM_Z * 1.15);
+        he.translate(cx + dx, 3.16, EXHAUST_CAM_Z - 0.12);
         hlaParts.push(he);
       }
     });
-    const mergedIntakeRockers = mergeStaticGeometries(inRockerParts);
-    const mergedExhaustRockers = mergeStaticGeometries(exRockerParts);
     const mergedHlaLifters = mergeStaticGeometries(hlaParts);
-    singleRocker.dispose();
     singleHla.dispose();
-    inRockerParts.forEach((p) => p.dispose());
-    exRockerParts.forEach((p) => p.dispose());
     hlaParts.forEach((p) => p.dispose());
 
     // Group A: 2nd Lower Timing Chain, Hydraulic Tensioner, Nylon Guides & Sculpted Cast-Aluminum Timing Cover!
@@ -336,22 +329,27 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
     const b31CurrentSensor = new THREE.BoxGeometry(0.22, 0.16, 0.18);
 
     // True Flat 6PK Multi-Ribbed Serpentine Belt Ribbon aligned at exact X = -2.60 pulley plane:
-    // Wraps outer perimeters of Crank (0,0,R=0.38) -> A/C (-0.45,1.42,R=0.22) -> Alt (1.25,1.48,R=0.20)
-    // -> Tensioner (0.96,0.98,R=0.18) -> Water Pump (0.35,0.72,R=0.21) -> PAS Pump (0.52,-0.78,R=0.26)!
+    // Non-intersecting tangent loop wrapping ALL 6 pulleys cleanly in [Y, Z] order:
+    // Crank (0.00, 0.00, R=0.38) -> A/C (-0.45, +1.42, R=0.22) -> Water Pump backside (+0.35, +0.72, R=0.21)
+    // -> Alternator (+1.25, +1.48, R=0.20) -> Tensioner (+0.96, +0.98, R=0.18) -> PAS Pump (+0.52, -0.78, R=0.26)!
     const driveBelt = createFlatSerpentineBeltGeometry(
       [
-        [-0.37, 0.12],
-        [-0.67, 1.42],
-        [-0.45, 1.64],
-        [1.25, 1.68],
-        [1.45, 1.46],
-        [0.82, 1.06],
-        [0.78, 0.94],
-        [0.56, 0.72],
-        [0.78, -0.78],
-        [0.52, -1.04],
-        [0.26, -0.78],
-        [-0.28, -0.26],
+        [-0.36, -0.18], // Crank bottom-rear
+        [-0.4, 0.02],   // Crank bottom
+        [-0.69, 1.42],  // A/C bottom
+        [-0.45, 1.66],  // A/C front
+        [-0.23, 1.5],   // A/C top-front
+        [0.18, 0.88],   // Water Pump backside entry (+Z front)
+        [0.35, 0.95],   // Water Pump backside apex
+        [0.52, 0.88],   // Water Pump backside exit
+        [1.08, 1.62],   // Alternator bottom-front
+        [1.25, 1.7],    // Alternator front
+        [1.47, 1.48],   // Alternator top
+        [1.42, 1.34],   // Alternator top-rear
+        [1.16, 0.98],   // Auto Tensioner top wrap
+        [0.8, -0.78],   // PAS Pump top
+        [0.52, -1.06],  // PAS Pump rear
+        [0.26, -0.88],  // PAS Pump bottom-rear
       ],
       -2.6,
       0.125,
@@ -387,6 +385,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
       mergedExhaustCamLobes,
       valveStem,
       valveHead,
+      valveRetainerCap,
       mergedIntakeSprings,
       mergedExhaustSprings,
       glowPlugBody,
@@ -395,8 +394,7 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
       glowBusbar,
       mlsGasketPlate,
       mergedMlsFireRings,
-      mergedIntakeRockers,
-      mergedExhaustRockers,
+      singleRocker,
       mergedHlaLifters,
       lowerTimingChain,
       chainGuideBar,
@@ -472,10 +470,24 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
         rGrp.rotation.x = -c.rodAngleRad;
       }
 
+      const inLiftU = (c.intakeValveLiftMm / 9.2) * 0.12;
+      const exLiftU = (c.exhaustValveLiftMm / 9.2) * 0.12;
       const inValve = intakeValveRefs.current[idx];
-      if (inValve) inValve.position.y = DECK_Y + 0.34 - (c.intakeValveLiftMm / 9.2) * 0.24;
+      if (inValve) inValve.position.y = DECK_Y + 0.48 - inLiftU;
       const exValve = exhaustValveRefs.current[idx];
-      if (exValve) exValve.position.y = DECK_Y + 0.34 - (c.exhaustValveLiftMm / 9.2) * 0.24;
+      if (exValve) exValve.position.y = DECK_Y + 0.48 - exLiftU;
+
+      // Animate Roller Rocker Arms pivoting smoothly on their HLAs as the cam lobe pushes them down!
+      const inRock = intakeRockerRefs.current[idx];
+      if (inRock) {
+        inRock.position.y = 3.34 - inLiftU * 0.65;
+        inRock.rotation.x = inLiftU * 2.4;
+      }
+      const exRock = exhaustRockerRefs.current[idx];
+      if (exRock) {
+        exRock.position.y = 3.34 - exLiftU * 0.65;
+        exRock.rotation.x = -exLiftU * 2.4;
+      }
 
       const cMesh = combustionMeshRefs.current[idx];
       if (cMesh) {
@@ -945,19 +957,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
             </mesh>
           </group>
         ))}
-        {/* Single Flat Copper/Steel Power Busbar linking all 4 Glow Plug Terminals (no messy cables!) */}
+        {/* Single Flat Copper/Steel Power Busbar seated directly on all 4 Glow Plug M4 Terminal Nuts! */}
         <WireMesh
           geometry={geos.glowBusbar}
-          position={[0.18, DECK_Y + 0.56, 0.44]}
+          position={[0.18, 2.956, 0.446]}
           edgeColor="#f59e0b"
           fillColor="#92400e"
-          fillOpacity={0.72}
+          fillOpacity={0.76}
           selected={selectedPartId === 'glow_plugs_busbar'}
           clippingPlanes={clippingPlanes}
         />
       </PartGroup>
 
-      {/* 3C. GROUP A: MLS MULTI-LAYER STEEL HEAD GASKET + MERGED 16x ROLLER ROCKERS & 16x HLAs */}
+      {/* 3C. GROUP A: MLS MULTI-LAYER STEEL HEAD GASKET + 16x ANIMATED ROLLER ROCKERS & 16x HLAs */}
       <PartGroup partId="mls_head_gasket_rockers" badgeOffset={[0, DECK_Y + 0.18, 0.92]} showBadgeWhenRealCase>
         <WireMesh
           geometry={geos.mlsGasketPlate}
@@ -971,9 +983,31 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
           clippingPlanes={clippingPlanes}
         />
         <WireMesh geometry={geos.mergedMlsFireRings} edgeColor="#fde047" fillColor="#b45309" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.mergedIntakeRockers} edgeColor="#93c5fd" fillColor="#1e3a8a" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.mergedExhaustRockers} edgeColor="#fdba74" fillColor="#7c2d12" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.mergedHlaLifters} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.65} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.mergedHlaLifters} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+        {CYLINDER_X.map((cx, i) => (
+          <group key={i}>
+            <group
+              ref={(el) => {
+                intakeRockerRefs.current[i] = el;
+              }}
+              position={[cx, 3.34, INTAKE_CAM_Z]}
+            >
+              {[-0.16, 0.16].map((dx) => (
+                <WireMesh key={dx} geometry={geos.singleRocker} position={[dx, 0, 0]} edgeColor="#93c5fd" fillColor="#1e3a8a" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+              ))}
+            </group>
+            <group
+              ref={(el) => {
+                exhaustRockerRefs.current[i] = el;
+              }}
+              position={[cx, 3.34, EXHAUST_CAM_Z]}
+            >
+              {[-0.16, 0.16].map((dx) => (
+                <WireMesh key={dx} geometry={geos.singleRocker} position={[dx, 0, 0]} edgeColor="#fdba74" fillColor="#7c2d12" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+              ))}
+            </group>
+          </group>
+        ))}
       </PartGroup>
 
       {/* 4. TWIN CAMSHAFTS & 16 VALVES (MERGED CAM LOBES & HELICAL VALVE SPRINGS!) */}
@@ -1015,12 +1049,13 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
               ref={(el) => {
                 intakeValveRefs.current[i] = el;
               }}
-              position={[cx, DECK_Y + 0.34, INTAKE_CAM_Z * 0.72]}
+              position={[cx, DECK_Y + 0.48, INTAKE_CAM_Z * 0.72]}
             >
               {[-0.16, 0.16].map((dx) => (
                 <group key={dx} position={[dx, 0, 0]}>
-                  <WireMesh geometry={geos.valveStem} edgeColor="#38bdf8" fillOpacity={0.35} clippingPlanes={clippingPlanes} />
-                  <WireMesh geometry={geos.valveHead} position={[0, -0.28, 0]} edgeColor="#7dd3fc" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveStem} edgeColor="#38bdf8" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveRetainerCap} position={[0, 0.42, 0]} edgeColor="#bae6fd" fillColor="#0c4a6e" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveHead} position={[0, -0.45, 0]} edgeColor="#7dd3fc" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
                 </group>
               ))}
             </group>
@@ -1028,12 +1063,13 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
               ref={(el) => {
                 exhaustValveRefs.current[i] = el;
               }}
-              position={[cx, DECK_Y + 0.34, EXHAUST_CAM_Z * 0.72]}
+              position={[cx, DECK_Y + 0.48, EXHAUST_CAM_Z * 0.72]}
             >
               {[-0.16, 0.16].map((dx) => (
                 <group key={dx} position={[dx, 0, 0]}>
-                  <WireMesh geometry={geos.valveStem} edgeColor="#fb923c" fillOpacity={0.35} clippingPlanes={clippingPlanes} />
-                  <WireMesh geometry={geos.valveHead} position={[0, -0.28, 0]} edgeColor="#fdba74" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveStem} edgeColor="#fb923c" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveRetainerCap} position={[0, 0.42, 0]} edgeColor="#fed7aa" fillColor="#7c2d12" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+                  <WireMesh geometry={geos.valveHead} position={[0, -0.45, 0]} edgeColor="#fdba74" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
                 </group>
               ))}
             </group>
