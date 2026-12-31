@@ -234,7 +234,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   soundVolume: 0.78,
   soundPerspective: 'auto',
 
-  cameraPresetId: 'overview',
+  cameraPresetId: 'open_hood',
   cameraRequestCounter: 0,
   cutawayAxis: 'none',
   cutawayOffset: 0.1,
@@ -249,11 +249,11 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   selectedPartId: null,
   isolatedSubsystem: null,
   isolateSelectedPart: false,
-  showGhostWheels: true,
-  showWagonBody: true,
-  showChassisFrame: true,
+  showGhostWheels: false,
+  showWagonBody: false,
+  showChassisFrame: false,
   showLoadVectors: false,
-  showRoadSurface: true,
+  showRoadSurface: false,
   activeMicroCutaway: null,
   cockpitMode:
     typeof window !== 'undefined' &&
@@ -262,14 +262,14 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   mobileSheetTab: 'none',
   showPhoneModal: false,
 
-  worldMode: 'open_world',
+  worldMode: 'lab_stand',
   timeOfDay: 'day',
   graphicsQuality: 'ultra',
   gameCameraMode: 'chase',
-  carPaintId: 'silver_1e7',
+  carPaintId: 'blue_8s6',
   steeringControlMode: 'slider',
 
-  rightTab: 'oscilloscope',
+  rightTab: 'dyno',
   narratorStepIndex: 0,
   narratorActive: false,
 

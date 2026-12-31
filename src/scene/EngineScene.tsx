@@ -17,11 +17,11 @@ import { IntakeTurboSubsystem } from './IntakeTurboSubsystem';
 import { FuelSubsystem } from './FuelSubsystem';
 import { ExhaustDCATSubsystem } from './ExhaustDCATSubsystem';
 import { CoolingSubsystem } from './CoolingSubsystem';
+import { UnderHoodBaySubsystem } from './UnderHoodBaySubsystem';
 import { LubricationAndDrivetrainSubsystem } from './LubricationAndDrivetrainSubsystem';
 import { ChassisSubsystem } from './ChassisSubsystem';
 import { UnibodyChassisSubsystem } from './UnibodyChassisSubsystem';
 import { AvensisWagonBody } from './AvensisWagonBody';
-import { AvensisInterior } from './AvensisInterior';
 import { FlowEffects } from './FlowEffects';
 import { CinemaDirector } from './CinemaDirector';
 import { LoadAndTorqueVectors, TiltedMovingRoad, WorldLevelReference } from './RoadEnvironment';
@@ -236,13 +236,14 @@ const EngineAssembly: React.FC = () => {
           <FuelSubsystem clippingPlanes={clippingPlanes} />
           <ExhaustDCATSubsystem clippingPlanes={clippingPlanes} />
           <CoolingSubsystem clippingPlanes={clippingPlanes} />
+          <UnderHoodBaySubsystem clippingPlanes={clippingPlanes} />
           <FlowEffects clippingPlanes={clippingPlanes} />
         </group>
 
         <LubricationAndDrivetrainSubsystem clippingPlanes={clippingPlanes} />
         <ChassisSubsystem clippingPlanes={clippingPlanes} />
         <UnibodyChassisSubsystem clippingPlanes={clippingPlanes} />
-        <AvensisInterior clippingPlanes={clippingPlanes} />
+        {/* Assetto Corsa Avensis T25 studio body GLB includes the full 1:1 cabin interior + hinged hood */}
         <AvensisWagonBody clippingPlanes={clippingPlanes} />
 
         {cutawayAxis !== 'none' && (
@@ -330,7 +331,7 @@ export const EngineScene: React.FC<{ cinemaMode?: boolean }> = ({ cinemaMode = f
     <div className="viewport-canvas-wrap" style={cinemaMode ? { width: '100vw', height: '100vh' } : undefined}>
       <Canvas
         shadows={graphicsQuality !== 'performance'}
-        camera={{ position: [0, 22, -62], fov: cinemaMode ? 50 : 44, near: 0.15, far: 3800 }}
+        camera={{ position: [0, 6.8, 10.2], fov: cinemaMode ? 50 : 44, near: 0.15, far: 3800 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',

@@ -150,17 +150,19 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.055
     );
 
-    // 4. Recirculated EGR Gas: Rear-Left Exhaust -> Water-Cooled EGR Cooler -> -X Corrugated Stainless Pipe -> EGR Valve -> Intake (Exact egrPipeCurve!)
+    // 4. Recirculated EGR Gas: Rear Exhaust -> Water-Cooled EGR Cooler -> +X Head Passage -> Front Corrugated Pipe 25611-26010 -> Front EGR Valve 25620-26090 -> Intake!
     const egr = makeStream(
       [
         new THREE.Vector3(-1.15, POS.exhaustManifold[1] - 0.08, -1.05),
         new THREE.Vector3(POS.egrCooler[0] + 0.45, POS.egrCooler[1] + 0.12, POS.egrCooler[2]),
-        new THREE.Vector3(POS.egrCooler[0] - 0.58, POS.egrCooler[1] + 0.08, POS.egrCooler[2]),
-        new THREE.Vector3(-2.58, 2.62, -0.58),
-        new THREE.Vector3(-2.58, 2.94, 0.88),
-        new THREE.Vector3(-1.95, 3.02, 1.48),
+        new THREE.Vector3(0.75, 2.52, -1.25),
+        new THREE.Vector3(1.82, POS.egrValve[1] + 0.04, 0.72),
+        new THREE.Vector3(1.68, POS.egrValve[1] + 0.24, 1.12),
+        new THREE.Vector3(1.28, POS.egrValve[1] + 0.33, POS.egrValve[2] + 0.1),
+        new THREE.Vector3(0.45, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.14),
+        new THREE.Vector3(POS.egrValve[0] + 0.22, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.15),
         new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
-        new THREE.Vector3(-1.05, POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
+        new THREE.Vector3(POS.egrValve[0], POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
       ],
       0.045,
       36,

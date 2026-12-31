@@ -71,16 +71,19 @@ export const POS = {
   mountRight: [-2.65, 1.65, 0.0] as [number, number, number],
   mountLeft: [4.35, 0.95, 0.0] as [number, number, number],
 
-  // Engine-Bay Sensors (Clean Bodies — NO messy wiring harnesses!)
+  // Engine-Bay Sensors (Photo-verified Avensis T25 2AD-FHV positions!)
   ckpSensor: [-1.85, -0.22, -0.68] as [number, number, number],
   cmpSensor: [1.52, 3.68, -0.58] as [number, number, number],
   ectSensor: [-1.72, 2.25, 0.86] as [number, number, number],
-  mapSensor: [0.68, 3.05, 1.34] as [number, number, number],
-  iat2Sensor: [-1.35, 2.75, 1.56] as [number, number, number],
+  mapSensor: [-1.36, 3.16, 1.38] as [number, number, number],
+  mapGasFilter: [-1.48, 3.02, 1.56] as [number, number, number],
+  iat2Sensor: [-1.42, 2.68, 1.82] as [number, number, number],
   oilPressureSwitch: [-1.52, 0.18, -0.75] as [number, number, number],
-  evrvTurboSolenoid: [2.25, 3.35, -2.15] as [number, number, number],
+  evrvTurboSolenoid: [1.95, 3.38, -2.18] as [number, number, number],
+  vacuumReservoirTank: [0.88, 3.22, -2.12] as [number, number, number],
   ecbvEgrVsv: [-1.55, 2.78, -1.62] as [number, number, number],
   fuelTempSensor: [2.22, 3.08, 0.12] as [number, number, number],
+  acPressureSensor: [-3.68, 2.55, 2.65] as [number, number, number],
 
   // EA60 6-Speed Transaxle, True-Scale CV Half-Shafts & All 4 Ghost Wheels (205/55 R16, Track 1,516 mm, Wheelbase 2,700 mm)
   gearbox: [3.35, -0.15, 0.0] as [number, number, number],
@@ -102,12 +105,15 @@ export const POS = {
   acCompressor: [-2.35, -0.45, 1.42] as [number, number, number],
   alternator: [-2.42, 1.25, 1.48] as [number, number, number],
   pasReservoir: [-2.65, 2.65, 2.35] as [number, number, number],
-  eduModule: [-4.45, 2.55, 0.45] as [number, number, number],
+  eduModule: [-4.45, 2.68, -1.65] as [number, number, number],
   ecuBox: [-3.85, 2.45, -2.45] as [number, number, number],
-  fuseRelayBox: [4.75, 2.35, 0.65] as [number, number, number],
+  fuseRelayBox: [5.15, 2.42, 1.45] as [number, number, number],
+  relayBoxNo2Glow: [-4.35, 2.62, 1.25] as [number, number, number],
+  washerTank: [-4.35, 2.45, 3.65] as [number, number, number],
   battery: [3.95, 1.82, 2.45] as [number, number, number],
   vacuumPump: [2.08, 3.38, -0.36] as [number, number, number],
   brakeBooster: [3.15, 2.85, -3.15] as [number, number, number],
+  brakeFluidReservoir: [3.15, 3.45, -2.55] as [number, number, number],
 
   // Cooling System (-X Passenger / Water-Pump Side)
   radiator: [0.0, 1.45, 4.35] as [number, number, number],
@@ -133,10 +139,10 @@ export const POS = {
   hpPumpScv: [2.15, 3.22, 0.42] as [number, number, number],
   commonRail: [0.0, RAIL_Y, RAIL_Z] as [number, number, number],
 
-  // Exhaust, Dual-Valve EGR & True-Scale Full Underbody Exhaust (3.58 m from Engine to Rear Bumper Tailpipe!)
+  // Exhaust, Real Front-Mounted 25620-26090 Dual-Valve EGR & True-Scale Full Underbody Exhaust (3.58 m)
   exhaustManifold: [0.0, 2.68, -1.15] as [number, number, number],
   egrCooler: [-0.85, 2.18, -1.48] as [number, number, number],
-  egrValve: [-1.22, 2.98, 1.52] as [number, number, number],
+  egrValve: [-0.78, 2.84, 1.56] as [number, number, number],
   fifthInjector: [1.54, 2.74, -1.06] as [number, number, number],
   dpnrCenter: [0.55, 0.45, -3.95] as [number, number, number],
   egtB1S1: [0.55, 0.85, -3.02] as [number, number, number],

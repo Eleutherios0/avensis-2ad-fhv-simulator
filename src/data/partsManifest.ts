@@ -927,6 +927,122 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
       'Kuzovu gizlətdikdə belə Şassi Karkası açıq ikən tavanın 4 eninə polad qövsü və bütün dirəklərin alt poroqlara necə bağlandığı aydın görünür.',
     microCutaway: 'suspension_loads',
   },
+
+  // --- PHOTO-VERIFIED UNDER-HOOD AVENSIS T25 (2AD-FHV) SENSORS, HARNESS & BAY MODULES ---
+  {
+    id: 'map_sensor_filter',
+    name: 'MAP Boost Sensoru (89421-20200) & Ağ Vakuum Qaz Filtri (90917-11036)',
+    subsystem: 'intake_turbo',
+    teardownOrder: 3,
+    explodeVector: [-1.4, 1.5, 1.8],
+    functionSummary:
+      'EGR klapanının düz yanında (-X ön tərəf) yerləşən Denso 89421-20200 mütləq təzyiq (boost) sensoru və onu yağ buxarı/hisdən qoruyan ağ silindrik 90917-11036 qaz filtri. Giriş kollektorundakı təzyiqi (boş dövriyyədə ~99–101 kPa, yükdə 185–230 kPa) ECM-ə ötürür.',
+    faultSymptoms: [
+      'Ağ 90917-11036 qaz filtri yağlı hislə tutulduqda turbo doldurma cavabı gecikir və P0105/P0299 yaranır',
+      'P0400 zamanı drossel 89% bağlandığı üçün MAP boş dövriyyədə 94–95 kPa vakuuma düşür',
+    ],
+    relatedSensors: ['MAP (kPa)', 'Baro Pressure (kPa)', 'VN Turbo Command (%)'],
+    repairGuidance:
+      'EGR-i açarkən yanındakı ağ qaz filtrini və şlanqını üfürüb yoxlayın — yağla dolubsa 90917-11036 yenisi ilə dəyişin.',
+    realCaseStatus: 'healthy',
+    realCaseNote: 'Sensor sağlamdır: yük altında 188–207 kPa boost göstərir; boş dövriyyədə 94–95 kPa düşməsi P0400 drossel bağlanmasıdır.',
+  },
+  {
+    id: 'evrv_vacuum_solenoid',
+    name: 'Qəhvəyi Denso E-VRV VNT Solenoidi (25819-27050) & ECBV Bypass VSV',
+    subsystem: 'intake_turbo',
+    teardownOrder: 3,
+    explodeVector: [1.6, 1.4, -1.8],
+    functionSummary:
+      'Mühərrik arxasında yerləşən qəhvəyi Denso 25819-27050 PWM vakuum tənzimləyici klapanı (11.1–12.5 Ω): vakuum nasosundan və arxa vakuum çənindən ("бочонок") gələn vakuumu tənzimləyib IHI RHF5V VNT turbo kürəklərini idarə edir. Yanındakı ECBV VSV (90910-12259) isə EGR soyuducu bypass klapanını açır.',
+    faultSymptoms: [
+      'Şişmiş/çatlamış rezin vakuum şlanqı və ya sızan vakuum çəni boş dövriyyə vakuumunu 42 kPa-dan ~3 kPa-a salır (qəfil P0299 güc itkisi)',
+      'E-VRV altındakı kiçik atmosfer filtri tutulduqda turbo təzyiqi dalğalanır',
+    ],
+    relatedSensors: ['VN Turbo Command (%)', 'E-VRV Vacuum (42.2 kPa idle)', 'MAP (kPa)'],
+    repairGuidance:
+      'E-VRV sarğısını ölçün (11.1–12.5 Ω) və arxa vakuum çəninin ("бочонок") bütün nazik rezin şlanqlarını vakuum pompası ilə yoxlayın.',
+    realCaseStatus: 'healthy',
+    realCaseNote: 'Sağlam: VNT Command 74% → 55% düzgün idarə olunur.',
+  },
+  {
+    id: 'engine_wiring_harness',
+    name: 'Mühərrik Kabel Kanalı (82121-05xxx), 4× Piezo Fişləri & Qapaq Şpilkaları',
+    subsystem: 'mechanical',
+    teardownOrder: 2,
+    explodeVector: [0.0, 2.2, 1.2],
+    functionSummary:
+      'Klapan qapağının ön (+Z) və sürücü (+X) tərəfindən keçən sərt qara plastik kabel kanalı: 4 ədəd Denso Piezo farsunka 2-pinli fişini, közərmə şamı şinası xəttini, FRP reyka sensorunu və üst plastik D-CAT səsboğucu qapağının oturduğu 2 şaquli şpilkalı kronşteyni daşıyır.',
+    faultSymptoms: [
+      'İstidən sərtləşmiş Piezo fiş kilidləri qırıldıqda vibrasiyadan kontakt kəsilir (P0200 / silindr atması)',
+      'Zədələnmiş izolyasiya yüksək gərginlikli EDU (~150V) qısaqapanmasına səbəb olur',
+    ],
+    relatedSensors: ['EDU INJF (B32-51)', 'Injector #1–#4 Pulse'],
+    repairGuidance:
+      'Piezo fişlərini çıxararkən qızmış plastik kilidi zorlamayın; mütləq "klik" səsi eşidənədək yerinə oturdun.',
+  },
+  {
+    id: 'ac_lines_service_ports',
+    name: 'Kondisioner Alüminium Boruları, H/L Servis Portları & Təzyiq Sensoru (88719-33020)',
+    subsystem: 'cooling',
+    teardownOrder: 2,
+    explodeVector: [-2.2, 1.8, -1.6],
+    functionSummary:
+      'Motor şiti (firewall) boyunca uzanıb sərnişin (-X) qanadından A/C kondensator və kompressora gedən qoşa parlaq alüminium soyuducu qaz boruları (R134a), mavi L (aşağı təzyiq) / qırmızı H (yüksək təzyiq) dolum portları və 88719-33020 təzyiq sensoru.',
+    faultSymptoms: [
+      'Qaz təzyiqi 2 bar-dan aşağı düşdükdə 88719-33020 sensoru kompressor muftasını qorumaq üçün bağlayır',
+      'Servis portu qapaqları itdikdə nippeldən R134a sızması yaranır',
+    ],
+    relatedSensors: ['A/C Pressure Sensor (88719-33020)', 'Cooling Fan Request'],
+    repairGuidance:
+      'Kapot altında motor şiti üstündə parıldayan 2 nazik alüminium boru məhz kondisioner xəttidir — üstündəki H və L qapaqları həmişə bağlı olmalıdır.',
+  },
+  {
+    id: 'glow_relay_box2',
+    name: 'Mühərrik Bölməsi Rele Qutusu №2 & Közərmə Şamı Relesi (28610-67010)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [-2.8, 1.4, 1.2],
+    functionSummary:
+      'Sərnişin (-X) qanadında yerləşən əlavə rele bloku və ayrıca alüminium gövdəli Denso 28610-67010 (156700-0671) közərmə şamı güc relesi — soyuq işə salmada 4 şama ~60–80 A cərəyan verir.',
+    faultSymptoms: [
+      'Yanmış/yapışmış 28610-67010 relesi şaxtalı havada uzun starter fırlatmasına və ya akkumulyatorun boşalmasına səbəb olur',
+    ],
+    relatedSensors: ['Glow Plug Relay Output', 'Battery Voltage (V)'],
+    repairGuidance:
+      'Soyuq səhər açarı IG-ON edəndə şam şinasında 12V yoxdursa, ilk növbədə bu -X qanaddakı 28610-67010 relesini və 80A GLOW qoruyucusunu yoxlayın.',
+  },
+  {
+    id: 'washer_tank',
+    name: 'Ön Şüşə Yuyan Maye Çəni & Mavi Qapaq (85315-05xxx)',
+    subsystem: 'cooling',
+    teardownOrder: 2,
+    explodeVector: [-2.8, 1.2, 2.4],
+    functionSummary:
+      'Ön-sol (-X, sərnişin tərəf) qanad boşluğunda, antifriz genişlənmə çəninin və HPS sükan yağı çəninin düz yanında yerləşən şüşə yuyan (və ksenon fara yuyan) su çəni.',
+    faultSymptoms: [
+      'Qışda donmayan maye tökülmədikdə alt hissədəki nasos motoru çatlayır',
+    ],
+    relatedSensors: ['Washer Level Switch'],
+    repairGuidance:
+      'Kapotun sol-ön (-X) küncündəki 3 qapaq ardıcıllığı: mavi qapaq = Şüşə yuyan su, sarı qapaq = Antifriz (SLLC), qara yumru qapaq = Sükan hidravlikası (PAS/ATF).',
+  },
+  {
+    id: 'brake_master_reservoir',
+    name: 'Əyləc Vakuum Gücləndiricisi, Baş Silindr & Şəffaf Maye Çəni (47201-05xxx)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 3,
+    explodeVector: [2.2, 1.4, -2.2],
+    functionSummary:
+      'Sürücü (+X) tərəfdə hava filtri qutusunun arxasında, motor şitinə bərkidilmiş iri qara vakuum gücləndirici barabanı, baş əyləc silindri (DOT 4 şəffaf çən + qara qapaq + səviyyə sensoru) və paylayıcı valdan işləyən vakuum nasosundan gələn əks-klapanlı vakuum borusu.',
+    faultSymptoms: [
+      'Vakuum nasosu və ya əks-klapan sızdıqda əyləc pedalı daş kimi sərtləşir',
+      'DOT 4 səviyyəsi MIN-ə düşdükdə paneldə qırmızı əyləc xəbərdarlıq işığı yanır',
+    ],
+    relatedSensors: ['Brake Fluid Level Switch', 'Brake Pedal Switch'],
+    repairGuidance:
+      'DOT 4 əyləc mayesi hər 2 ildən bir dəyişdirilməlidir (eyni çən EA60 hidravlik mufta silindrini də qidalandırır!).',
+  },
 ];
 
 export const PARTS_BY_ID: Record<string, PartManifestEntry> = Object.fromEntries(

@@ -1,11 +1,14 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import type { CarPaintId } from '../engine/types';
-import { createAvensisWagonGeometries } from './avensisBodyBuilder';
-import { mergeStaticGeometries } from './SculptedGeometries';
+import { FRONT_AXLE_Z, GROUND_Y, REAR_AXLE_Z } from '../data/dimensions';
+
+const AC_BODY_GLB_URL = '/models/avensis_t25_ac_body.glb';
+const MID_WHEELBASE_Z = (FRONT_AXLE_Z + REAR_AXLE_Z) * 0.5; // -14.05
 
 interface AvensisWagonBodyProps {
   clippingPlanes: THREE.Plane[];
@@ -57,66 +60,19 @@ export const CAR_PAINT_PALETTE: Record<
   },
 };
 
-let cachedPlateTexture: THREE.CanvasTexture | null = null;
-function getAzLicensePlateTexture(): THREE.CanvasTexture {
-  if (cachedPlateTexture) return cachedPlateTexture;
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    // Crisp white reflective plate with thin black border
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, 256, 64);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(2, 2, 252, 60);
-
-    // Left AZ flag band
-    ctx.fillStyle = '#0092bc';
-    ctx.fillRect(6, 6, 30, 12);
-    ctx.fillStyle = '#e4002b';
-    ctx.fillRect(6, 18, 30, 12);
-    ctx.fillStyle = '#00af66';
-    ctx.fillRect(6, 30, 30, 12);
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('AZ', 21, 56);
-
-    // Registration number
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '900 34px Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('90-AV-220', 148, 45);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  cachedPlateTexture = tex;
-  return tex;
-}
-
-/**
- * Flagship-Quality Multi-Panel 3D 2007 Toyota Avensis T25 Facelift Station Wagon (ADT251):
- * - Photorealistic solid metallic clearcoat paint in Open-World Driving Mode (5 authentic Toyota paints)
- * - Automatic X-Ray / translucent engineering cutaway when X-Ray or Lab Stand is active
- * - Smoothly animated open/close sculpted T25 hood (`controls.hoodOpen`)
- * - Real dynamic Xenon Headlights (`SpotLight` beams at Dusk/Night), live Brake Lights & CHMSL,
- *   live Reverse White Lamps (`R` gear), and live 4-way Hazard Blinkers (front + mirror LED + rear)!
- */
-export const AvensisWagonBody: React.FC<AvensisWagonBodyProps> = React.memo(({ clippingPlanes }) => {
+const AvensisAcBodyInner: React.FC<AvensisWagonBodyProps> = React.memo(({ clippingPlanes }) => {
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
   const xrayMode = useSimulatorStore((s) => s.xrayMode);
-  const worldMode = useSimulatorStore((s) => s.worldMode);
   const carPaintId = useSimulatorStore((s) => s.carPaintId);
   const headlightsOn = useSimulatorStore((s) => s.controls.headlightsOn);
   const graphicsQuality = useSimulatorStore((s) => s.graphicsQuality);
 
-  const solidMode = worldMode === 'open_world' && !xrayMode;
+  const gltf = useGLTF(AC_BODY_GLB_URL);
+  const solidMode = !xrayMode;
 
-  const hoodPivotRef = useRef<THREE.Group>(null);
-  const hoodPropRef = useRef<THREE.Mesh>(null);
+  const hoodObjRef = useRef<THREE.Object3D | null>(null);
+  const brakeGlowLightRef = useRef<THREE.PointLight>(null);
+
   const leftHeadlightTarget = useMemo(() => {
     const obj = new THREE.Object3D();
     obj.position.set(5.5, -1.2, 65);
@@ -127,536 +83,337 @@ export const AvensisWagonBody: React.FC<AvensisWagonBodyProps> = React.memo(({ c
     obj.position.set(-5.5, -1.2, 65);
     return obj;
   }, []);
-  const brakeGlowLightRef = useRef<THREE.PointLight>(null);
 
-  const geos = useMemo(() => {
-    const raw = createAvensisWagonGeometries();
-    const mergedLowerGrilleSlats = mergeStaticGeometries(raw.lowerGrilleSlats);
-    const mergedGrilleSlats = mergeStaticGeometries(raw.grilleSlats);
-    const mergedToyotaFront = mergeStaticGeometries(raw.toyotaRingsFront);
-    const mergedToyotaRear = mergeStaticGeometries(raw.toyotaRingsRear);
-    // Dispose temporary source arrays already merged into single GPU buffers
-    raw.lowerGrilleSlats.forEach((g) => g.dispose());
-    raw.grilleSlats.forEach((g) => g.dispose());
-    raw.toyotaRingsFront.forEach((g) => g.dispose());
-    raw.toyotaRingsRear.forEach((g) => g.dispose());
-    return {
-      ...raw,
-      mergedLowerGrilleSlats,
-      mergedGrilleSlats,
-      mergedToyotaFront,
-      mergedToyotaRear,
-    };
-  }, []);
-
-  const plateTex = useMemo(() => getAzLicensePlateTexture(), []);
-
-  // Shared GPU PBR materials (updated smoothly on paint/xray/lighting state without recreating shaders!)
+  // Dedicated dynamic PBR materials for AC exterior paint, glass, optics & lights
   const mats = useMemo(() => {
     return {
       bodyPaint: new THREE.MeshPhysicalMaterial({
-        color: '#b4c2d4',
-        emissive: '#0a1220',
-        emissiveIntensity: 0.06,
-        transparent: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-        roughness: 0.18,
-        metalness: 0.78,
+        color: '#1b3b6f',
+        emissive: '#060c18',
+        emissiveIntensity: 0.04,
+        roughness: 0.15,
+        metalness: 0.82,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      }),
-      roofPaint: new THREE.MeshPhysicalMaterial({
-        color: '#c2cfdf',
-        emissive: '#0a1220',
-        emissiveIntensity: 0.06,
-        transparent: false,
-        depthWrite: true,
+        clearcoatRoughness: 0.06,
         side: THREE.DoubleSide,
-        roughness: 0.16,
-        metalness: 0.8,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      }),
-      archTrim: new THREE.MeshPhysicalMaterial({
-        color: '#cbd5e1',
-        transparent: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-        roughness: 0.18,
-        metalness: 0.76,
-        clearcoat: 1.0,
       }),
       windowGlass: new THREE.MeshPhysicalMaterial({
-        color: '#0c1a2e',
-        emissive: '#061322',
-        emissiveIntensity: 0.1,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
+        color: '#0b1829',
         roughness: 0.05,
-        metalness: 0.25,
+        metalness: 0.22,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-      }),
-      blackTrim: new THREE.MeshStandardMaterial({
-        color: '#111827',
-        transparent: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-        roughness: 0.45,
-        metalness: 0.24,
-      }),
-      liner: new THREE.MeshStandardMaterial({
-        color: '#070a10',
-        transparent: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-        roughness: 0.88,
-        metalness: 0.08,
-      }),
-      chrome: new THREE.MeshStandardMaterial({
-        color: '#f8fafc',
-        emissive: '#94a3b8',
-        emissiveIntensity: 0.08,
-        transparent: false,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-        roughness: 0.1,
-        metalness: 0.95,
-      }),
-      headlightLens: new THREE.MeshPhysicalMaterial({
-        color: '#e0f2fe',
+        clearcoatRoughness: 0.03,
         transparent: true,
+        opacity: 0.36,
         depthWrite: false,
         side: THREE.DoubleSide,
+      }),
+      headlightGlass: new THREE.MeshPhysicalMaterial({
+        color: '#e0f2fe',
         roughness: 0.04,
         metalness: 0.12,
         clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.26,
+        depthWrite: false,
+        side: THREE.DoubleSide,
       }),
-      projectorBulb: new THREE.MeshStandardMaterial({
+      taillightRed: new THREE.MeshPhysicalMaterial({
+        color: '#b91c1c',
+        emissive: '#dc2626',
+        emissiveIntensity: 0.45,
+        roughness: 0.08,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.86,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+      taillightClear: new THREE.MeshPhysicalMaterial({
+        color: '#f1f5f9',
+        roughness: 0.05,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+      chrome: new THREE.MeshStandardMaterial({
+        color: '#f8fafc',
+        roughness: 0.08,
+        metalness: 0.96,
+        side: THREE.DoubleSide,
+      }),
+      headBulb: new THREE.MeshStandardMaterial({
         color: '#fef9c3',
-        emissive: '#fde68a',
-        emissiveIntensity: 0.55,
+        emissive: '#e0f2fe',
+        emissiveIntensity: 0.45,
         roughness: 0.15,
       }),
       fogBulb: new THREE.MeshStandardMaterial({
         color: '#fef9c3',
         emissive: '#fde047',
-        emissiveIntensity: 0.35,
+        emissiveIntensity: 0.25,
         roughness: 0.2,
       }),
-      blinkerAmber: new THREE.MeshStandardMaterial({
-        color: '#fb923c',
-        emissive: '#f97316',
-        emissiveIntensity: 0.3,
-        roughness: 0.2,
-      }),
-      taillightLens: new THREE.MeshPhysicalMaterial({
-        color: '#b91c1c',
-        emissive: '#dc2626',
-        emissiveIntensity: 0.55,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        roughness: 0.1,
-        clearcoat: 1.0,
-      }),
-      chmslBrake: new THREE.MeshStandardMaterial({
+      tailBulb: new THREE.MeshStandardMaterial({
         color: '#dc2626',
         emissive: '#ef4444',
         emissiveIntensity: 0.55,
         roughness: 0.15,
       }),
-      reverseLamp: new THREE.MeshStandardMaterial({
+      chmslBulb: new THREE.MeshStandardMaterial({
+        color: '#dc2626',
+        emissive: '#ef4444',
+        emissiveIntensity: 0.45,
+        roughness: 0.15,
+      }),
+      reverseBulb: new THREE.MeshStandardMaterial({
         color: '#e2e8f0',
         emissive: '#ffffff',
         emissiveIntensity: 0.08,
         roughness: 0.15,
       }),
-      plate: new THREE.MeshStandardMaterial({
-        map: plateTex,
-        color: '#ffffff',
-        roughness: 0.32,
-        metalness: 0.1,
+      turnBulb: new THREE.MeshStandardMaterial({
+        color: '#fb923c',
+        emissive: '#f97316',
+        emissiveIntensity: 0.25,
+        roughness: 0.2,
       }),
-      shutline: new THREE.LineBasicMaterial({
-        color: '#1e293b',
-        transparent: true,
+      hoodPropRod: new THREE.MeshStandardMaterial({
+        color: '#cbd5e1',
+        metalness: 0.85,
+        roughness: 0.25,
       }),
     };
-  }, [plateTex]);
+  }, []);
 
+  // Clone GLTF scene once and bind AC meshes to dynamic PBR materials & hood hinge
+  const { clonedScene, extraClonedMaterials } = useMemo(() => {
+    const root = gltf.scene.clone(true);
+    const ownedMats: THREE.Material[] = [];
+
+    root.traverse((obj) => {
+      if (obj.name === 'AC_HOOD_PANEL') {
+        hoodObjRef.current = obj;
+      }
+      if (!(obj instanceof THREE.Mesh)) return;
+
+      const n = obj.name;
+      if (n === 'AC_BODY_PAINT' || n === 'AC_HOOD_PANEL') {
+        obj.material = mats.bodyPaint;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      } else if (n === 'GEO_GLASS_WINDOWS' || n === 'GEO_GLASS_WINDSHIELD') {
+        obj.material = mats.windowGlass;
+      } else if (n === 'GEO_GLASS_HEADLIGHT_LENS') {
+        obj.material = mats.headlightGlass;
+      } else if (n === 'GEO_GLASS_TAILLIGHT_RED') {
+        obj.material = mats.taillightRed;
+      } else if (n === 'GEO_GLASS_TAILLIGHT_CLEAR') {
+        obj.material = mats.taillightClear;
+      } else if (n === 'GEO_BODY_CHROME' || n === 'GEO_CHROME_OPTICS_BADGES' || n === 'GEO_MIRROR_L' || n === 'GEO_MIRROR_R' || n === 'GEO_MIRROR_C') {
+        obj.material = mats.chrome;
+      } else if (n === 'GEO_LIGHT_HEAD_L' || n === 'GEO_LIGHT_HEAD_R' || n === 'GEO_LIGHT_HIGHBEAM_L' || n === 'GEO_LIGHT_HIGHBEAM_R') {
+        obj.material = mats.headBulb;
+      } else if (n === 'GEO_LIGHT_FOG_L' || n === 'GEO_LIGHT_FOG_R') {
+        obj.material = mats.fogBulb;
+      } else if (n === 'GEO_LIGHT_TAIL_L' || n === 'GEO_LIGHT_TAIL_R') {
+        obj.material = mats.tailBulb;
+      } else if (n === 'GEO_LIGHT_BRAKE_HIGH') {
+        obj.material = mats.chmslBulb;
+      } else if (n === 'GEO_LIGHT_REVERSE_L' || n === 'GEO_LIGHT_REVERSE_R') {
+        obj.material = mats.reverseBulb;
+      } else if (n.startsWith('GEO_LIGHT_TURN_')) {
+        obj.material = mats.turnBulb;
+      } else {
+        // Clone original GLB material (plates 99-KG-680, interior trim, seats, Optitron, wipers, black trim)
+        // so clipping planes & X-Ray opacity updates stay isolated to this instance!
+        const cloneMat = (m: THREE.Material) => {
+          const c = m.clone();
+          if ('side' in c) (c as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+          ownedMats.push(c);
+          return c;
+        };
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map(cloneMat)
+          : cloneMat(obj.material);
+        obj.castShadow = n === 'GEO_BODY_BLACK';
+        obj.receiveShadow = true;
+      }
+    });
+
+    return { clonedScene: root, extraClonedMaterials: ownedMats };
+  }, [gltf.scene, mats]);
+
+  // Update Toyota paint palette, X-Ray opacity & 3D clipping planes smoothly
   useEffect(() => {
-    const pal = CAR_PAINT_PALETTE[carPaintId] ?? CAR_PAINT_PALETTE.silver_1e7;
+    const pal = CAR_PAINT_PALETTE[carPaintId] ?? CAR_PAINT_PALETTE.blue_8s6;
     mats.bodyPaint.color.set(pal.body);
     mats.bodyPaint.metalness = pal.metalness;
     mats.bodyPaint.roughness = pal.roughness;
-    mats.roofPaint.color.set(pal.roof);
-    mats.roofPaint.metalness = pal.metalness;
-    mats.roofPaint.roughness = pal.roughness;
-    mats.archTrim.color.set(pal.trim);
 
     if (solidMode) {
-      // Photorealistic solid metallic Avensis T25 exterior!
       mats.bodyPaint.transparent = false;
       mats.bodyPaint.depthWrite = true;
       mats.bodyPaint.opacity = 1.0;
       mats.bodyPaint.emissiveIntensity = 0.04;
-
-      mats.roofPaint.transparent = false;
-      mats.roofPaint.depthWrite = true;
-      mats.roofPaint.opacity = 1.0;
-      mats.roofPaint.emissiveIntensity = 0.04;
-
-      mats.archTrim.transparent = false;
-      mats.archTrim.depthWrite = true;
-      mats.archTrim.opacity = 1.0;
-
-      mats.blackTrim.transparent = false;
-      mats.blackTrim.depthWrite = true;
-      mats.blackTrim.opacity = 1.0;
-
-      mats.liner.transparent = false;
-      mats.liner.depthWrite = true;
-      mats.liner.opacity = 1.0;
-
       mats.chrome.transparent = false;
       mats.chrome.depthWrite = true;
       mats.chrome.opacity = 1.0;
-
-      mats.windowGlass.color.set('#0b192c');
-      mats.windowGlass.opacity = 0.38; // Subtle luxury tint so interior dashboard & seats remain cleanly visible!
-      mats.headlightLens.opacity = 0.32;
-      mats.taillightLens.opacity = 0.92;
-      mats.plate.transparent = false;
-      mats.plate.depthWrite = true;
-      mats.plate.opacity = 1.0;
-      mats.shutline.color.set('#0f172a');
-      mats.shutline.opacity = 0.62;
+      mats.windowGlass.opacity = 0.34;
     } else {
-      // Translucent Engineering Cutaway / X-Ray mode (Lab Stand or X-Ray toggle)
-      const bodyOpacity = xrayMode ? 0.11 : 0.34;
-      const roofOpacity = xrayMode ? 0.16 : 0.52;
-      const glassOpacity = xrayMode ? 0.06 : 0.18;
-      const blackTrimOpacity = xrayMode ? 0.14 : 0.52;
-      const linerOpacity = xrayMode ? 0.08 : 0.28;
-      const chromeOpacity = xrayMode ? 0.28 : 0.78;
-
+      // Sleek engineering X-Ray mode when toggled ON
       mats.bodyPaint.transparent = true;
       mats.bodyPaint.depthWrite = false;
-      mats.bodyPaint.opacity = bodyOpacity;
+      mats.bodyPaint.opacity = 0.14;
       mats.bodyPaint.emissiveIntensity = 0.12;
-
-      mats.roofPaint.transparent = true;
-      mats.roofPaint.depthWrite = false;
-      mats.roofPaint.opacity = roofOpacity;
-      mats.roofPaint.emissiveIntensity = 0.16;
-
-      mats.archTrim.transparent = true;
-      mats.archTrim.depthWrite = false;
-      mats.archTrim.opacity = Math.min(0.55, bodyOpacity * 1.22);
-
-      mats.blackTrim.transparent = true;
-      mats.blackTrim.depthWrite = false;
-      mats.blackTrim.opacity = blackTrimOpacity;
-
-      mats.liner.transparent = true;
-      mats.liner.depthWrite = false;
-      mats.liner.opacity = linerOpacity;
-
       mats.chrome.transparent = true;
       mats.chrome.depthWrite = false;
-      mats.chrome.opacity = chromeOpacity;
-
-      mats.windowGlass.color.set('#38bdf8');
-      mats.windowGlass.opacity = glassOpacity;
-      mats.headlightLens.opacity = xrayMode ? 0.14 : 0.36;
-      mats.taillightLens.opacity = xrayMode ? 0.22 : 0.68;
-      mats.plate.transparent = true;
-      mats.plate.depthWrite = false;
-      mats.plate.opacity = chromeOpacity * 0.85;
-      mats.shutline.color.set('#cbd5e1');
-      mats.shutline.opacity = xrayMode ? 0.22 : 0.48;
+      mats.chrome.opacity = 0.28;
+      mats.windowGlass.opacity = 0.07;
     }
 
     Object.values(mats).forEach((m) => {
       m.clippingPlanes = clippingPlanes;
       m.needsUpdate = true;
     });
-  }, [mats, solidMode, xrayMode, carPaintId, clippingPlanes]);
+    extraClonedMaterials.forEach((m) => {
+      m.clippingPlanes = clippingPlanes;
+      if ('transparent' in m && 'opacity' in m && 'depthWrite' in m) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if (solidMode) {
+          sm.transparent = false;
+          sm.depthWrite = true;
+          sm.opacity = 1.0;
+        } else {
+          sm.transparent = true;
+          sm.depthWrite = false;
+          sm.opacity = 0.16;
+        }
+      }
+      m.needsUpdate = true;
+    });
+  }, [mats, extraClonedMaterials, solidMode, carPaintId, clippingPlanes]);
 
-  // Initialize hood pivot angle once on mount & dispose geometries/materials cleanly on unmount
+  // Initialize hood pivot angle once on mount
   useEffect(() => {
-    const s = useSimulatorStore.getState();
-    const initOpen = s.worldMode === 'lab_stand' || Boolean(s.controls.hoodOpen);
-    if (hoodPivotRef.current) hoodPivotRef.current.rotation.x = initOpen ? -0.91 : 0;
-    if (hoodPropRef.current) hoodPropRef.current.visible = initOpen;
-  }, []);
+    const ctrl = useSimulatorStore.getState().controls;
+    const initOpen = Boolean(ctrl.hoodOpen);
+    if (hoodObjRef.current) {
+      // In glTF Y-up (+Z front, +Y up), rotating around +X by NEGATIVE angle lifts the front (+Z) nose of the hood UP!
+      hoodObjRef.current.rotation.x = initOpen ? -0.92 : 0.0;
+    }
+  }, [clonedScene]);
 
+  // Clean GPU material disposal on unmount
   useEffect(() => {
     return () => {
-      Object.values(geos).forEach((val) => {
-        if (val instanceof THREE.BufferGeometry) val.dispose();
-      });
       Object.values(mats).forEach((m) => m.dispose());
+      extraClonedMaterials.forEach((m) => m.dispose());
     };
-  }, [geos, mats]);
+  }, [mats, extraClonedMaterials]);
 
-  // Real-time 60 FPS animated Hood Hinge + Brake/Reverse/Headlight/Hazard Light Emissives (ZERO React re-renders!)
+  // Real-time 60 FPS animated AC Hood Hinge + Live Xenon/Brake/Reverse/Hazard Lamps
   useFrame(({ clock }, dt) => {
     if (!showWagonBody) return;
     const state = useSimulatorStore.getState();
     const ctrl = state.controls;
     const tel = liveSim.telemetry;
 
-    // 1. Smooth animated T25 Hood open (52° = -0.91 rad) vs flush closed (0 rad)
-    const shouldOpenHood = state.worldMode === 'lab_stand' ? true : Boolean(ctrl.hoodOpen);
-    const targetHoodRot = shouldOpenHood ? -0.91 : 0.0;
-    if (hoodPivotRef.current) {
-      hoodPivotRef.current.rotation.x = THREE.MathUtils.lerp(
-        hoodPivotRef.current.rotation.x,
+    // 1. Smoothly open/close the real Assetto Corsa Avensis T25 hood on its firewall hinge
+    const targetHoodRot = ctrl.hoodOpen ? -0.92 : 0.0;
+    if (hoodObjRef.current) {
+      hoodObjRef.current.rotation.x = THREE.MathUtils.lerp(
+        hoodObjRef.current.rotation.x,
         targetHoodRot,
         Math.min(1, dt * 8)
       );
     }
-    if (hoodPropRef.current) {
-      hoodPropRef.current.visible = (hoodPivotRef.current?.rotation.x ?? 0) < -0.78;
-    }
 
     // 2. Xenon Headlights & Fog Lamps
     const hlOn = Boolean(ctrl.headlightsOn);
-    mats.projectorBulb.emissiveIntensity = hlOn ? 4.2 : 0.4;
-    mats.projectorBulb.emissive.set(hlOn ? '#e0f2fe' : '#fde68a');
-    mats.fogBulb.emissiveIntensity = hlOn ? 2.4 : 0.22;
+    mats.headBulb.emissiveIntensity = hlOn ? 4.4 : 0.35;
+    mats.headBulb.emissive.set(hlOn ? '#e0f2fe' : '#fde68a');
+    mats.fogBulb.emissiveIntensity = hlOn ? 2.4 : 0.2;
 
-    // 3. Brake Lights & Roof CHMSL (bright crimson glow when braking or handbrake engaged!)
+    // 3. Brake Lights & Roof CHMSL
     const braking = ctrl.brakePedalPct > 0.05 || Boolean(ctrl.handbrake);
-    mats.taillightLens.emissiveIntensity = braking ? 3.4 : hlOn ? 1.25 : 0.45;
-    mats.chmslBrake.emissiveIntensity = braking ? 4.2 : 0.35;
+    mats.tailBulb.emissiveIntensity = braking ? 3.8 : hlOn ? 1.35 : 0.45;
+    mats.taillightRed.emissiveIntensity = braking ? 2.6 : hlOn ? 0.95 : 0.35;
+    mats.chmslBulb.emissiveIntensity = braking ? 4.5 : 0.3;
     if (brakeGlowLightRef.current) {
       brakeGlowLightRef.current.intensity = braking ? 5.5 : hlOn ? 1.2 : 0;
     }
 
-    // 4. Reverse White Lamps (turns vivid white in 'R' gear!)
+    // 4. Reverse White Lamps (active in 'R' gear)
     const inReverse = tel.selectedGear === -1 && tel.ignitionState !== 'off';
-    mats.reverseLamp.emissiveIntensity = inReverse ? 3.6 : 0.06;
+    mats.reverseBulb.emissiveIntensity = inReverse ? 3.8 : 0.06;
 
-    // 5. 4-Way Hazard Blinkers (1.35 Hz crisp flash)
+    // 5. 4-Way Hazard Blinkers
     const blinkOn = Boolean(ctrl.hazardsOn) && Math.floor(clock.getElapsedTime() / 0.37) % 2 === 0;
-    mats.blinkerAmber.emissiveIntensity = blinkOn ? 4.0 : 0.28;
+    mats.turnBulb.emissiveIntensity = blinkOn ? 4.2 : 0.25;
   });
 
   if (!showWagonBody) return null;
 
-  const castBodyShadow = solidMode && graphicsQuality !== 'performance';
-
   return (
-    <group name="avensis-t25-facelift-wagon-1to1-body">
-      {/* 1. MAIN SHEET-METAL BODYWORK */}
-      <mesh geometry={geos.sideBodyLeft} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.sideBodyRight} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.engineBayApronLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.engineBayApronRight} material={mats.blackTrim} />
-      <mesh geometry={geos.slamPanelGeo} material={mats.blackTrim} />
-      <mesh geometry={geos.cowlPanelGeo} material={mats.blackTrim} />
+    <group name="avensis-t25-ac-studio-body">
+      {/* Exact 1:100 mm Alignment: Assetto Corsa GLB (meters, origin at ground + mid-wheelbase) -> Simulator units (×10) */}
+      <primitive
+        object={clonedScene}
+        position={[0, GROUND_Y, MID_WHEELBASE_Z]}
+        scale={[10, 10, 10]}
+      />
 
-      {/* Complete Crowned Roof Assembly */}
-      <mesh geometry={geos.roofPanelGeo} material={mats.roofPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.windshieldHeaderGeo} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.rearRoofHeaderGeo} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.roofDitchLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.roofDitchRight} material={mats.blackTrim} />
-      <mesh geometry={geos.innerRoofBowsGeo} material={mats.blackTrim} />
-      <mesh geometry={geos.aPillarLeft} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.aPillarRight} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.cantrailLeft} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.cantrailRight} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.dPillarLeft} material={mats.roofPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.dPillarRight} material={mats.roofPaint} castShadow={castBodyShadow} />
-
-      {/* Bumpers, Lower Skirt, Closed Tailgate & Roof Spoiler */}
-      <mesh geometry={geos.frontBumperGeo} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.frontNoseBridgeGeo} material={mats.bodyPaint} castShadow={castBodyShadow} />
-      <mesh geometry={geos.frontLowerLipSkirtGeo} material={mats.blackTrim} />
-      <mesh geometry={geos.rearBumperGeo} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.tailgatePanelGeo} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-      <mesh geometry={geos.rearSpoilerGeo} material={mats.roofPaint} castShadow={castBodyShadow} />
-
-      {/* Stamped Wheel-Arch Flat Flare Borders & Inner 3D Wheelhouse Liners */}
-      <mesh geometry={geos.wheelArchLipFrontLeft} material={mats.archTrim} />
-      <mesh geometry={geos.wheelArchLipFrontRight} material={mats.archTrim} />
-      <mesh geometry={geos.wheelArchLipRearLeft} material={mats.archTrim} />
-      <mesh geometry={geos.wheelArchLipRearRight} material={mats.archTrim} />
-      <mesh geometry={geos.wheelhouseLinerFrontLeft} material={mats.liner} />
-      <mesh geometry={geos.wheelhouseLinerFrontRight} material={mats.liner} />
-      <mesh geometry={geos.wheelhouseLinerRearLeft} material={mats.liner} />
-      <mesh geometry={geos.wheelhouseLinerRearRight} material={mats.liner} />
-
-      {/* Crisp Stamped Door Seams & Panel Shutlines */}
-      <lineSegments geometry={geos.panelShutlinesGeo} material={mats.shutline} />
-
-      {/* 2. FIVE SEPARATE CURVED TINTED AUTOMOTIVE WINDOW GLASS PANES + RUBBER SEALS + BLACK PILLARS */}
-      <mesh geometry={geos.windshieldGlass} material={mats.windowGlass} />
-      <mesh geometry={geos.windshieldSealGeo} material={mats.blackTrim} />
-      <mesh geometry={geos.frontDoorGlassLeft} material={mats.windowGlass} />
-      <mesh geometry={geos.frontDoorGlassRight} material={mats.windowGlass} />
-      <mesh geometry={geos.rearDoorGlassLeft} material={mats.windowGlass} />
-      <mesh geometry={geos.rearDoorGlassRight} material={mats.windowGlass} />
-      <mesh geometry={geos.quarterGlassLeft} material={mats.windowGlass} />
-      <mesh geometry={geos.quarterGlassRight} material={mats.windowGlass} />
-      <mesh geometry={geos.rearTailgateGlass} material={mats.windowGlass} />
-      <mesh geometry={geos.rearGlassSealGeo} material={mats.blackTrim} />
-
-      <mesh geometry={geos.bPillarLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.bPillarRight} material={mats.blackTrim} />
-      <mesh geometry={geos.cPillarLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.cPillarRight} material={mats.blackTrim} />
-      <mesh geometry={geos.rearDoorDividerLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.rearDoorDividerRight} material={mats.blackTrim} />
-      <mesh geometry={geos.mirrorGussetLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.mirrorGussetRight} material={mats.blackTrim} />
-
-      <mesh geometry={geos.chromeWindowBeltLeft} material={mats.chrome} />
-      <mesh geometry={geos.chromeWindowBeltRight} material={mats.chrome} />
-
-      {/* 3. SMOOTHLY ANIMATED SCULPTED T25 HOOD (Imperatively lerped in useFrame — never snaps!) */}
-      <group ref={hoodPivotRef} position={[0, 5.26, -3.24]}>
-        <mesh geometry={geos.openHoodGeo} material={mats.bodyPaint} castShadow={castBodyShadow} receiveShadow />
-        <mesh geometry={geos.openHoodRibsGeo} material={mats.blackTrim} />
-      </group>
-      <mesh ref={hoodPropRef} visible={false} geometry={geos.hoodPropRodGeo} material={mats.chrome} />
-
-      {/* 4. 2006–2008 FACELIFT FRONT FASCIA, XENON HEADLIGHTS & DYNAMIC ROAD BEAMS */}
-      <mesh geometry={geos.upperGrilleCavity} material={mats.blackTrim} />
-      <mesh geometry={geos.lowerGrilleCavity} material={mats.blackTrim} />
-      <mesh geometry={geos.mergedLowerGrilleSlats} material={mats.blackTrim} />
-      <mesh geometry={geos.grilleChromeSurround} material={mats.chrome} />
-      <mesh geometry={geos.grilleUpperChromeWing} material={mats.chrome} />
-      <mesh geometry={geos.mergedGrilleSlats} material={mats.blackTrim} />
-      <mesh geometry={geos.mergedToyotaFront} position={[0, 2.9, 8.98]} material={mats.chrome} />
-      <mesh geometry={geos.licensePlateGeo} position={[0, 0.82, 8.98]} material={mats.plate} />
-
-      <mesh geometry={geos.fogBezelLeft} material={mats.blackTrim} />
-      <mesh geometry={geos.fogBezelRight} material={mats.blackTrim} />
-      {([-1, 1] as const).map((sign) => (
-        <group key={`fog-${sign}`} position={[sign * 5.28, -0.82, 8.12]} rotation={[0, sign * 0.28, 0]}>
-          <mesh geometry={geos.fogLampLensGeo} material={mats.fogBulb} />
-        </group>
-      ))}
-
-      <mesh geometry={geos.headlightReflectorHousingLeft} material={mats.chrome} />
-      <mesh geometry={geos.headlightReflectorHousingRight} material={mats.chrome} />
-      {([-1, 1] as const).map((sign) => (
-        <group key={`hl-${sign}`}>
-          <group position={[sign * 5.88, 2.76, 7.08]} rotation={[0.04, sign * 0.36, 0]}>
-            <mesh geometry={geos.projectorBarrelGeo} material={mats.chrome} />
-            <mesh geometry={geos.projectorLensDomeGeo} position={[0, 0, 0.16]} material={mats.projectorBulb} />
-          </group>
-          <group position={[sign * 4.55, 2.58, 7.76]} rotation={[0.04, sign * 0.24, 0]} scale={[1.18, 1.18, 0.85]}>
-            <mesh geometry={geos.projectorBarrelGeo} material={mats.chrome} />
-          </group>
-          <mesh
-            geometry={geos.fogLampLensGeo}
-            position={[sign * 4.18, 3.12, 7.82]}
-            scale={[0.56, 0.56, 0.56]}
-            material={mats.blinkerAmber}
-          />
-        </group>
-      ))}
-      <mesh geometry={geos.headlightLensLeft} material={mats.headlightLens} />
-      <mesh geometry={geos.headlightLensRight} material={mats.headlightLens} />
-
-      {/* REAL WORKING XENON HEADLIGHT BEAMS (Illuminate road, bumps & garage at Sunset & Night!) */}
+      {/* Dynamic Xenon Headlight SpotLight Beams */}
       <primitive object={leftHeadlightTarget} />
       <primitive object={rightHeadlightTarget} />
-      {headlightsOn && (
+      {headlightsOn && solidMode && graphicsQuality !== 'performance' && (
         <>
           <spotLight
-            position={[5.8, 2.75, 7.5]}
+            position={[6.9, 3.45, 5.28]}
             target={leftHeadlightTarget}
-            angle={0.58}
-            penumbra={0.55}
-            intensity={36}
-            distance={420}
-            decay={0.55}
+            angle={0.55}
+            penumbra={0.45}
+            intensity={85}
+            distance={140}
+            decay={1.45}
             color="#e0f2fe"
           />
           <spotLight
-            position={[-5.8, 2.75, 7.5]}
+            position={[-6.9, 3.45, 5.28]}
             target={rightHeadlightTarget}
-            angle={0.58}
-            penumbra={0.55}
-            intensity={36}
-            distance={420}
-            decay={0.55}
+            angle={0.55}
+            penumbra={0.45}
+            intensity={85}
+            distance={140}
+            decay={1.45}
             color="#e0f2fe"
           />
         </>
       )}
 
-      {/* 5. REAR TAILGATE DETAILS, LIVE BRAKE LIGHTS, REVERSE WHITE LAMPS & ROOF CHMSL */}
-      <mesh geometry={geos.mergedToyotaRear} position={[0, 4.78, -37.76]} rotation={[0.12, Math.PI, 0]} material={mats.chrome} />
-      <mesh geometry={geos.licensePlateGeo} position={[0, 3.05, -37.62]} rotation={[0.08, Math.PI, 0]} material={mats.plate} />
-      <mesh geometry={geos.wiperArmGeo} position={[-1.25, 6.22, -37.26]} rotation={[0.25, 0.14, 0.06]} material={mats.blackTrim} />
-      <mesh geometry={geos.wiperArmGeo} position={[2.15, 5.26, -3.32]} rotation={[0.35, -0.1, -0.06]} material={mats.blackTrim} />
-      <mesh geometry={geos.wiperArmGeo} position={[-1.95, 5.26, -3.34]} rotation={[0.35, 0.08, -0.05]} material={mats.blackTrim} />
-
-      <mesh geometry={geos.chmslBrakeStripGeo} material={mats.chmslBrake} />
-      <mesh geometry={geos.taillightLensLeft} material={mats.taillightLens} />
-      <mesh geometry={geos.taillightLensRight} material={mats.taillightLens} />
-      <mesh geometry={geos.taillightChromeStripLeft} material={mats.reverseLamp} />
-      <mesh geometry={geos.taillightChromeStripRight} material={mats.reverseLamp} />
-      {([-1, 1] as const).map((sign) => (
-        <group key={`tl-roundels-${sign}`}>
-          <mesh geometry={geos.taillightRoundelBig} position={[sign * 6.56, 3.35, -37.54]} rotation={[0.06, sign * -0.34, 0]} material={mats.chmslBrake} />
-          <mesh geometry={geos.taillightRoundelSmall} position={[sign * 6.18, 2.38, -37.66]} rotation={[0.06, sign * -0.24, 0]} material={mats.blinkerAmber} />
-        </group>
-      ))}
+      {/* Subtle Dynamic Crimson Brake Glow behind Rear Tailgate */}
       <pointLight
         ref={brakeGlowLightRef}
-        position={[0, 3.2, -39.5]}
-        color="#ef4444"
+        position={[0, 4.9, -36.8]}
         intensity={0}
-        distance={38}
-        decay={1.8}
+        distance={18}
+        decay={2}
+        color="#ef4444"
       />
-
-      {/* 6. 2-FOOT ARCHED ALUMINUM ROOF RAILS, FACELIFT LED MIRRORS, 4x DOOR HANDLES, RUB STRIPS & ANTENNA */}
-      <mesh geometry={geos.roofRailBarLeft} material={mats.chrome} castShadow={castBodyShadow} />
-      <mesh geometry={geos.roofRailBarRight} material={mats.chrome} castShadow={castBodyShadow} />
-      {([-1, 1] as const).map((sign) => (
-        <group key={`ext-${sign}`}>
-          <mesh geometry={geos.roofRailFootGeo} position={[sign * 5.84, 10.72, -11.35]} rotation={[-0.25, 0, 0]} material={mats.chrome} />
-          <mesh geometry={geos.roofRailFootGeo} position={[sign * 5.42, 10.35, -33.55]} rotation={[0.28, 0, 0]} material={mats.chrome} />
-
-          <group position={[sign * 7.82, 6.02, -6.15]} scale={[sign, 1, 1]}>
-            <mesh geometry={geos.mirrorShellGeo} material={mats.bodyPaint} castShadow={castBodyShadow} />
-            <mesh geometry={geos.mirrorLedStripGeo} material={mats.blinkerAmber} />
-          </group>
-
-          <group position={[sign * 8.48, 4.58, -13.65]} scale={[sign, 1, 1]}>
-            <mesh geometry={geos.doorHandleBowlGeo} material={mats.blackTrim} />
-            <mesh geometry={geos.doorHandleGeo} material={mats.archTrim} />
-          </group>
-          <group position={[sign * 8.46, 4.82, -22.35]} scale={[sign, 1, 1]}>
-            <mesh geometry={geos.doorHandleBowlGeo} material={mats.blackTrim} />
-            <mesh geometry={geos.doorHandleGeo} material={mats.archTrim} />
-          </group>
-        </group>
-      ))}
-
-      <mesh geometry={geos.sideRubStripLeft} material={mats.archTrim} />
-      <mesh geometry={geos.sideRubStripRight} material={mats.archTrim} />
-      <mesh geometry={geos.frontRubStripLeft} material={mats.archTrim} />
-      <mesh geometry={geos.frontRubStripRight} material={mats.archTrim} />
-      <mesh geometry={geos.rearRubStripLeft} material={mats.archTrim} />
-      <mesh geometry={geos.rearRubStripRight} material={mats.archTrim} />
-
-      <group position={[0, 11.05, -31.8]}>
-        <mesh geometry={geos.antennaBaseGeo} material={mats.blackTrim} />
-        <mesh geometry={geos.antennaMastGeo} position={[0, 0.72, -0.46]} rotation={[-0.58, 0, 0]} material={mats.blackTrim} />
-      </group>
     </group>
+  );
+});
+
+export const AvensisWagonBody: React.FC<AvensisWagonBodyProps> = React.memo((props) => {
+  const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
+  if (!showWagonBody) return null;
+  return (
+    <Suspense fallback={null}>
+      <AvensisAcBodyInner {...props} />
+    </Suspense>
   );
 });

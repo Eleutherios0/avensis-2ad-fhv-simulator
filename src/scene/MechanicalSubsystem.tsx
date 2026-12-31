@@ -28,15 +28,19 @@ import {
   createCrankCounterweightGeometry,
   createCylinderHeadGeometry,
   createDieselPistonGeometry,
+  createEvrvSolenoidGeometry,
   createFlatSerpentineBeltGeometry,
   createForgedConnectingRodGeometry,
+  createGasFilterDrumGeometry,
   createHelicalSpringGeometry,
+  createMapSensorGeometry,
   createRibbedPulleyGeometry,
   createRoundedBoxGeometry,
   createScallopedCapGeometry,
   createSculptedBlockGeometry,
   createSculptedPasPumpGeometry,
   createSculptedRockerArmGeometry,
+  createSculptedSensorProbeGeometry,
   createSculptedTimingCoverGeometry,
   createToothedGearGeometry,
   createValveCoverGeometry,
@@ -292,11 +296,19 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
     const pasPumpBody = createSculptedPasPumpGeometry();
     const pasPumpPulley = createRibbedPulleyGeometry(0.26, 0.13, 6);
 
-    // Group A: Clean Engine-Bay Sensor Bodies (CKP, CMP, ECT, MAP, IAT2, Oil Press, E-VRV, ECBV VSV, Fuel Temp — ZERO loose cables!)
-    const sensorCylBody = new THREE.CylinderGeometry(0.065, 0.055, 0.22, 10);
-    const sensorHexFlange = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 6);
-    const sensorBoxBody = new THREE.BoxGeometry(0.18, 0.14, 0.22);
-    const vsvSolenoidBody = new THREE.CylinderGeometry(0.1, 0.1, 0.28, 10);
+    // Group A: Sculpted OEM Engine-Bay Sensor Bodies (CKP, CMP, ECT, MAP 89421-20200 + Gas Filter 90917-11036, IAT2, Oil Press, E-VRV 25819-27050, ECBV VSV, Fuel Temp)
+    const sensorCylBody = createSculptedSensorProbeGeometry();
+    const sensorHexFlange = new THREE.CylinderGeometry(0.088, 0.088, 0.04, 6);
+    const sensorBoxBody = createMapSensorGeometry();
+    const mapGasFilterDrum = createGasFilterDrumGeometry();
+    const mapVacHoseCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.mapSensor[0], POS.mapSensor[1] - 0.12, POS.mapSensor[2]),
+      new THREE.Vector3(POS.mapGasFilter[0], POS.mapGasFilter[1] + 0.1, POS.mapGasFilter[2]),
+      new THREE.Vector3(POS.mapGasFilter[0], POS.mapGasFilter[1] - 0.12, POS.mapGasFilter[2]),
+      new THREE.Vector3(-1.32, POS.intakeManifold[1] + 0.12, POS.intakeManifold[2] + 0.16),
+    ]);
+    const mapVacHose = new THREE.TubeGeometry(mapVacHoseCurve, 22, 0.024, 10, false);
+    const vsvSolenoidBody = createEvrvSolenoidGeometry();
 
     const rodBigEnd = new THREE.CylinderGeometry(0.17, 0.17, 0.14, 12);
     const sprocketBig = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16);
@@ -397,6 +409,8 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
       sensorCylBody,
       sensorHexFlange,
       sensorBoxBody,
+      mapGasFilterDrum,
+      mapVacHose,
       vsvSolenoidBody,
       rodBigEnd,
       sprocketBig,
@@ -1071,35 +1085,79 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
         </group>
       </PartGroup>
 
-      {/* 5C. GROUP A: ALL 9 ENGINE-BAY OPERATION SENSORS & VACUUM SOLENOIDS (CLEAN BODIES, ZERO WIRING CLUTTER!) */}
-      <PartGroup partId="engine_bay_sensors" badgeOffset={[POS.mapSensor[0], POS.mapSensor[1] + 0.45, POS.mapSensor[2]]}>
-        {/* 1. CKP (Crankshaft Position Sensor — lower -X block near crank pulsar gear) */}
+      {/* 5C-1. DEDICATED PHOTO-VERIFIED MAP SENSOR (89421-20200) + WHITE INLINE GAS FILTER (90917-11036) RIGHT BESIDE EGR! */}
+      <PartGroup partId="map_sensor_filter" badgeOffset={[POS.mapSensor[0], POS.mapSensor[1] + 0.42, POS.mapSensor[2]]}>
+        <WireMesh
+          geometry={geos.sensorBoxBody}
+          position={POS.mapSensor}
+          edgeColor="#38bdf8"
+          fillColor="#0f172a"
+          fillOpacity={0.78}
+          selected={selectedPartId === 'map_sensor_filter'}
+          clippingPlanes={clippingPlanes}
+        />
+        {/* Iconic Cream/White Inline MAP Vacuum Gas Filter Drum (OEM 90917-11036, b3iAK_1553k 02:26!) */}
+        <WireMesh
+          geometry={geos.mapGasFilterDrum}
+          position={POS.mapGasFilter}
+          edgeColor="#fef3c7"
+          fillColor="#e7e5e4"
+          fillOpacity={0.86}
+          selected={selectedPartId === 'map_sensor_filter'}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh
+          geometry={geos.mapVacHose}
+          edgeColor="#64748b"
+          fillColor="#1e293b"
+          fillOpacity={0.82}
+          clippingPlanes={clippingPlanes}
+        />
+      </PartGroup>
+
+      {/* 5C-2. DEDICATED BROWN DENSO E-VRV VNT VACUUM REGULATING SOLENOID (25819-27050) + ECBV BYPASS VSV */}
+      <PartGroup partId="evrv_vacuum_solenoid" badgeOffset={[POS.evrvTurboSolenoid[0], POS.evrvTurboSolenoid[1] + 0.46, POS.evrvTurboSolenoid[2]]}>
+        <WireMesh
+          geometry={geos.vsvSolenoidBody}
+          position={POS.evrvTurboSolenoid}
+          edgeColor="#fb923c"
+          fillColor="#7c2d12"
+          fillOpacity={0.82}
+          faultLevel={faults.vacuumLeakRatio ?? 0}
+          selected={selectedPartId === 'evrv_vacuum_solenoid'}
+          clippingPlanes={clippingPlanes}
+        />
+        <WireMesh
+          geometry={geos.vsvSolenoidBody}
+          position={POS.ecbvEgrVsv}
+          edgeColor="#c084fc"
+          fillColor="#581c87"
+          fillOpacity={0.78}
+          selected={selectedPartId === 'evrv_vacuum_solenoid'}
+          clippingPlanes={clippingPlanes}
+        />
+      </PartGroup>
+
+      {/* 5C-3. SCULPTED OEM ENGINE-BAY SENSORS (CKP, CMP, ECT, IAT2, OIL PRESSURE SWITCH, FUEL TEMP) */}
+      <PartGroup partId="engine_bay_sensors" badgeOffset={[POS.ectSensor[0], POS.ectSensor[1] + 0.45, POS.ectSensor[2]]}>
+        {/* 1. CKP (Crankshaft Position Sensor 90919-05060 — lower -X block near crank pulsar gear) */}
         <group position={POS.ckpSensor} rotation={[Math.PI / 2, 0, 0]}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
         </group>
-        {/* 2. CMP (Camshaft Position Sensor — +X rear cylinder head) */}
+        {/* 2. CMP (Camshaft Position Sensor 90919-05060 — +X rear cylinder head) */}
         <group position={POS.cmpSensor}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
         </group>
-        {/* 3. ECT (Engine Coolant Temperature Sensor — -X water outlet) */}
+        {/* 3. ECT (Engine Coolant Temperature Sensor 89422-33030 — -X water outlet) */}
         <group position={POS.ectSensor} rotation={[0, 0, Math.PI / 2]}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.sensorHexFlange} position={[0, 0.08, 0]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
         </group>
-        {/* 4. MAP (Manifold Absolute Pressure / Boost Sensor — top of intake manifold) */}
-        <WireMesh geometry={geos.sensorBoxBody} position={POS.mapSensor} edgeColor="#38bdf8" fillColor="#0369a1" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 5. IAT #2 (Post-Intercooler Intake Air Temp Sensor — intake manifold inlet) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.iat2Sensor} edgeColor="#7dd3fc" fillColor="#0284c7" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 6. Oil Pressure Switch (lower -X oil gallery near oil cooler) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.oilPressureSwitch} rotation={[Math.PI / 2, 0, 0]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 7. Fuel Temperature Sensor (on HP3 pump body) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.fuelTempSensor} edgeColor="#4ade80" fillColor="#15803d" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 8. E-VRV VNT Turbo Vacuum Control Solenoid (+X rear strut tower) */}
-        <WireMesh geometry={geos.vsvSolenoidBody} position={POS.evrvTurboSolenoid} edgeColor="#fb923c" fillColor="#9a3412" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 9. ECBV EGR Cooler Bypass Vacuum Solenoid VSV (-X rear near EGR cooler) */}
-        <WireMesh geometry={geos.vsvSolenoidBody} position={POS.ecbvEgrVsv} edgeColor="#c084fc" fillColor="#6b21a8" fillOpacity={0.78} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 4. IAT #2 (Post-Intercooler Intake Air Temp Sensor 89424-60010 — intake manifold inlet) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.iat2Sensor} edgeColor="#7dd3fc" fillColor="#0284c7" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 5. Oil Pressure Switch (83530-60020 — lower -X oil gallery near oil cooler) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.oilPressureSwitch} rotation={[Math.PI / 2, 0, 0]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.84} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        {/* 6. Fuel Temperature Sensor (89454-20010 — on HP3 pump body) */}
+        <WireMesh geometry={geos.sensorCylBody} position={POS.fuelTempSensor} edgeColor="#4ade80" fillColor="#15803d" fillOpacity={0.84} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
       {/* 6. ALTERNATOR (-X PASSENGER BELT SIDE) & 12V BATTERY + B31 (+X DRIVER CORNER!) */}

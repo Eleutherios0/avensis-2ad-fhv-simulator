@@ -19,8 +19,11 @@ import {
   createAlloyRimBarrelGeometry,
   createAvensisAlloyRimFaceGeometry,
   createBrakeCaliperGeometry,
+  createBrakeMasterReservoirGeometry,
   createContouredRadialTireGeometry,
+  createFinnedEduModuleGeometry,
   createFlushTreadMarkerGeometry,
+  createFuseRelayBoxGeometry,
   createGearboxGeometry,
   createOilSumpGeometry,
   createOuterCvBellGeometry,
@@ -73,7 +76,6 @@ const Gearbox3DBadge: React.FC = () => {
 export const LubricationAndDrivetrainSubsystem: React.FC<
   LubricationAndDrivetrainSubsystemProps
 > = React.memo(({ clippingPlanes }) => {
-  const uiMode = useSimulatorStore((s) => s.uiMode);
   const showLubrication = useSimulatorStore((s) => s.visibleSubsystems.lubrication);
   const showDrivetrain = useSimulatorStore((s) => s.visibleSubsystems.drivetrain_aux);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
@@ -315,11 +317,11 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
     ]);
     const brakeVacLine = new THREE.TubeGeometry(brakeVacCurve, 22, 0.036, 12, false);
     const brakeBoosterDrum = createSteppedBrakeBoosterGeometry();
-    const brakeFluidReservoir = new THREE.BoxGeometry(0.3, 0.28, 0.42);
-    const brakeFluidCap = new THREE.CylinderGeometry(0.095, 0.095, 0.06, 12);
-    const fuseRelayBox = createRoundedBoxGeometry(0.52, 0.44, 0.92, 0.09);
-    const ecuHousing = createRoundedBoxGeometry(0.26, 0.74, 0.66, 0.06);
-    const eduHousing = createRoundedBoxGeometry(0.24, 0.56, 0.54, 0.06);
+    const brakeFluidReservoir = createBrakeMasterReservoirGeometry();
+    const brakeFluidCap = new THREE.CylinderGeometry(0.145, 0.145, 0.06, 20);
+    const fuseRelayBox = createFuseRelayBoxGeometry(0.64, 0.56, 1.08);
+    const ecuHousing = createRoundedBoxGeometry(0.28, 0.78, 0.72, 0.06);
+    const eduHousing = createFinnedEduModuleGeometry();
 
     return {
       oilSump,
@@ -948,30 +950,33 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         </PartGroup>
       )}
 
-      {/* 4A. MECHANICAL AUXILIARIES: A/C COMPRESSOR (SPINNING PULLEY AT X=-2.60), CAM VACUUM PUMP & BRAKE BOOSTER (ALWAYS VISIBLE!) */}
+      {/* 4A. MECHANICAL AUXILIARIES & REAL UNDER-HOOD ELECTRONIC MODULES (ALWAYS VISIBLE!) */}
       {showDrivetrain && (
-        <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.72, POS.brakeBooster[2]]}>
-          {uiMode === 'advanced' && (
-            <>
-              <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.5} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#4ade80" fillColor="#064e3b" fillOpacity={0.5} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-              <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.46} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-            </>
-          )}
+        <>
+          <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.eduModule[0], POS.eduModule[1] + 0.62, POS.eduModule[2]]}>
+            {/* Engine Room Relay & Fuse Box No. 1 (82720-05xxx, +X Driver Fender beside Battery!) */}
+            <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.72} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+            {/* Finned Die-Cast Aluminum EDU Piezo Driver (89871-20080, -X Passenger Firewall Apron!) */}
+            <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.76} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+            {/* Engine Control Module ECM (89661-05A60, Denso) */}
+            <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#1e293b" fillOpacity={0.62} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
+          </PartGroup>
 
-          <group position={POS.acCompressor}>
-            <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
-            <group ref={acPulleyRef} position={[-2.6 - POS.acCompressor[0], 0, 0]}>
-              <WireMesh geometry={geos.acPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+          <PartGroup partId="brake_master_reservoir" badgeOffset={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.78, POS.brakeBooster[2] + 0.4]}>
+            <group position={POS.acCompressor}>
+              <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
+              <group ref={acPulleyRef} position={[-2.6 - POS.acCompressor[0], 0, 0]}>
+                <WireMesh geometry={geos.acPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
+              </group>
             </group>
-          </group>
 
-          <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeVacLine} edgeColor="#c084fc" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.44} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeFluidReservoir} position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.38, POS.brakeBooster[2] + 0.34]} edgeColor="#e2e8f0" fillColor="#f8fafc" fillOpacity={0.36} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.brakeFluidCap} position={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.55, POS.brakeBooster[2] + 0.34]} edgeColor="#1e293b" fillColor="#0f172a" fillOpacity={0.82} clippingPlanes={clippingPlanes} />
-        </PartGroup>
+            <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.brakeVacLine} edgeColor="#c084fc" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'brake_master_reservoir'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.brakeFluidReservoir} position={POS.brakeFluidReservoir} edgeColor="#e2e8f0" fillColor="#f8fafc" fillOpacity={0.48} selected={selectedPartId === 'brake_master_reservoir'} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.brakeFluidCap} position={[POS.brakeFluidReservoir[0], POS.brakeFluidReservoir[1] + 0.32, POS.brakeFluidReservoir[2] + 0.06]} edgeColor="#334155" fillColor="#0f172a" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
+          </PartGroup>
+        </>
       )}
     </group>
   );

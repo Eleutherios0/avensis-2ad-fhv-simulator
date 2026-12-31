@@ -2126,3 +2126,418 @@ export function createStampedManifoldHeatShieldGeometry(): THREE.BufferGeometry 
   geo.computeVertexNormals();
   return geo;
 }
+
+
+// ============================================================================
+// PHOTO-VERIFIED 2AD-FHV UNDER-HOOD OEM CAD BUILDERS (b3iAK_1553k / RM01N3E)
+// ============================================================================
+
+/**
+ * True Toyota 2AD-FHV Linear-Solenoid EGR Valve (OEM 25620-26090 / 25620-0R012):
+ * Photo-verified against b3iAK_1553k & mb_avensis_t25_egr_bay_location.jpg!
+ * Local origin = center of the 4-bolt rectangular cast-aluminum flange that bolts flat onto
+ * the FRONT (+Z) face of the intake manifold:
+ *  - Rear (-Z): 4-ear rectangular mounting flange + bolt bosses + rectangular port pocket
+ *  - Front/Right (+X): Horizontal stepped cylindrical black linear-solenoid body + 4 Torx ears + 5-pin plug
+ *  - Top (+Y): Cast 90° exhaust inlet elbow with 3-bolt flange turning rightward (+X) into corrugated pipe 25611-26010!
+ */
+export function createReal2adEgrValveHousingGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+
+  // 1. Cast-aluminum 4-ear rectangular mounting flange (bolts flat onto intake manifold +Z face)
+  const flange = createRoundedBoxGeometry(0.46, 0.34, 0.08, 0.04);
+  flange.translate(0, 0, -0.02);
+  parts.push(flange);
+
+  // 4 Distinct Cast Corner Bolt Ears (matching b3iAK_1553k 02:20!)
+  const ear = new THREE.CylinderGeometry(0.055, 0.055, 0.1, 14);
+  ear.rotateX(Math.PI / 2);
+  for (const [ex, ey] of [
+    [-0.19, 0.13],
+    [0.19, 0.13],
+    [-0.19, -0.13],
+    [0.19, -0.13],
+  ] as const) {
+    const e = ear.clone();
+    e.translate(ex, ey, -0.02);
+    parts.push(e);
+  }
+  ear.dispose();
+
+  // 2. Main cast-aluminum dual-poppet valve chamber housing projecting forward (+Z) & right (+X)
+  const bodyBlock = createRoundedBoxGeometry(0.42, 0.3, 0.34, 0.05);
+  bodyBlock.translate(0.04, 0.01, 0.14);
+  parts.push(bodyBlock);
+
+  // Stepped cylindrical solenoid adapter flange on +X side with 4 Torx mounting ears
+  const adapterCollar = new THREE.CylinderGeometry(0.165, 0.175, 0.14, 22);
+  adapterCollar.rotateZ(Math.PI / 2);
+  adapterCollar.translate(0.30, 0.01, 0.15);
+  parts.push(adapterCollar);
+
+  const torxEar = new THREE.CylinderGeometry(0.032, 0.032, 0.16, 10);
+  torxEar.rotateZ(Math.PI / 2);
+  for (const a of [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]) {
+    const te = torxEar.clone();
+    te.translate(0.31, 0.01 + Math.cos(a) * 0.17, 0.15 + Math.sin(a) * 0.17);
+    parts.push(te);
+  }
+  torxEar.dispose();
+
+  // 3. Cast 90° Top Exhaust Inlet Elbow + 3-Fastener Triangular/Rectangular Mounting Flange (2 nuts + 1 bolt!)
+  const topFlange = createRoundedBoxGeometry(0.38, 0.07, 0.32, 0.03);
+  topFlange.translate(-0.02, 0.19, 0.14);
+  parts.push(topFlange);
+
+  const elbowCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.02, 0.19, 0.14),
+    new THREE.Vector3(-0.02, 0.31, 0.15),
+    new THREE.Vector3(0.12, 0.35, 0.15),
+    new THREE.Vector3(0.28, 0.35, 0.15),
+  ]);
+  parts.push(new THREE.TubeGeometry(elbowCurve, 18, 0.092, 18, false));
+
+  // 3 Hex fastener heads/nuts on top elbow flange (matching b3iAK_1553k 00:48!)
+  const hexNut = new THREE.CylinderGeometry(0.036, 0.036, 0.055, 6);
+  for (const [nx, nz] of [
+    [-0.15, 0.24],
+    [0.11, 0.24],
+    [-0.08, 0.03],
+  ] as const) {
+    const n = hexNut.clone();
+    n.translate(nx, 0.245, nz);
+    parts.push(n);
+  }
+  hexNut.dispose();
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Horizontal Black Cylindrical Linear-Solenoid Actuator Cap + 5-Pin Plug for Toyota EGR Valve 25620-26090
+ * (Mounts directly onto +X face of createReal2adEgrValveHousingGeometry!)
+ */
+export function createReal2adEgrSolenoidCapGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const mainCan = new THREE.CylinderGeometry(0.15, 0.158, 0.44, 24);
+  mainCan.rotateZ(Math.PI / 2);
+  mainCan.translate(0.58, 0.01, 0.15);
+  parts.push(mainCan);
+
+  const endDome = new THREE.CylinderGeometry(0.11, 0.15, 0.09, 24);
+  endDome.rotateZ(-Math.PI / 2);
+  endDome.translate(0.84, 0.01, 0.15);
+  parts.push(endDome);
+
+  // Angled 5-pin waterproof electrical connector tower on top-right of solenoid cap
+  const plugNeck = createRoundedBoxGeometry(0.14, 0.16, 0.13, 0.022);
+  plugNeck.translate(0.75, 0.16, 0.17);
+  parts.push(plugNeck);
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Multi-Rib Stainless Steel Corrugated Bellows Section along any CatmullRomCurve3
+ * (Used on 25611-26010 Front EGR Pipe & DPNR Flex Section!)
+ */
+export function createCorrugatedBellowsOnCurve(
+  curve: THREE.Curve<THREE.Vector3>,
+  uStart: number,
+  uEnd: number,
+  pipeRadius: number,
+  ribs: number = 9
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const baseRing = new THREE.TorusGeometry(pipeRadius * 1.15, pipeRadius * 0.19, 10, 22);
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < ribs; i++) {
+    const u = uStart + ((i + 0.5) / ribs) * (uEnd - uStart);
+    const pt = curve.getPointAt(u);
+    const tan = curve.getTangentAt(u).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(zAxis, tan);
+    const m = new THREE.Matrix4().compose(pt, q, new THREE.Vector3(1, 1, 1));
+    const r = baseRing.clone();
+    r.applyMatrix4(m);
+    parts.push(r);
+  }
+  baseRing.dispose();
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Denso MAP / Boost Pressure Sensor (OEM 89421-20200):
+ * Rectangular stepped body + dual mounting ears + 3-pin grey connector + bottom barbed vacuum nipple!
+ */
+export function createMapSensorGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  parts.push(createRoundedBoxGeometry(0.24, 0.14, 0.2, 0.025));
+  const ear = new THREE.CylinderGeometry(0.042, 0.042, 0.04, 12);
+  for (const sx of [-0.14, 0.14]) {
+    const e = ear.clone();
+    e.translate(sx, -0.04, 0);
+    parts.push(e);
+  }
+  ear.dispose();
+  const plug = createRoundedBoxGeometry(0.16, 0.1, 0.14, 0.018);
+  plug.translate(0, 0.02, 0.14);
+  parts.push(plug);
+  const nipple = new THREE.CylinderGeometry(0.026, 0.032, 0.13, 12);
+  nipple.translate(0, -0.11, 0);
+  parts.push(nipple);
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Iconic White/Cream Inline MAP Vacuum Gas Filter Drum (OEM 90917-11036 — visible right beside EGR valve in b3iAK_1553k!)
+ */
+export function createGasFilterDrumGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const drum = new THREE.CylinderGeometry(0.105, 0.105, 0.14, 22);
+  parts.push(drum);
+  const rim = new THREE.TorusGeometry(0.108, 0.014, 10, 22);
+  rim.rotateX(Math.PI / 2);
+  parts.push(rim);
+  const topNip = new THREE.CylinderGeometry(0.024, 0.028, 0.09, 10);
+  topNip.translate(0, 0.105, 0);
+  parts.push(topNip);
+  const botNip = new THREE.CylinderGeometry(0.024, 0.028, 0.09, 10);
+  botNip.translate(0, -0.105, 0);
+  parts.push(botNip);
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Finned Die-Cast Aluminum EDU (Electronic Driver Unit — OEM 89871-20080 / Denso 131000-1569):
+ * Distinct 7-fin aluminum heatsink body + 3 mounting tabs + twin waterproof multi-pin connector headers!
+ */
+export function createFinnedEduModuleGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  parts.push(createRoundedBoxGeometry(0.32, 0.72, 0.96, 0.04));
+  // 7 prominent vertical cooling fins on inboard (+X) aluminum heatsink face
+  const fin = new THREE.BoxGeometry(0.09, 0.66, 0.036);
+  for (let i = -3; i <= 3; i++) {
+    const f = fin.clone();
+    f.translate(0.18, 0, i * 0.125);
+    parts.push(f);
+  }
+  fin.dispose();
+  // Twin waterproof connector headers at bottom
+  const conn = createRoundedBoxGeometry(0.22, 0.16, 0.34, 0.02);
+  const c1 = conn.clone();
+  c1.translate(0, -0.41, -0.2);
+  const c2 = conn.clone();
+  c2.translate(0, -0.41, 0.2);
+  parts.push(c1, c2);
+  conn.dispose();
+  // 3 mounting ears
+  const ear = createRoundedBoxGeometry(0.06, 0.14, 0.14, 0.02);
+  for (const [ey, ez] of [
+    [0.36, -0.34],
+    [0.36, 0.34],
+    [-0.32, 0.48],
+  ] as const) {
+    const e = ear.clone();
+    e.translate(-0.14, ey, ez);
+    parts.push(e);
+  }
+  ear.dispose();
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Toyota Engine Room Relay & Fuse Box (No.1 82720-05xxx / No.2):
+ * Stepped black ABS lower tub + contoured latched lid with molded strengthening ribs + side harness boots!
+ */
+export function createFuseRelayBoxGeometry(w: number, h: number, d: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const lower = createRoundedBoxGeometry(w * 0.94, h * 0.72, d * 0.94, 0.045);
+  lower.translate(0, -h * 0.14, 0);
+  parts.push(lower);
+  const lid = createRoundedBoxGeometry(w, h * 0.28, d, 0.05);
+  lid.translate(0, h * 0.36, 0);
+  parts.push(lid);
+  // Top stiffening ribs on lid
+  const rib = new THREE.BoxGeometry(w * 0.78, 0.026, 0.045);
+  for (const rz of [-d * 0.25, 0, d * 0.25]) {
+    const r = rib.clone();
+    r.translate(0, h * 0.51, rz);
+    parts.push(r);
+  }
+  rib.dispose();
+  // Side snap latches
+  const latch = createRoundedBoxGeometry(0.05, 0.14, 0.12, 0.015);
+  const l1 = latch.clone();
+  l1.translate(w * 0.51, h * 0.24, 0);
+  const l2 = latch.clone();
+  l2.translate(-w * 0.51, h * 0.24, 0);
+  parts.push(l1, l2);
+  latch.dispose();
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Brown Denso E-VRV Vacuum Regulating Solenoid (OEM 25819-27050):
+ * Square coil block + cylindrical solenoid barrel + round bottom atmospheric breather filter cap + twin vacuum nipples!
+ */
+export function createEvrvSolenoidGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const coil = createRoundedBoxGeometry(0.22, 0.26, 0.22, 0.03);
+  parts.push(coil);
+  const cap = new THREE.CylinderGeometry(0.115, 0.125, 0.12, 20);
+  cap.translate(0, -0.18, 0);
+  parts.push(cap);
+  const plug = createRoundedBoxGeometry(0.13, 0.12, 0.15, 0.018);
+  plug.translate(0, 0.16, 0.06);
+  parts.push(plug);
+  const nip = new THREE.CylinderGeometry(0.024, 0.028, 0.14, 10);
+  nip.rotateZ(Math.PI / 2);
+  const n1 = nip.clone();
+  n1.translate(-0.16, 0.05, 0);
+  const n2 = nip.clone();
+  n2.translate(-0.16, -0.05, 0);
+  parts.push(n1, n2);
+  nip.dispose();
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Realistic Sculpted Toyota OEM Sensor Probe (CKP / CMP / ECT / Oil Pressure / Fuel Temp / IAT2 / A/C Press):
+ * Hex brass nut + O-ring sensing barrel + mounting ear + angled waterproof Denso 2-pin connector!
+ */
+export function createSculptedSensorProbeGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const barrel = new THREE.CylinderGeometry(0.048, 0.042, 0.2, 16);
+  barrel.translate(0, -0.06, 0);
+  parts.push(barrel);
+  const hex = new THREE.CylinderGeometry(0.088, 0.088, 0.065, 6);
+  hex.translate(0, 0.05, 0);
+  parts.push(hex);
+  const conn = createRoundedBoxGeometry(0.11, 0.14, 0.13, 0.02);
+  conn.translate(0, 0.145, 0.02);
+  parts.push(conn);
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Toyota Brake Master Cylinder + Translucent Brake Fluid Reservoir + Black Ribbed Cap (OEM 47201-05xxx)
+ */
+export function createBrakeMasterReservoirGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  // Aluminum master cylinder bore body extending forward (+Z) from vacuum booster
+  const cyl = new THREE.CylinderGeometry(0.16, 0.18, 0.68, 22);
+  cyl.rotateX(Math.PI / 2);
+  cyl.translate(0, -0.32, -0.04);
+  parts.push(cyl);
+  // Twin flared brake-line outlet bosses on -X side of master cylinder
+  const boss = new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10);
+  boss.rotateZ(Math.PI / 2);
+  const b1 = boss.clone();
+  b1.translate(-0.18, -0.32, -0.18);
+  const b2 = boss.clone();
+  b2.translate(-0.18, -0.32, 0.12);
+  parts.push(b1, b2);
+  boss.dispose();
+  // Stepped translucent upper reservoir tank
+  const tank = createRoundedBoxGeometry(0.42, 0.36, 0.56, 0.075);
+  tank.translate(0, 0.04, 0);
+  parts.push(tank);
+  // Raised filler neck + cap
+  const neck = new THREE.CylinderGeometry(0.145, 0.155, 0.12, 22);
+  neck.translate(0, 0.25, 0.06);
+  parts.push(neck);
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Fender-Corner Windshield Washer Fluid Tank + Angled Filler Neck & Flip Cap (OEM 85315-05xxx)
+ */
+export function createWasherTankGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const tank = createRoundedBoxGeometry(0.56, 0.72, 0.62, 0.11);
+  tank.translate(0, -0.25, 0);
+  parts.push(tank);
+  const neckCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.08, 0),
+    new THREE.Vector3(0.06, 0.34, 0.06),
+    new THREE.Vector3(0.08, 0.52, 0.08),
+  ]);
+  parts.push(new THREE.TubeGeometry(neckCurve, 14, 0.105, 18, false));
+  const cap = new THREE.CylinderGeometry(0.128, 0.122, 0.065, 20);
+  cap.translate(0.08, 0.55, 0.08);
+  parts.push(cap);
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+/**
+ * Sculpted Molded Black Plastic Engine Wiring Harness Protector Channel (OEM 82121-05xxx)
+ * Runs across the front (+Z) and driver (+X) side of the 2AD-FHV valve cover with 2 vertical engine-cover mounting studs!
+ */
+export function createEngineHarnessDuctGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  // Front horizontal ribbed plastic cable duct along X = -1.78..+1.88, Y = 3.68, Z = 0.86
+  const frontBar = createRoundedBoxGeometry(3.66, 0.18, 0.22, 0.035);
+  frontBar.translate(0.05, 3.68, 0.86);
+  parts.push(frontBar);
+  // Right-side (+X) curved return duct heading toward firewall / ECU / fuel filter
+  const sideBar = createRoundedBoxGeometry(0.22, 0.18, 1.56, 0.035);
+  sideBar.translate(1.86, 3.64, 0.16);
+  parts.push(sideBar);
+  // 2 iconic steel engine-cover mounting brackets with vertical ball studs (visible in b3iAK_1553k 00:38 & mb_avensis_t25_glow_plugs_busbar_location.jpg!)
+  const studBase = createRoundedBoxGeometry(0.18, 0.05, 0.26, 0.012);
+  const studPin = new THREE.CylinderGeometry(0.028, 0.034, 0.22, 12);
+  const studBall = new THREE.SphereGeometry(0.045, 12, 12);
+  for (const sx of [-0.72, 1.02]) {
+    const sb = studBase.clone();
+    sb.translate(sx, 3.79, 0.94);
+    const sp = studPin.clone();
+    sp.translate(sx, 3.91, 0.98);
+    const sbl = studBall.clone();
+    sbl.translate(sx, 4.02, 0.98);
+    parts.push(sb, sp, sbl);
+  }
+  studBase.dispose();
+  studPin.dispose();
+  studBall.dispose();
+
+  // 4 Piezo injector branch boots + 2-pin connector housings snapping over all 4 cylinder injectors!
+  const connPlug = createRoundedBoxGeometry(0.14, 0.11, 0.16, 0.02);
+  for (const cx of [-1.44, -0.48, 0.48, 1.44]) {
+    const bootCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(cx + 0.08, 3.68, 0.78),
+      new THREE.Vector3(cx + 0.1, 3.96, 0.44),
+      new THREE.Vector3(cx + 0.06, 4.08, 0.14),
+    ]);
+    parts.push(new THREE.TubeGeometry(bootCurve, 12, 0.034, 10, false));
+    const p = connPlug.clone();
+    p.translate(cx + 0.04, 4.08, 0.08);
+    parts.push(p);
+  }
+  connPlug.dispose();
+
+  const merged = mergeStaticGeometries(parts);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}

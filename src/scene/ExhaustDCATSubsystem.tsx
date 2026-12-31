@@ -6,9 +6,11 @@ import { useSimulatorStore } from '../store/useSimulatorStore';
 import { liveSim } from '../engine/liveState';
 import { CYLINDER_X, POS } from '../data/dimensions';
 import {
+  createCorrugatedBellowsOnCurve,
   createOvalMufflerGeometry,
+  createReal2adEgrSolenoidCapGeometry,
+  createReal2adEgrValveHousingGeometry,
   createRoundedBoxGeometry,
-  createSculptedEgrValveGeometry,
   createSculptedFifthInjectorGeometry,
   createStampedManifoldHeatShieldGeometry,
   createTaperedCanisterGeometry,
@@ -236,18 +238,30 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.m
     ]);
     const egrFeedFromExh = new THREE.TubeGeometry(egrFeedFromExhCurve, 24, 0.095, 22, false);
 
+    // Photo-verified 2AD-FHV Front EGR Pipe + 9-Rib Corrugated Stainless Bellows (OEM 25611-26010, b3iAK_1553k 00:38-01:58!)
+    // Runs horizontally from EGR Valve top-elbow (+X from X=-0.50) across the front of the intake manifold,
+    // then curves via stainless corrugated bellows on the +X (battery/Cyl #4) side into the cylinder-head EGR gallery!
     const egrPipeCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(POS.egrCooler[0] - 0.58, POS.egrCooler[1] + 0.08, POS.egrCooler[2]),
-      new THREE.Vector3(-2.58, 2.62, -0.58),
-      new THREE.Vector3(-2.58, 2.94, 0.88),
-      new THREE.Vector3(-1.95, 3.02, 1.48),
-      new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
-      new THREE.Vector3(-1.05, POS.intakeManifold[1] + 0.06, POS.intakeManifold[2]),
+      new THREE.Vector3(POS.egrValve[0] + 0.22, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.15),
+      new THREE.Vector3(0.45, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.14),
+      new THREE.Vector3(1.28, POS.egrValve[1] + 0.33, POS.egrValve[2] + 0.1),
+      new THREE.Vector3(1.68, POS.egrValve[1] + 0.24, 1.12),
+      new THREE.Vector3(1.82, POS.egrValve[1] + 0.04, 0.72),
     ]);
-    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 56, 0.1, 22, false);
-    const egrMotorBody = createSculptedEgrValveGeometry();
-    const egrPintle = new THREE.CylinderGeometry(0.08, 0.12, 0.24, 20);
-    const egrSootPlug = new THREE.CylinderGeometry(0.1, 0.1, 0.52, 16);
+    const egrPipe = new THREE.TubeGeometry(egrPipeCurve, 56, 0.088, 22, false);
+    const egrPipeCorrugations = createCorrugatedBellowsOnCurve(egrPipeCurve, 0.56, 0.86, 0.088, 9);
+    // Rear head-gallery return conduit linking rear water-cooled 5-layer EGR cooler to the +X head passage
+    const egrCoolerToHeadCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(POS.egrCooler[0] + 0.55, POS.egrCooler[1] + 0.12, POS.egrCooler[2]),
+      new THREE.Vector3(0.75, 2.52, -1.25),
+      new THREE.Vector3(1.75, 2.66, -0.78),
+    ]);
+    const egrCoolerToHeadPipe = new THREE.TubeGeometry(egrCoolerToHeadCurve, 28, 0.085, 18, false);
+    const egrMotorBody = createReal2adEgrValveHousingGeometry();
+    const egrSolenoidCap = createReal2adEgrSolenoidCapGeometry();
+    const egrGasketPlate = createRoundedBoxGeometry(0.48, 0.36, 0.024, 0.025);
+    const egrPintle = new THREE.CylinderGeometry(0.068, 0.105, 0.22, 20);
+    const egrSootPlug = new THREE.CylinderGeometry(0.095, 0.095, 0.42, 16);
 
     // 5. HIGH-DETAIL 5TH EXHAUST FUEL ADDITION INJECTOR (23710-26010) SEATED ON CYL #4 EXHAUST PORT BOSS!
     // Shows: HP3 steel fuel line -> Banjo top collar -> Solenoid + U-Clip -> 2-Bolt Water-Cooled Oval Flange ->
@@ -368,7 +382,11 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.m
       egrFeedFromExh,
       egrPipeCurve,
       egrPipe,
+      egrPipeCorrugations,
+      egrCoolerToHeadPipe,
       egrMotorBody,
+      egrSolenoidCap,
+      egrGasketPlate,
       egrPintle,
       egrSootPlug,
       fifthBody,
@@ -594,14 +612,14 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.m
             })}
           </group>
         </group>
-        {/* Rear VNT Vacuum Reservoir ("Бочонок") + Vacuum Hose to Mushroom Actuator (PjgCcV9NBBM / TGoSxVU-nSk) */}
+        {/* Rear VNT Vacuum Reservoir ("Бочонок", center-rear behind valve cover per mb_avensis_t25_egr_bay_location.jpg!) */}
         <WireMesh
           geometry={geos.vacReservoirCan}
-          position={[1.52, 3.08, -2.02]}
+          position={POS.vacuumReservoirTank}
           rotation={[0, 0, Math.PI / 2]}
           edgeColor={(faults.vacuumLeakRatio ?? 0) > 0.25 ? '#ff2e4c' : '#38bdf8'}
           fillColor="#0f172a"
-          fillOpacity={0.55}
+          fillOpacity={0.62}
           faultLevel={faults.vacuumLeakRatio ?? 0}
           clippingPlanes={clippingPlanes}
         />
@@ -612,12 +630,12 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.m
           faultLevel={faults.vacuumLeakRatio ?? 0}
           clippingPlanes={clippingPlanes}
         />
-        <mesh ref={vacLeakRingRef} geometry={geos.vacLeakRing} position={[1.52, 3.08, -2.02]} visible={false}>
+        <mesh ref={vacLeakRingRef} geometry={geos.vacLeakRing} position={POS.vacuumReservoirTank} visible={false}>
           <meshBasicMaterial color="#38bdf8" transparent opacity={0.8} depthWrite={false} />
         </mesh>
       </PartGroup>
 
-      {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER WITH COOLING FINS + BYPASS VSV + STAINLESS PIPE */}
+      {/* 3. REAR-LEFT (-X, -Z) 5-LAYER WATER-COOLED EGR COOLER + FRONT STAINLESS CORRUGATED PIPE (25611-26010) */}
       <PartGroup partId="egr_cooler" badgeOffset={[POS.egrCooler[0], POS.egrCooler[1] + 0.52, POS.egrCooler[2]]} showBadgeWhenRealCase overrideFaultActive={faults.egrPassageClogRatio > 0.35}>
         <WireMesh
           geometry={geos.egrCoolerCan}
@@ -641,19 +659,27 @@ export const ExhaustDCATSubsystem: React.FC<ExhaustDCATSubsystemProps> = React.m
           clippingPlanes={clippingPlanes}
         />
         <WireMesh geometry={geos.egrFeedFromExh} edgeColor="#c084fc" fillOpacity={0.26} tempC={exhManifoldTempC * 0.85} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.egrPipe} edgeColor="#e9d5ff" fillColor="#3b0764" fillOpacity={0.24} tempC={coolantThermalC + 22} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
-        <PipeEndFittings curve={geos.egrPipeCurve} pipeRadius={0.1} style="flange" color="#d8b4fe" clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrCoolerToHeadPipe} edgeColor="#c084fc" fillOpacity={0.26} tempC={coolantThermalC + 26} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrPipe} edgeColor="#e2e8f0" fillColor="#475569" fillOpacity={0.45} tempC={coolantThermalC + 22} faultLevel={faults.egrPassageClogRatio * 0.8} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.egrPipeCorrugations} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.65} tempC={coolantThermalC + 22} clippingPlanes={clippingPlanes} />
+        <PipeEndFittings curve={geos.egrPipeCurve} pipeRadius={0.088} style="flange" color="#cbd5e1" clippingPlanes={clippingPlanes} endOnly />
       </PartGroup>
 
-      {/* 4. FRONT-LEFT (-X, +Z) DUAL-VALVE LINEAR-SOLENOID EGR VALVE + CARBON PASSAGE PLUG */}
-      <PartGroup partId="egr_valve" badgeOffset={[POS.egrValve[0], POS.egrValve[1] + 0.62, POS.egrValve[2]]} showBadgeWhenRealCase overrideFaultActive={egrClogged}>
+      {/* 4. PHOTO-VERIFIED FRONT-MOUNTED 25620-26090 DUAL-VALVE LINEAR-SOLENOID EGR VALVE (4-BOLT RECTANGULAR FLANGE + HORIZONTAL BLACK SOLENOID!) */}
+      <PartGroup partId="egr_valve" badgeOffset={[POS.egrValve[0] + 0.2, POS.egrValve[1] + 0.68, POS.egrValve[2] + 0.15]} showBadgeWhenRealCase overrideFaultActive={egrClogged}>
         <group position={POS.egrValve}>
-          <WireMesh geometry={geos.egrMotorBody} edgeColor={egrClogged ? '#ff2e4c' : '#a855f7'} fillColor="#581c87" fillOpacity={0.34} faultLevel={Math.max(faults.egrPassageClogRatio, faults.egrStuckOpen)} selected={selectedPartId === 'egr_valve'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-          <group ref={egrPintleRef} position={[0, -0.22, 0]}>
-            <WireMesh geometry={geos.egrPintle} edgeColor="#e9d5ff" fillColor="#a855f7" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
+          {/* Stamped 4-hole Steel Mounting Gasket (25629-26010) against Intake Manifold front face */}
+          <WireMesh geometry={geos.egrGasketPlate} position={[0, 0, -0.07]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
+          {/* Cast-Aluminum 4-Ear Valve Body + 90° Top Inlet Elbow */}
+          <WireMesh geometry={geos.egrMotorBody} edgeColor={egrClogged ? '#ff2e4c' : '#cbd5e1'} fillColor="#475569" fillOpacity={0.56} faultLevel={Math.max(faults.egrPassageClogRatio, faults.egrStuckOpen)} selected={selectedPartId === 'egr_valve'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          {/* Iconic Horizontal Black Cylindrical Linear-Solenoid Cap (+X side, 4 Torx screws & 5-pin plug!) */}
+          <WireMesh geometry={geos.egrSolenoidCap} edgeColor={egrClogged ? '#f87171' : '#a855f7'} fillColor="#0f172a" fillOpacity={0.72} faultLevel={Math.max(faults.egrPassageClogRatio, faults.egrStuckOpen)} selected={selectedPartId === 'egr_valve'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
+          {/* Animated Internal Dual-Poppet Valve Stem */}
+          <group ref={egrPintleRef} position={[0.04, 0.01, 0.06]} rotation={[0, 0, Math.PI / 2]}>
+            <WireMesh geometry={geos.egrPintle} edgeColor="#e9d5ff" fillColor="#a855f7" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
           </group>
           {faults.egrPassageClogRatio > 0.25 && (
-            <mesh geometry={geos.egrSootPlug} position={[0.12, -0.18, -0.24]} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh geometry={geos.egrSootPlug} position={[0.0, 0.0, -0.18]} rotation={[Math.PI / 2, 0, 0]}>
               <meshStandardMaterial color="#141110" roughness={0.95} transparent opacity={Math.min(0.95, faults.egrPassageClogRatio)} clippingPlanes={clippingPlanes} />
             </mesh>
           )}

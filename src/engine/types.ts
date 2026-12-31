@@ -129,7 +129,7 @@ export const DEFAULT_ENGINE_CONTROLS: EngineControls = {
   handbrake: false,
   headlightsOn: false,
   hazardsOn: false,
-  hoodOpen: false,
+  hoodOpen: true,
 };
 
 export type DamagePartId = 'valvetrain' | 'gearbox' | 'clutch' | 'headGasket' | 'turbo' | 'brakes';
