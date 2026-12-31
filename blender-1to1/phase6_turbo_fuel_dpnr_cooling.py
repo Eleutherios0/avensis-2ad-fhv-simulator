@@ -1,5 +1,5 @@
 """
-Phase 6: 1:1 Air Induction, IHI RHF4V VNT Turbocharger, Front Bar-and-Plate Intercooler,
+Phase 6: 1:1 Air Induction, Water-Cooled IHI RHF5V (VB13/VB15) VNT Turbocharger, Front Bar-and-Plate Intercooler,
 Cast-Aluminum Intake Manifold, Photo-Verified Horizontal Water-Cooled EGR Cooler,
 Denso HP3 1,800-Bar Common-Rail & 4 Piezo Injectors (23670-0R040), 5th Exhaust Injector,
 Vertical DPNR 4-Way Catalyst, Differential Pressure Sensor & Pipes, Full 3.6m Underbody Exhaust
@@ -7,7 +7,7 @@ Vertical DPNR 4-Way Catalyst, Differential Pressure Sensor & Pipes, Full 3.6m Un
 
 Photo-verified against:
   - ig_buscapiezas_2adfhv (horizontal rectangular water-cooled EGR cooler bolted directly beneath rear 4-to-1 exhaust manifold!)
-  - yt_nkrT_7cDoXI & yt_sjlZlb-Suvk (360° IHI RHF4V VNT turbocharger scrolls, vacuum actuator & oil pipes)
+  - yt_nkrT_7cDoXI & yt_sjlZlb-Suvk & yt_EJK3mGRQ5dI (360° water-cooled IHI RHF5V VNT turbocharger scrolls, vacuum actuator & oil/coolant pipes)
   - yt_7FKg8fccmO0 (Avensis T25 front lower intercooler & charge pipes)
   - yt_DPAMFMIPVFE & yt_pA_xbPHOPmg (2AD-FHV 177hp aluminum intake manifold, diesel throttle, linear EGR valve & corrugated pipe)
   - yt_pfX6oLti6-A (MB Avensis 2.2 D-CAT 4 piezo injectors, rail, steel lines & HP3 pump)
@@ -46,7 +46,7 @@ def build_phase6_all_subsystems():
     created = []
 
     # ==========================================================================
-    # 1. AIR INDUCTION, IHI RHF4V VNT TURBO, INTERCOOLER, INTAKE & HORIZONTAL EGR COOLER
+    # 1. AIR INDUCTION, IHI RHF5V WATER-COOLED VNT TURBO, INTERCOOLER, INTAKE & HORIZONTAL EGR COOLER
     # ==========================================================================
     # 1A. +X Ribbed Air Cleaner Box, Snorkel, Hot-Wire MAF Sensor & Corrugated Turbo Inlet Duct
     bm_air = bmesh.new()
@@ -71,7 +71,7 @@ def build_phase6_all_subsystems():
     cad.sweep_profile_along_path(bm_duct, pcv_pts, cad.profile_circle(0.009, 12))
     created.append(cad.new_mesh_obj("Intake_Corrugated_TurboDuct_PCV", bm_duct, col_turbo, "MAT_Rubber_EPDM"))
 
-    # 1B. Rear Cast-Iron 4-to-1 Exhaust Manifold & IHI RHF4V VNT Turbocharger (nkrT_7cDoXI!)
+    # 1B. Rear Cast-Iron 4-to-1 Exhaust Manifold & Water-Cooled IHI RHF5V VNT Turbocharger (nkrT_7cDoXI / EJK3mGRQ5dI!)
     bm_exm = bmesh.new()
     for cx in CYL_X:
         r_pts = cad.catmull_rom_chain([S(cx, 2.68, -1.18), S(cx * 0.65, 2.48, -1.68), S(0.42, 2.28, -1.88)], 6)
@@ -91,6 +91,7 @@ def build_phase6_all_subsystems():
     # Turbo Oil Return Drain Line into Upper Crankcase
     oil_ret = cad.catmull_rom_chain([S(0.56, 1.85, -1.92), S(0.48, 0.85, -1.55), S(0.42, 0.15, -1.18)], 6)
     cad.sweep_profile_along_path(bm_cmp, oil_ret, cad.profile_circle(0.008, 12))
+    # Note: 2AD-FHV OEM turbo is water-cooled IHI RHF5V (1AD-FTV uses oil-cooled RHF4V); mesh name retained for glTF compat
     created.append(cad.new_mesh_obj("Turbo_IHI_RHF4V_Compressor_VNT_Actuator", bm_cmp, col_turbo, "MAT_Cast_Aluminum"))
 
     # 1C. Front Bar-and-Plate Charge-Air Intercooler + Hot & Cold Boost Pipes (7FKg8fccmO0!)

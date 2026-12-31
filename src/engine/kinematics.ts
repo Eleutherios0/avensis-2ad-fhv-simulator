@@ -5,9 +5,11 @@ import type { CylinderKinematics, GearSelection, StrokePhase } from './types';
  * Bore: 86.0 mm | Stroke: 96.0 mm (crank radius r = 48.0 mm) | Rod length l = 152.0 mm
  * Compression ratio: 15.8 : 1 (stepless bowl-in-piston with Ni-Resist top groove & oil cooling gallery)
  * Firing order: 1 - 3 - 4 - 2
- * Valve timing (NCF288E p.1181):
+ * Valve timing (Authoritative Avensis T25 ADT251 NCF288E p.71 / 288EG03Y polar diagram & table):
  *   Intake:  opens 2° BTDC (358°), closes 31° ABDC (571°) -> duration 213°
  *   Exhaust: opens 51° BBDC (129°), closes 2° ATDC (362°) -> duration 233° (4° overlap)
+ *   (Note: Corolla/Auris E150 OEM training slide EJK3mGRQ5dI prints IN 5°/51°, EX 31°/2°;
+ *    we keep the primary Avensis T25 NCF288E p.71 diagram values here as authoritative for ADT251.)
  */
 export const BORE_M = 0.086;
 export const STROKE_M = 0.096;

@@ -313,7 +313,7 @@ def setup_studio_and_render_previews() -> list[str]:
                 "07_Fuel_HP3_CommonRail_Piezo",
             ],
         },
-        # 7. Rear Hot-Side 2AD-FHV View (4-to-1 Manifold, Horizontal Water-Cooled EGR Cooler, IHI RHF4V VNT Turbo, 5th Inj & DPNR!)
+        # 7. Rear Hot-Side 2AD-FHV View (4-to-1 Manifold, Horizontal Water-Cooled EGR Cooler, IHI RHF5V VNT Turbo, 5th Inj & DPNR!)
         {
             "file": "preview_07_rear_turbo_egr_cooler_dpnr.png",
             "pos": (-0.75, 0.92, 0.46),

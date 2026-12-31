@@ -275,7 +275,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     teardownOrder: 5,
     explodeVector: [2.1, 0.9, -1.8],
     functionSummary:
-      'OEM 23710-26010/26011 (7.1–7.9 Ω @20°C, 29 N·m, ECM pin FIV B32-105) fed by HP3 <=1.0 MPa port (~25 cm³/10s @0.29 MPa). Fires rich spikes every 1–2 min even at warm idle for NOx reduction, plus >600°C PM & 650–700°C SOx regen.',
+      'OEM 23710-26010/26011 Double Slit-nozzle injector (7.1–7.9 Ω @20°C, gasoline-injector-type solenoid actuation, 29 N·m, ECM pin FIV B32-105) fed at ~1.0 MPa (10.2 kgf/cm²) from the HP3 feed pump portion. Because injected fuel does not burn below 550°C substrate temp, ECU uses in-cylinder Post Injection to pre-heat DPNR before firing 5th-injector PM (>600°C) & SOx (650–700°C) regen, plus rich spikes every 1–2 min for NOx reduction.',
     faultSymptoms: [
       'Clogged nozzle or coked 25–30 cm exhaust port channel pushes FB > 1.4 (P1386 @ >=1.99, 80 km/h limp)',
       'Stuck open causes thick white smoke, AFR < 12.0:1, and DPNR > 800°C runaway',
@@ -300,7 +300,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     ],
     relatedSensors: ['DPF Diff Pressure (Vp = 0.75 + 0.039×ΔP)', 'EGT B1S1/B1S2', 'Planar A/F (1.8–3.4 Ω)'],
     repairGuidance:
-      'DO NOT cut or replace DPNR on negative-ΔP P2002! Install wide Pipe No.1 kit (25706-26010) + sensor (89480-20030) and run TSB Step 9B (>600°C). Always use Low-SAPS ACEA C2 5W-30 oil to prevent permanent ash plugging.',
+      'DO NOT cut or replace DPNR on negative-ΔP P2002! OEM 1-trip P2002 triggers on ΔP > threshold for >10 s OR failure of EGT to rise during regen (Thermal Degradation Record). Install wide Pipe No.1 kit (25706-26010) + sensor (89480-20030) and run TSB Step 9B (>600°C). If DPNR is replaced, run IT-II/Techstream Catalyst Record Clear (or Transfer on ECU swap) to avoid P1601 Catalyst Memory Error. Always use Low-SAPS ACEA C2 5W-30 oil.',
     realCaseStatus: 'warning',
     realCaseNote: 'Regen aborted at 522°C by false negative ΔP; Step 9B proves core heats >600°C cleanly.',
   },
@@ -313,7 +313,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     teardownOrder: 6,
     explodeVector: [-1.9, 2.1, 1.8],
     functionSummary:
-      'OEM 25620-26090/0R012 twin-poppet pressure-balanced linear solenoid (coil 6.5–7.5 Ω, sensor 3.5–6.5 kΩ, Close Learn 3.5–4.5V, 24 N·m). Healthy warm idle open EGR drops fresh MAF to 2.8–5.2 g/s (RM01N3E TIM_05)!',
+      'OEM 25620-26090/0R012 18.8 mm (vs 14.5 mm on 1AD-FTV) twin-poppet pressure-balanced linear solenoid (coil 6.5–7.5 Ω, sensor 3.5–6.5 kΩ, Close Learn 3.5–4.5V, 24 N·m). Healthy warm idle open EGR drops fresh MAF to 2.8–5.2 g/s (RM01N3E TIM_05)!',
     faultSymptoms: [
       '3 hidden breather ports under valve clog shut -> idle MAF stays high (13.16 g/s!) despite 89.8% EGR command (P0400)',
       'Stuck open poppet (fails light-tightness check) causes black smoke and idle stall',
@@ -367,12 +367,12 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
   // Order 7: VNT Turbocharger & Exhaust Manifold
   {
     id: 'vnt_turbo',
-    name: 'IHI VB13/VB15 Water+Oil-Cooled VNT Turbo (E-VRV Vacuum)',
+    name: 'IHI RHF5V (VB13/VB15) Water+Oil-Cooled VNT Turbo (E-VRV Vacuum)',
     subsystem: 'intake_turbo',
     teardownOrder: 7,
     explodeVector: [-1.1, 0.3, -2.7],
     functionSummary:
-      'OEM 17201-26010/0R020 water-and-oil-cooled variable-nozzle turbocharger driven on Avensis T25 ADT251 by a vacuum diaphragm & E-VRV duty solenoid (VN B32-84, 11.1–12.5 Ω; idle vacuum 42.2 kPa, rod travel 5.5 -> 2.0 mm).',
+      'OEM IHI RHF5V (17201-26010/0R020, VB13/VB15) water-and-oil-cooled variable-nozzle turbocharger (unlike oil-cooled RHF4V on 1AD-FTV), driven on Avensis T25 ADT251 by a vacuum diaphragm & E-VRV duty solenoid (VN B32-84, 11.1–12.5 Ω; idle vacuum 42.2 kPa, rod travel 5.5 -> 2.0 mm).',
     faultSymptoms: [
       'Carbon-seized unison ring causes P0299 underboost / P0234 overboost (or clogged E-VRV filter)',
       'Turbine shaft play exceeding axial 0.08 mm or radial 0.110 mm passes oil into intercooler',
@@ -454,7 +454,7 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     teardownOrder: 8,
     explodeVector: [0.0, 3.2, 0.2],
     functionSummary:
-      'OEM 23670-26011/29105/0R040 (Denso 295900-0010/0110). Internal Piezo Stack -> Piston #1/#2 -> 3-Way Valve -> Needle (0.9–1.1 MΩ bleed resistor). At warm idle, ECM activates IDLO (B32-62 -> EDU IJEN, 4.8V) to soften piezo voltage and clatter!',
+      'OEM 23670-26011/29105/0R040 (Denso 295900-0010/0110) 10-hole Piezo nozzle (max 180 MPa, vs 6-hole 170 MPa solenoid on 1AD-FTV). Internal Piezo Stack -> Piston #1/#2 -> 3-Way Valve -> Needle (0.9–1.1 MΩ bleed resistor). At warm idle, ECM activates IDLO (B32-62 -> EDU IJEN, 4.8V) to soften piezo voltage and clatter! Uncoded/wrong 30-digit QR codes trigger P1601 (Injector Memory Error).',
     faultSymptoms: [
       'Insulation breakdown (<300 MΩ @ 250V megohmmeter to body) shuts down EDU with P0200 / P1238',
       'Internal back-leakage causes hard hot/cold starts & P0093 without external drips; trim > ±3.0 mm³/st',

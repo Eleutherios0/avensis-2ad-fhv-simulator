@@ -1734,6 +1734,10 @@ export function stepEngineSimulation(
     (diffSensorCorrupted || fifthInjBlocksRegen || trueCoreOverloaded);
 
   const regenActiveHealthy = regenRequested && !dpfRegenAborted;
+  // OEM 2-stage PM regen (Toyota AD Training EJK3mGRQ5dI):
+  // Stage 1: in-cylinder Post Injection heats DPNR substrate up to >=550°C burn threshold
+  // (below 550°C, 5th-injector fuel does not oxidize).
+  // Stage 2: Double Slit-nozzle 5th injector (~1.0 MPa from HP3 feed pump) burns PM >600°C.
   const fifthInjectorDosing =
     fifthLeak > 0.25 ||
     noxRichSpikeActive ||
@@ -1772,7 +1776,7 @@ export function stepEngineSimulation(
   const currentB1S2C = paused ? runtime.currentB1S2C : lerp(runtime.currentB1S2C, targetB1S2, b1s2Alpha);
   const regenThermalProgress = clamp((currentB1S2C - 480) / 170, 0, 1);
 
-  // --- 5B. REALISTIC MULTI-ZONE DIESEL THERMAL PHYSICS (7.3L Coolant + Aluminum Block + 5.9L Oil) ---
+  // --- 5B. REALISTIC MULTI-ZONE DIESEL THERMAL PHYSICS (7.3L Coolant + Aluminum Block + 5.9L Service / 6.7L Dry Oil) ---
   // Idle 20->82°C takes ~8–10 min (~0.11 °C/s); Driving 20->86°C takes ~3–4 min (~0.30–0.45 °C/s);
   // Engine OFF cools very slowly (~1.5–2°C/min, tau ~30–40 min) and thermostat holds 84–89°C rock steady!
   const ambientC = 20;
@@ -1989,10 +1993,10 @@ export function stepEngineSimulation(
   ) {
     const p2002Note =
       faults.diffPressurePipe1Clog > 0.45
-        ? 'Negative ΔP signature (TSB EG-0170T-0311-EN Pipe No.1 plug + sensor drift). Install 25706-26010 wide pipe & 89480-20030 sensor.'
+        ? 'Negative ΔP signature (TSB EG-0170T-0311-EN Pipe No.1 plug + sensor drift). 1-trip P2002 also triggers when EGT fails to rise during regen (Thermal Degradation Record). Install 25706-26010 wide pipe & 89480-20030 sensor; run Catalyst Record Clear only if replacing DPNR.'
         : faults.fifthInjectorFault > 0.45
-        ? `5th Injector clogged (Exhaust Fuel Addition FB = ${exhaustFuelAdditionFb} > 1.4). Ream 25–30 cm port channel.`
-        : 'High positive ΔP across NSR+DPNR catalyst core (soot/ash).';
+        ? `5th Injector clogged (Exhaust Fuel Addition FB = ${exhaustFuelAdditionFb} > 1.4; substrate stays below 550°C burn threshold). Ream 25–30 cm port channel & inspect Double Slit-nozzle.`
+        : 'High positive ΔP (>threshold for >10 s, 1-trip logic) across NSR+DPNR catalyst core (soot/ash).';
     activeDtcs.push({
       code: 'P2002',
       title: 'Particulate Trap Efficiency Below Threshold (Bank 1)',
@@ -2061,11 +2065,11 @@ export function stepEngineSimulation(
 
   if ((faults.piezoUncodedOrDoubleWasher ?? 0) > 0.35) {
     activeDtcs.push({
-      code: 'INJ-CODE',
-      title: 'Uncoded 30-Digit Piezo IDs / Double 3.0mm Copper Washer Fault',
+      code: 'P1601',
+      title: 'EEPROM Error — Uncoded 30-Digit Piezo IDs / Double 3.0mm Washer Trap',
       severity: 'warning',
-      system: 'Denso G2P Piezo (23670-0R040)',
-      note: 'Weak low-end torque & rough trims! Code all 4 injector 30-digit compensation IDs in Techstream (GDqpOX4VV8A) and verify single 3.0mm OEM washer + milled bore seat (Tw3sUeFnCb8 / pfX6oLti6-A).',
+      system: 'Denso G2P Piezo (23670-0R040) / ECM',
+      note: 'Check Techstream DATA LIST: Injector Memory Error & Catalyst Memory Error (1-trip P1601 per OEM EJK3mGRQ5dI). Code all 4 injector 30-digit compensation IDs (GDqpOX4VV8A) and verify single 3.0mm OEM washer + milled bore seat (Tw3sUeFnCb8 / pfX6oLti6-A).',
     });
   }
 

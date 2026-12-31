@@ -825,3 +825,19 @@ Cəmi **134 ədəd** rəsmi zavod sxemi və real-həyat mexanik foto-kadrı topl
 | `yt_cH9eeqqj_ZY_25_automobile_avensis_1.jpg` | [`cH9eeqqj_ZY`](https://www.youtube.com/watch?v=cH9eeqqj_ZY) | Андраник | Крышки(заглушки) омывателя фар. Тойота авенсис Т25 #ремонттойота #automobile #avensis *(transkript: `ru`, 520 simvol)* |
 | `yt_vN4C4ZGW-Hk_avensis_t_25_2_0_1.jpg` | [`vN4C4ZGW-Hk`](https://www.youtube.com/watch?v=vN4C4ZGW-Hk) | Юрій Кріль | Диагностика опоры стойки передней Avensis T 25 дизель 2.0.ОПОРУ ПОД ЗАМЕНУ! |
 | `yt_SJtvZR6MGqE_2_toyota_rav_4_2_2d_2a_1.jpg`, `yt_SJtvZR6MGqE_2_toyota_rav_4_2_2d_2a_2.jpg` | [`SJtvZR6MGqE`](https://www.youtube.com/watch?v=SJtvZR6MGqE) |  | Установка дополнительного 2-х микронного фильтра на Toyota RAV 4 2.2d, 2ADFHV |
+
+---
+
+## 12. Toyota OEM Texniki Təlim Slaydları — `EJK3mGRQ5dI` (`AD Series Engine: 1AD-FTV / 2AD-FHV` — 9 OEM Slayd)
+
+| Fayl | Mənbə Video | Təsvir |
+|---|---|---|
+| [`yt_EJK3mGRQ5dI_oem_2ad_fhv_specs_table_1.jpg`](./youtube-mega-archive/01-engine-core-head-gasket/yt_EJK3mGRQ5dI_oem_2ad_fhv_specs_table_1.jpg) | `EJK3mGRQ5dI` (`00:56`) | `1AD-FTV` vs `2AD-FHV` vs Avensis `2AD-FTV/FHV` zavod spesifikasiyası (`15.8:1`, `130 kW`, `400 N·m`, `6.7 L` quru yağ) |
+| [`yt_EJK3mGRQ5dI_oem_2ad_fhv_vs_1ad_components_2.jpg`](./youtube-mega-archive/01-engine-core-head-gasket/yt_EJK3mGRQ5dI_oem_2ad_fhv_vs_1ad_components_2.jpg) | `EJK3mGRQ5dI` (`01:08`) | `2AD-FHV` komponent cədvəli (`IHI RHF5V` su soyuduculu turbo, 10-deşikli Piezo, Discharge Valve, `18.8 mm` EGR, `NSR+DPNR`, Fuel Cooler yoxdur) |
+| [`yt_EJK3mGRQ5dI_oem_2ad_fhv_features_cutaway_3.jpg`](./youtube-mega-archive/01-engine-core-head-gasket/yt_EJK3mGRQ5dI_oem_2ad_fhv_features_cutaway_3.jpg) | `EJK3mGRQ5dI` (`01:32`) | `AD` mühərriki OEM kəsik sxemi: Scissors Gear balans valları, OAP muftalı alternator şkivi, HLA, `180 MPa` |
+| [`yt_EJK3mGRQ5dI_oem_nsr_dpnr_converter_4.jpg`](./youtube-mega-archive/04-dpnr-5th-injector-exhaust/yt_EJK3mGRQ5dI_oem_nsr_dpnr_converter_4.jpg) | `EJK3mGRQ5dI` (`01:56`) | `1AD-FTV (DOC+DPF)` vs `2AD-FHV (NSR+DPNR)` ikili monolit katalizator sxemi |
+| [`yt_EJK3mGRQ5dI_oem_5th_injector_port4_double_slit_5.jpg`](./youtube-mega-archive/04-dpnr-5th-injector-exhaust/yt_EJK3mGRQ5dI_oem_5th_injector_port4_double_slit_5.jpg) | `EJK3mGRQ5dI` (`02:20`) | 4-cü çıxış portundakı 5-ci injektor, `HP3` qidalandırma borusu, `~1 MPa` (`10.2 kgf/cm²`) və `Double Slit-nozzle` sxemi |
+| [`yt_EJK3mGRQ5dI_oem_5th_injector_macro_nozzle_6.jpg`](./youtube-mega-archive/04-dpnr-5th-injector-exhaust/yt_EJK3mGRQ5dI_oem_5th_injector_macro_nozzle_6.jpg) | `EJK3mGRQ5dI` (`02:46`) | 5-ci egzoz injektorunun tam gövdə və `Double Slit-nozzle` makro fotosu |
+| [`yt_EJK3mGRQ5dI_oem_pm_regen_post_plus_5th_7.jpg`](./youtube-mega-archive/04-dpnr-5th-injector-exhaust/yt_EJK3mGRQ5dI_oem_pm_regen_post_plus_5th_7.jpg) | `EJK3mGRQ5dI` (`03:08`) | 2-mərhələli PM regenerasiya qrafiki: `Post Injection` (`≥550°C`) → `Exhaust Port Injection` (5-ci injektor) |
+| [`yt_EJK3mGRQ5dI_oem_p2002_detection_logic_8.jpg`](./youtube-mega-archive/04-dpnr-5th-injector-exhaust/yt_EJK3mGRQ5dI_oem_p2002_detection_logic_8.jpg) | `EJK3mGRQ5dI` (`03:32`) | `DTC P2002` 1-trip məntiqi: `ΔP > hədd (>10 san)` və `DPF/DPNR Thermal Degradation Record` |
+| [`yt_EJK3mGRQ5dI_oem_p1601_eeprom_datalist_9.jpg`](./youtube-mega-archive/07-electrical-alternator-starter-ecu/yt_EJK3mGRQ5dI_oem_p1601_eeprom_datalist_9.jpg) | `EJK3mGRQ5dI` (`04:56`) | `DTC P1601` (EEPROM Error) — Techstream `DATA LIST`: `Injector Memory Error` & `Catalyst Memory Error` |

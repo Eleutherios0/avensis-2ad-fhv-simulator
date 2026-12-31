@@ -18,8 +18,10 @@
 | Block & Cylinder Head | Open-deck die-cast aluminum alloy block (cast-iron liners), aluminum DOHC 16V head | Lightweight thermal expansion characteristics |
 | Valvetrain | 16 valves (4/cyl), roller rocker arms with hydraulic lash adjusters (HLA) | Dual camshafts driven at $0.5\times$ crank speed |
 | Timing Drive | Primary/secondary **timing chain** with hydraulic tensioner + gear drive to HP pump & cams | Alignment marks on yellow/gold links |
-| Balance Mechanism | **Twin gear-driven balance shafts** in lower block | Counter-rotating at $2\times$ crank speed to cancel secondary 4-cylinder vibration |
-| Rated Output (Avensis T25) | 130 kW (177 PS / 175 hp) @ 3,600 RPM; 400 Nm @ 2,000–2,600 RPM | High-output piezo D-CAT variant |
+| Balance Mechanism | **Twin gear-driven balance shafts** with **Scissors Gear** in lower block | Counter-rotating at $2\times$ crank speed to cancel secondary 4-cylinder vibration |
+| Oil Capacity | **5.9 L** (service w/ filter) / **6.7 L** (dry fill, OEM `EJK3mGRQ5dI`) | Use Low-SAPS ACEA C2 5W-30; element-replacing oil filter; oil reminder `30,000 km` or soot limit |
+| Valve Timing (`NCF288E p.71`) | Intake: **2° BTDC – 31° ABDC**; Exhaust: **51° BBDC – 2° ATDC** | Authoritative Avensis T25 `ADT251` polar diagram `288EG03Y` *(note: Corolla/Auris slide `EJK3mGRQ5dI` prints IN 5°/51°, EX 31°/2°)* |
+| Rated Output (Avensis T25) | 130 kW (177 PS / 175 hp) @ 3,600 RPM; 400 Nm @ 2,000–2,600 RPM | High-output 10-hole piezo (`180 MPa` max) D-CAT variant; **without fuel cooler**; alternator pulley with overrunning clutch (OAP) |
 | Cooling System | Pressurized liquid cooling, wax thermostat (82°C opening; normal operating **86–92 °C**) | Owner vehicle verified **89 °C** under load (Healthy) |
 
 ---
@@ -33,7 +35,7 @@ Flow path: **Air Filter Box → Hot-Wire MAF Sensor → VNT Turbo Compressor →
   - **Idle (warm, EGR closed):** `~12–16 g/s`; **Idle (EGR open):** `~6–10 g/s`.
   - **3,000 RPM No-Load, EGR Open (TSB Spec):** **`49–60 g/s`** — falls below spec when intake manifold carbon layer exceeds **`> 3 mm`** (Owner vehicle recorded `47.75 g/s` at `2,774 RPM`).
   - **Load (~2,600 RPM, ~70% load, 200 kPa MAP):** `80–115 g/s` (Owner vehicle recorded `80.92–104.34 g/s` — Turbo healthy).
-- **VNT Turbocharger (Variable Nozzle Turbo):** Electronic/stepper-actuated variable vane ring inside the turbine housing adjusts exhaust gas incidence angle to build rapid low-RPM boost and prevent high-RPM overboost.
+- **VNT Turbocharger (`IHI RHF5V`, Toyota `VB13/VB15`, Water-Cooled):** Water-and-oil-cooled variable-nozzle turbocharger (unlike the oil-cooled `IHI RHF4V` used on `1AD-FTV`). Driven on Avensis T25 by a vacuum actuator + `E-VRV` duty solenoid to adjust exhaust gas incidence angle, build rapid low-RPM boost, and prevent high-RPM overboost.
   - Normal `VN Turbo Command`: ~`70–85%` (closed vanes for spool) dropping to `45–60%` as boost stabilizes (`MAP` `185–230 kPa` abs under load; Owner vehicle `188–207 kPa`, `VN Turbo Command` `74% -> 55%` — Healthy).
 - **Diesel Throttle Shutter (Intake Shutter Valve):** Unlike a gasoline throttle, stays mostly open (`~0–15%` closed) during normal load. Used for:
   1. Smooth engine shutdown (anti-shudder).
@@ -50,8 +52,9 @@ Flow path: **Fuel Tank → Fuel Filter (sedimenter, vacuum side — vulnerable t
   - Duty-cycle solenoid metering valve on the low-pressure inlet side of the HP3 pump (`Target Pump SCV Current` ~`1300–1650 mA`; Owner vehicle `1355.7–1406.1 mA` — Healthy).
   - Rail pressure operating range: **28–38 MPa** at warm idle; **90–180 MPa** (up to ~1,800–2,000 bar) under heavy load (Owner vehicle `98.96–111.46 MPa` at 70.5% load — Healthy).
   - Sticking SCV causes classic cold-start idle hunting, pressure oscillation (`±10–25 MPa`), and stalling.
-- **4× Denso Piezo Injectors:**
-  - **Operating Principle:** A multi-layer piezoelectric crystal stack expands in microseconds when energized (`~100–150 V` driver pulse from EDU/ECU), actuating a **hydraulic 3-way valve** that vents the **control chamber** above the nozzle needle. Rail pressure underneath the needle overcomes the dropped control pressure and lifts the needle rapidly. When de-energized, the 3-way valve restores rail pressure to the control chamber, snapping the needle shut.
+- **4× Denso Piezo Injectors (10-Hole, Max `180 MPa`):**
+  - **Operating Principle:** A multi-layer piezoelectric crystal stack expands in microseconds when energized (`~100–150 V` driver pulse from EDU/ECU), actuating a **hydraulic 3-way valve** that vents the **control chamber** above the nozzle needle. Rail pressure underneath the needle overcomes the dropped control pressure and lifts the needle rapidly. When de-energized, the 3-way valve restores rail pressure to the control chamber, snapping the needle shut. (10-hole nozzle vs. 6-hole `170 MPa` solenoid injectors on `1AD-FTV`; Common Rail uses an electronic **Discharge Valve (PRD)** vs. mechanical Pressure Limiter on `1AD-FTV`.)
+  - **EEPROM Coding (`DTC P1601`):** Missing or incorrect 30-digit QR injector compensation codes (or uninitialized/untransferred DPNR thermal degradation history after ECU/DPNR swap) trigger **`DTC P1601`** (1-trip for unregistered/wrong code or initial catalyst value; 2-trip for corrupted catalyst history). Diagnose via Techstream `DATA LIST`: **`Injector Memory Error`** and **`Catalyst Memory Error`**, and use `Catalyst Record Read / Clear / Transferring`.
   - Supports **up to 5 injections per cycle** (pilot 1, pilot 2, main, after, post) for quiet combustion and low NOx/PM.
   - **Injection Feedback Value (Trim / Correction):** ECU balances cylinder angular acceleration at idle/load (`mm³/st`). Spec: **`±3.0 mm³/st`** (healthy `< ±2.0 mm³/st`). Owner vehicle: `-0.2, -0.2, +0.4, -0.4 mm³/st` under load; `-0.2, +0.3, +1.4, -1.6 mm³/st` idle memory; `Injector Memory Error: No Error` — **Verified Healthy**.
 
@@ -62,7 +65,7 @@ Flow path: **Fuel Tank → Fuel Filter (sedimenter, vacuum side — vulnerable t
 Flow path: **Exhaust Manifold → [Branch A: Water-Cooled EGR Cooler → Electric EGR Valve → Intake Manifold] + [Branch B: VNT Turbine → 5th Exhaust Fuel Addition Injector (at exhaust port #4 / manifold outlet) → DPNR Catalyst (with EGT B1S1 inlet, EGT B1S2 outlet, A/F Lambda Sensor, Differential Pressure Pipe No.1 & Pipe No.2 → Differential Pressure Sensor) → Tailpipe]**.
 
 ### 4.1 EGR System & `P0400` Soot-Clogged Passage Mechanism
-- **Electric EGR Valve:** DC motor + lift position sensor (`EGR Lift Sensor Volt %`, `EGR Close Lrn. Val.` ~`3.92–3.95 V`).
+- **Electric EGR Valve (`18.8 mm` diameter vs. `14.5 mm` on `1AD-FTV`):** Linear solenoid + lift position sensor (`EGR Lift Sensor Volt %`, `EGR Close Lrn. Val.` ~`3.92–3.95 V`).
 - **Owner Vehicle Real Data (5-min live log, 114 samples, `ECT 43–62 °C`):**
   - `EGR / VVT OBD Monitor = Fail` (`P0400`).
   - Motor & lift sensor are **electrically healthy** (`Target EGR` moved `13.7% -> 0.0%` in P2002 FFD while `EGR Lift Sensor Volt %` tracked `71.8% -> 78.5%`).
@@ -70,8 +73,10 @@ Flow path: **Exhaust Manifold → [Branch A: Water-Cooled EGR Cooler → Electri
   - Active `P0400` also inhibits normal closed-loop DPNR regeneration efficiency.
 
 ### 4.2 D-CAT / DPNR & Toyota TSB `EG-0170T-0311-EN` (`P2002`)
-- **DPNR (Diesel Particulate-NOx Reduction) Catalyst:** Simultaneously traps particulate matter (PM/soot) and stores/reduces NOx using periodic lean/rich pulses and exothermic regeneration driven by the **5th Exhaust Fuel Addition Injector**.
-- **5th Injector (`Exhaust Fuel Addition FB`):**
+- **DPNR (Diesel Particulate-NOx Reduction) & NSR Dual-Monolith Manifold Converter:** Upper **NSR** (NOx Storage Reduction) + lower **DPNR** (wall-flow Diesel Particulate-NOx Reduction) bricks simultaneously trap PM/soot and store/reduce NOx using periodic lean/rich pulses and 2-stage exothermic regeneration (**Stage 1:** in-cylinder **Post Injection** heats the substrate to **`≥ 550 °C`** — below `550 °C`, 5th-injector fuel does not burn; **Stage 2:** **Post Injection + 5th Exhaust Port Injection** oxidize PM on Pt substrate into $\text{H}_2\text{O} + \text{CO}_2$).
+- **OEM `DTC P2002` 1-Trip Detection Logic (`EJK3mGRQ5dI`):** ECU illuminates MIL and stores `P2002` when either: (1) `DPF Differential Pressure` exceeds threshold for **`> 10 seconds`**, OR (2) `Exhaust Gas Temperature` fails to rise during regeneration and accumulates past the threshold in the **`DPF/DPNR Thermal Degradation Record`** (must run `Catalyst Record Clear` when replacing DPNR, or `Transfer` when replacing Engine ECU, otherwise `P1601` triggers).
+- **5th Injector (`Exhaust Fuel Addition Injector`, #4 Exhaust Port):**
+  - **Construction & Pressure:** **Double Slit-nozzle** tip for fine atomization, gasoline-port-injector-style solenoid actuation, fed at **~`1.0 MPa` (`10.2 kgf/cm²`)** from the **feed pump portion** of the `HP3` supply pump.
   - TSB `EG-0170T-0311-EN` OK threshold: **`< 1.4`**.
   - Owner vehicle recorded **`1.26` (OK)** — proving the 5th injector can deliver fuel and is **not** the primary root cause.
 - **Pre-June 2007 (`0604–0706`) Narrow `Pipe No.1` Countermeasure:**

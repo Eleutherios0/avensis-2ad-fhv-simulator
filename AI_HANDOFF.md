@@ -31,7 +31,7 @@ All diagnostic logic in `src/engine/simulation.ts`, `src/data/faultPresets.ts`, 
 4. **Confirmed Healthy Core Systems (Do NOT mark faulty in Real Case):**
    - 4× Denso G2P Piezo Injectors (`-0.2 / -0.2 / +0.4 / -0.4 mm³/st`, spec `±3.0`)
    - Denso HP3 Supply Pump & SCV (`99–111 MPa`, `1356–1406 mA`)
-   - Toyota CT16V VNT Turbocharger (`188–207 kPa MAP`, `81–104 g/s MAF`)
+   - IHI RHF5V (VB13/VB15) Water-Cooled VNT Turbocharger (`188–207 kPa MAP`, `81–104 g/s MAF`)
    - Cooling System & `82°C` Thermostat (`89°C` steady)
    - 5th Exhaust Injector (`FB = 1.14–1.26 < 1.4`)
 
@@ -111,8 +111,8 @@ npm run preview      # Preview built dist/ on :5173
 - `docs/my-avensis-techstream-datalist.md` — Exact 117 Techstream PIDs from the owner's car.
 - `docs/avensis-t25-3d-spatial-blueprint.md` & `docs/avensis-t25-dcat-bay-locations.md` — Verified engine-bay spatial layout.
 - `docs/avensis-t25-oem-tsb-recalls-forums.md`, `docs/forum-knowledge-base.md`, `docs/avensis-t25-exhaustive-youtube-archive.md` — Forum, OEM/TSB, and deep YouTube teardown findings.
-- `docs/youtube-mega-catalog-all-videos.md` — Exhaustive 100% zero-cap catalog of **562 fully extracted** `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` mechanical/diagnostic videos (discovered from **15,147** scanned YouTube + RuTube videos across **101 mechanic channels**, 272 multilingual/OEM/typo/historical `2007–2026`/playlist/shorts/watch-next-graph queries, **Filmot.org spoken-transcript search**, and **132 captured transcripts**).
-- `docs/reference-media/INDEX.md` — Master index of **1,643** real HD teardown photos (`youtube-mega-archive/` [1,464 frames] + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.
+- `docs/youtube-mega-catalog-all-videos.md` — Exhaustive 100% zero-cap catalog of **563 fully extracted** `2AD-FHV / 2AD-FTV / Avensis T25 / D-CAT` mechanical/diagnostic & OEM training videos (including Toyota AD Series Training `EJK3mGRQ5dI`, discovered from **15,148** scanned YouTube + RuTube videos across **102 channels**, 272 multilingual/OEM/typo/historical `2007–2026`/playlist/shorts/watch-next-graph queries, **Filmot.org spoken-transcript search**, and **132 captured transcripts**).
+- `docs/reference-media/INDEX.md` — Master index of **1,652** real HD teardown photos & OEM training slides (`youtube-mega-archive/` [1,473 frames] + `youtube-deep-2ad-fhv/` + `youtube-exhaustive/`), NCF288E/RM01N3E diagrams, and EWD pages.
 
 ---
 

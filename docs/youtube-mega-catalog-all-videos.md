@@ -1,7 +1,7 @@
 # Toyota Avensis T25 (`2AD-FHV` / `2AD-FTV` / `2.2 D-CAT`) — Tam YouTube Meqa-Kataloqu (100% Limitsiz Çıxarış)
 
-> **Tarama miqyası:** 272 çoxdilli/OEM/səhv-yazılış/simptom/tarixi-dövr(`2007–2026`)/playlist/shorts/əlaqəli-qraf sorğusu (18 dil) + **101 usta kanalının bütöv arxivi** + **Filmot.org səs-transkript axtarışı** + **RuTube** + başlıqsız gizli videoların təsvir auditi → **14,827 YouTube + 320 RuTube unikal video** tarandı.
-> **100% Limitsiz Çıxarış Nəticəsi:** Bütün **562 unikal mexaniki & diaqnostika `2AD-FHV / Avensis T25 / D-CAT` videosunun** içinə birbaşa girilib **1464 yeni HD foto-kadr** (`youtube-mega-archive/`, `72.8 MB`, ümumi vizual arxiv: **1643** foto/sxem) və **132 tam transkript** çıxarıldı (`✅ İndekslənib` gözləyən mexaniki video sayı: **0**!).
+> **Tarama miqyası:** 272 çoxdilli/OEM/səhv-yazılış/simptom/tarixi-dövr(`2007–2026`)/playlist/shorts/əlaqəli-qraf sorğusu (18 dil) + **102 kanal** (101 usta kanalı + Toyota OEM təlim arxivi `Beykel`) + **Filmot.org səs-transkript axtarışı** + **RuTube** + başlıqsız gizli videoların təsvir auditi → **14,828 YouTube + 320 RuTube unikal video** tarandı.
+> **100% Limitsiz Çıxarış Nəticəsi:** Bütün **563 unikal mexaniki, diaqnostika & OEM təlim `2AD-FHV / Avensis T25 / D-CAT` videosunun** içinə birbaşa girilib **1473 yeni HD foto-kadr / OEM slayd** (`youtube-mega-archive/`, ümumi vizual arxiv: **1652** foto/sxem) və **132 tam transkript** çıxarıldı (`✅ İndekslənib` gözləyən mexaniki video sayı: **0**!).
 
 ---
 
@@ -9,13 +9,13 @@
 
 | Alt-Sistem Qovluğu (`youtube-mega-archive/`) | İşlənmiş Video | Çıxarılan HD Foto | Transkript |
 | :--- | ---: | ---: | ---: |
-| **01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar** | 55 | 152 | 12 |
+| **01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar** | 56 | 155 | 12 |
 | **02. Denso Piezo İnjiektorlar (23670-0R040), HP3 Nasos, SCV, Common Rail & Yanacaq** | 107 | 280 | 29 |
 | **03. EGR Klapanı & Soyuducusu, Qəbul Kollektoru, Drossel, MAF/MAP & Hava Boruları** | 76 | 218 | 10 |
-| **04. DPNR / DPF Katalizatoru, 5-ci İnjiektor, Pipe No.1/2, P2002 & Egzoz** | 59 | 163 | 17 |
+| **04. DPNR / DPF Katalizatoru, 5-ci İnjiektor, Pipe No.1/2, P2002 & Egzoz** | 59 | 168 | 17 |
 | **05. CT16V VNT Turbo, E-VRV Aktüator, Vakuum Sistemi & İnterkuler** | 33 | 88 | 1 |
 | **06. EA60 6-Pilləli Sürətlər Qutusu, LuK Mufta, İkikütləli Nazimçarx (DMF) & Ötürmə** | 22 | 61 | 8 |
-| **07. Alternator, Starter, EDU/ECU, Techstream, Osiloskop & B2799/Elektrika** | 47 | 126 | 6 |
+| **07. Alternator, Starter, EDU/ECU, Techstream, Osiloskop & B2799/Elektrika** | 47 | 127 | 6 |
 | **08. Soyutma Sistemi, Yağlama, Asqı/Şassi & Tam Mühərrik/Kuzov İcmalları** | 143 | 376 | 32 |
 
 ---
@@ -23,10 +23,11 @@
 ## 2. Bütün İşlənmiş Mexaniki & Diaqnostika Videoları (Alt-Sistemlər Üzrə)
 
 ### 01. Mühərrik Nüvəsi, Başlıq Araqatı (GBC), Zəncir, Balans Valları & Şamlar
-- **İşlənmiş video:** `55` | **HD foto-kadr:** `152` (`docs/reference-media/youtube-mega-archive/01-engine-core-head-gasket/`)
+- **İşlənmiş video:** `56` | **HD foto-kadr & OEM slayd:** `155` (`docs/reference-media/youtube-mega-archive/01-engine-core-head-gasket/`)
 
 | Status | Video ID & Link | Kanal | Müddət | Baxış | Başlıq |
 | :--- | :--- | :--- | :---: | ---: | :--- |
+| 📸 9 OEM Slayd | [`EJK3mGRQ5dI`](https://www.youtube.com/watch?v=EJK3mGRQ5dI) | Beykel | 6:04 | 1,553 | Corolla and Auris -Engine 1AD-FTV 2AD-FHV *(Toyota OEM Training CD: RHF5V water-cooled turbo, 10-hole 180 MPa Piezo, 18.8mm EGR, Double Slit-nozzle 1 MPa 5th injector, 550°C burn threshold, P2002 10s/Thermal Record, P1601 EEPROM)* |
 | 📸 3 HD | [`qVTeXmScLDE`](https://www.youtube.com/watch?v=qVTeXmScLDE) | Liamautomechanic | 8:19 | 620,000 | Toyota avensis D4D  2 litre diesel timing belt installation |
 | 📸 3 HD | [`kt1vczrtkD8`](https://www.youtube.com/watch?v=kt1vczrtkD8) | The Original Mechanic | 4:55 | 616,944 | How to Set the Timing and Install Timing Belt 2.2L Toyota Camry ’97-‘01 |
 | 📸 4 HD | [`V7tXoV8FDkQ`](https://www.youtube.com/watch?v=V7tXoV8FDkQ) | CitroMan | 34:52 | 329,544 | How to replace the timing belt kit on a Toyota Avensis 2.0 D-4D (CDT250_) |

@@ -213,7 +213,7 @@ export const FAULT_PRESETS: FaultPreset[] = [
     badge: 'VNT VACUUM',
     dtcs: ['P0299'],
     summary:
-      'Cracked rear vacuum tank ("бочонок") or swollen brown Denso E-VRV rubber hose (PjgCcV9NBBM / TGoSxVU-nSk) drops actuator vacuum from 42 kPa to ~3 kPa — sudden total boost loss despite a healthy CT16V turbo!',
+      'Cracked rear vacuum tank ("бочонок") or swollen brown Denso E-VRV rubber hose (PjgCcV9NBBM / TGoSxVU-nSk) drops actuator vacuum from 42 kPa to ~3 kPa — sudden total boost loss despite a healthy IHI RHF5V (VB13/VB15) water-cooled VNT turbo!',
     controls: { targetRpm: 2600, throttle: 0.74, engineTempC: 89 },
     faults: { vacuumLeakRatio: 0.92 },
     recommendedCamera: 'dpnr_diff',
@@ -231,11 +231,11 @@ export const FAULT_PRESETS: FaultPreset[] = [
   },
   {
     id: 'piezo-uncoded-double-washer',
-    name: '16. Uncoded 30-Digit Piezo IDs / Double Copper Washer Trap',
+    name: '16. Uncoded 30-Digit Piezo IDs (P1601) / Double Copper Washer Trap',
     badge: 'PIEZO TRAP',
-    dtcs: ['INJ-CODE'],
+    dtcs: ['P1601'],
     summary:
-      'Common workshop mistake (GDqpOX4VV8A / Tw3sUeFnCb8 / pfX6oLti6-A): installing 23670-0R040 Piezo injectors without coding 30-digit ECU IDs or leaving an old 3.0 mm copper washer under the new one kills low-end torque & throws all 4 trims wild.',
+      'Common workshop mistake (EJK3mGRQ5dI / GDqpOX4VV8A / Tw3sUeFnCb8 / pfX6oLti6-A): installing 23670-0R040 Piezo injectors without coding 30-digit ECU IDs sets P1601 (Techstream DATA LIST: Injector Memory Error), and leaving an old 3.0 mm copper washer under the new one kills low-end torque & throws all 4 trims wild.',
     controls: { targetRpm: 1350, throttle: 0.35, engineTempC: 87 },
     faults: { piezoUncodedOrDoubleWasher: 0.88 },
     recommendedCamera: 'fuel_piezo',
