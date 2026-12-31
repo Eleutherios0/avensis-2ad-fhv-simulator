@@ -95,6 +95,7 @@ interface CockpitViewsTabProps {
  */
 export const CockpitViewsTab: React.FC<CockpitViewsTabProps> = ({ onCloseDrawer }) => {
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
+  const showEngineCover = useSimulatorStore((s) => s.showEngineCover);
   const showChassisFrame = useSimulatorStore((s) => s.showChassisFrame);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const showRoadSurface = useSimulatorStore((s) => s.showRoadSurface);
@@ -123,6 +124,7 @@ export const CockpitViewsTab: React.FC<CockpitViewsTabProps> = ({ onCloseDrawer 
   const carPaintId = useSimulatorStore((s) => s.carPaintId);
 
   const setShowWagonBody = useSimulatorStore((s) => s.setShowWagonBody);
+  const setShowEngineCover = useSimulatorStore((s) => s.setShowEngineCover);
   const setShowChassisFrame = useSimulatorStore((s) => s.setShowChassisFrame);
   const setShowGhostWheels = useSimulatorStore((s) => s.setShowGhostWheels);
   const setShowRoadSurface = useSimulatorStore((s) => s.setShowRoadSurface);
@@ -316,6 +318,12 @@ export const CockpitViewsTab: React.FC<CockpitViewsTabProps> = ({ onCloseDrawer 
             onClick={() => setShowWagonBody(!showWagonBody)}
           >
             <Car size={12} /> Kuzov (Gövdə)
+          </button>
+          <button
+            className={`btn-mini ${showEngineCover ? 'active-cyan' : ''}`}
+            onClick={() => setShowEngineCover(!showEngineCover)}
+          >
+            Üst Qapaq (D-CAT)
           </button>
           <button
             className={`btn-mini ${showChassisFrame ? 'active-cyan' : ''}`}

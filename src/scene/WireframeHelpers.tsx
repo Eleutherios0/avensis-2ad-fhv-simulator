@@ -31,6 +31,10 @@ interface WireMeshProps {
   clippingPlanes?: THREE.Plane[];
   thresholdAngle?: number;
   tempC?: number;
+  /** Optional realistic PBR override for Studio Solid Mode (!xrayMode): metalness, roughness, or keepTranslucent for fluid tanks */
+  metalness?: number;
+  roughness?: number;
+  keepTranslucent?: boolean;
 }
 
 const FAULT_COLOR = new THREE.Color('#ff2e4c');
@@ -115,9 +119,14 @@ export const WireMesh = React.memo<WireMeshProps>(({
   clippingPlanes = EMPTY_PLANES,
   thresholdAngle,
   tempC,
+  metalness,
+  roughness,
+  keepTranslucent = false,
 }) => {
   const { dimmed: isGhostDimmed, hovered: isPartHovered } = useContext(PartVisualContext);
   const thermalViewMode = useSimulatorStore((s) => s.thermalViewMode);
+  const storeXrayMode = useSimulatorStore((s) => s.xrayMode);
+  const effectiveXray = xrayMode || storeXrayMode;
   const lineMatRef = useRef<THREE.LineBasicMaterial>(null);
   const meshMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
@@ -131,38 +140,54 @@ export const WireMesh = React.memo<WireMeshProps>(({
   );
 
   const baseEdgeColor = useMemo(() => new THREE.Color(edgeColor), [edgeColor]);
-  // Blend fillColor toward edgeColor (46%) so translucent 3D surfaces have clear, rich subsystem color separation
-  const shadedSurfaceColor = useMemo(() => {
+  // In Studio Solid Mode (!effectiveXray): map legacy neon edge/fill hues to realistic automotive metal/cast/rubber PBR tones!
+  // In X-Ray Mode (effectiveXray): retain high-contrast engineering subsystem tints for effortless internal readability.
+  const realisticSolidColor = useMemo(() => {
+    const fc = new THREE.Color(fillColor);
+    const ec = new THREE.Color(edgeColor);
+    if (keepTranslucent) return fc.clone().lerp(ec, 0.35);
+    const hsl = { h: 0, s: 0, l: 0 };
+    fc.clone().lerp(ec, 0.28).getHSL(hsl);
+    // Desaturate neon engineering colors into authentic automotive alloy/steel/rubber/cast-iron tones
+    const sat = Math.min(hsl.s, hsl.h > 0.08 && hsl.h < 0.17 ? 0.55 : 0.22);
+    const light = Math.max(0.11, Math.min(0.76, hsl.l * 1.15));
+    return new THREE.Color().setHSL(hsl.h, sat, light);
+  }, [fillColor, edgeColor, keepTranslucent]);
+
+  const xraySurfaceColor = useMemo(() => {
     const fc = new THREE.Color(fillColor);
     const ec = new THREE.Color(edgeColor);
     return fc.lerp(ec, 0.46);
   }, [fillColor, edgeColor]);
 
-  // Boost solid-shaded opacity cleanly while keeping outer shells (fillOpacity <= 0.16) translucent!
-  const cleanShadedOpacity = useMemo(() => {
-    if (fillOpacity <= 0.14) return Math.min(0.24, fillOpacity * 1.45);
-    if (fillOpacity <= 0.24) return Math.min(0.46, fillOpacity * 1.85);
-    return Math.min(0.84, fillOpacity * 1.55);
-  }, [fillOpacity]);
+  const shadedSurfaceColor = effectiveXray ? xraySurfaceColor : realisticSolidColor;
 
+  // REALISTIC STUDIO SOLID PBR MODE (!effectiveXray): 100% opaque solid metal/plastic/rubber (matching AC exterior body!)
+  // Only translucent fluid tanks (keepTranslucent) stay semi-transparent so coolant/brake fluid levels show inside.
   const effectiveFillOpacity = isGhostDimmed
     ? 0.025
-    : xrayMode
-    ? Math.min(0.12, fillOpacity * 0.42)
-    : cleanShadedOpacity;
+    : effectiveXray
+    ? Math.min(0.14, fillOpacity * 0.46)
+    : keepTranslucent
+    ? Math.max(0.32, Math.min(0.55, fillOpacity))
+    : 1.0;
 
-  // Keep contour edges ultra-subtle (0.16) in normal 3D shaded mode so there is ZERO wireframe clutter!
+  // Hide wireframe edge clutter completely in Realistic Studio PBR mode unless hovered, selected, faulted, or X-Ray!
   const effectiveEdgeOpacity = isGhostDimmed
     ? 0.06
     : selected
     ? 0.96
     : isPartHovered
-    ? 0.72
+    ? 0.65
     : faultLevel > 0.2
     ? 0.85
-    : xrayMode
-    ? Math.min(0.44, edgeOpacity ?? 0.36)
-    : Math.min(0.26, (edgeOpacity ?? 0.22) * 0.72);
+    : effectiveXray
+    ? Math.min(0.46, edgeOpacity ?? 0.36)
+    : 0.0;
+
+  const showEdgeLines = effectiveEdgeOpacity > 0.01;
+  const resolvedMetalness = metalness ?? (effectiveXray ? 0.52 : 0.68);
+  const resolvedRoughness = roughness ?? (effectiveXray ? 0.26 : 0.34);
 
   useEffect(() => {
     const useThermal = thermalViewMode && tempC !== undefined && !isGhostDimmed;
@@ -245,33 +270,35 @@ export const WireMesh = React.memo<WireMeshProps>(({
     }
   });
 
-  const needsDepthWrite = effectiveFillOpacity >= 0.72 && !xrayMode && !isGhostDimmed;
+  const needsDepthWrite = effectiveFillOpacity >= 0.92 && !effectiveXray && !isGhostDimmed;
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} castShadow={needsDepthWrite} receiveShadow={needsDepthWrite}>
         <meshStandardMaterial
           ref={meshMatRef}
           color={shadedSurfaceColor}
-          transparent
+          transparent={!needsDepthWrite}
           opacity={effectiveFillOpacity}
           depthWrite={needsDepthWrite}
           side={needsDepthWrite ? THREE.FrontSide : THREE.DoubleSide}
-          roughness={0.26}
-          metalness={0.56}
-          envMapIntensity={1.45}
+          roughness={resolvedRoughness}
+          metalness={resolvedMetalness}
+          envMapIntensity={1.35}
           clippingPlanes={clippingPlanes}
         />
       </mesh>
-      <lineSegments geometry={edgesGeo}>
-        <lineBasicMaterial
-          ref={lineMatRef}
-          color={edgeColor}
-          transparent
-          opacity={effectiveEdgeOpacity}
-          clippingPlanes={clippingPlanes}
-        />
-      </lineSegments>
+      {showEdgeLines && (
+        <lineSegments geometry={edgesGeo}>
+          <lineBasicMaterial
+            ref={lineMatRef}
+            color={edgeColor}
+            transparent
+            opacity={effectiveEdgeOpacity}
+            clippingPlanes={clippingPlanes}
+          />
+        </lineSegments>
+      )}
     </group>
   );
 });

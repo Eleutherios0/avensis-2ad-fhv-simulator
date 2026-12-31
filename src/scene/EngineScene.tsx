@@ -18,6 +18,7 @@ import { FuelSubsystem } from './FuelSubsystem';
 import { ExhaustDCATSubsystem } from './ExhaustDCATSubsystem';
 import { CoolingSubsystem } from './CoolingSubsystem';
 import { UnderHoodBaySubsystem } from './UnderHoodBaySubsystem';
+import { UnderHoodStudioCadAssembly } from './StudioCadLoader';
 import { LubricationAndDrivetrainSubsystem } from './LubricationAndDrivetrainSubsystem';
 import { ChassisSubsystem } from './ChassisSubsystem';
 import { UnibodyChassisSubsystem } from './UnibodyChassisSubsystem';
@@ -231,6 +232,7 @@ const EngineAssembly: React.FC = () => {
       <group position={[0, -AXLE_Y, -MID_WHEELBASE_Z]} onPointerMissed={() => setSelectedPartId(null)}>
         {/* Powertrain on rubber-hydraulic engine mounts (shudders on crank/stall/bumps!) */}
         <group ref={shakeRef}>
+          <UnderHoodStudioCadAssembly clippingPlanes={clippingPlanes} />
           <MechanicalSubsystem clippingPlanes={clippingPlanes} />
           <IntakeTurboSubsystem clippingPlanes={clippingPlanes} />
           <FuelSubsystem clippingPlanes={clippingPlanes} />

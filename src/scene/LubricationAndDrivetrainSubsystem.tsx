@@ -37,7 +37,7 @@ import {
   createVentilatedBrakeDiscGeometry,
   mergeStaticGeometries,
 } from './SculptedGeometries';
-import { PartGroup, PipeEndFittings, WireMesh } from './WireframeHelpers';
+import { PartGroup, WireMesh } from './WireframeHelpers';
 
 interface LubricationAndDrivetrainSubsystemProps {
   clippingPlanes: THREE.Plane[];
@@ -86,7 +86,6 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const activeMicroCutaway = useSimulatorStore((s) => s.activeMicroCutaway);
   // Primitive/quantized selectors prevent 8 Hz React re-renders of all gearbox, wheel & lubrication meshes!
-  const chargingFaultActive = useSimulatorStore((s) => s.telemetry.chargingFaultActive);
   const activeGear = useSimulatorStore((s) => s.telemetry.selectedGear);
   const activeOutputShaft = useSimulatorStore((s) => s.telemetry.activeOutputShaft);
   const brakeRotorTempC = useSimulatorStore((s) =>
@@ -622,112 +621,24 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
 
   return (
     <group>
-      {/* 1. LUBRICATION SYSTEM (OIL SUMP, LEVEL SENSOR, TROCHOID PUMP, PICKUP STRAINER, 4x PISTON OIL JETS, FILTER & COOLER) */}
+      {/* 1. INTERNAL LUBRICATION PUMP, PICKUP STRAINER & 4x PISTON OIL COOLING JETS (Outer Sump, Level Sensor, Valeo Oil Cooler & Filter rendered by Studio CAD GLB!) */}
       {showLubrication && (
         <PartGroup partId="lubrication_system" badgeOffset={[0, -1.75, 0]}>
-          <WireMesh
-            geometry={geos.oilSump}
-            position={[0, -0.58, 0]}
-            edgeColor="#eab308"
-            fillColor="#422006"
-            fillOpacity={0.2}
-            tempC={oilThermalC}
-            selected={selectedPartId === 'lubrication_system'}
-            xrayMode={xrayMode}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh
-            geometry={geos.oilLevelSensorBox}
-            position={POS.oilLevelSensor}
-            edgeColor="#fde047"
-            fillColor="#713f12"
-            fillOpacity={0.72}
-            selected={selectedPartId === 'lubrication_system'}
-            clippingPlanes={clippingPlanes}
-          />
-          {/* Group A: Trochoid Oil Pump + Sump Pickup Strainer + 4x Piston Under-Crown Oil Cooling Jets */}
-          <WireMesh geometry={geos.oilPumpHousing} position={[-1.92, -0.22, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.oilPickupTube} position={[-0.78, -0.92, 0]} rotation={[0, 0, 0.65]} edgeColor="#fde047" fillColor="#713f12" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.oilPickupBell} position={[-0.48, -1.32, 0]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.68} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.oilPumpHousing} position={[-1.92, -0.22, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#cbd5e1" fillColor="#94a3b8" fillOpacity={0.94} tempC={oilThermalC} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.oilPickupTube} position={[-0.78, -0.92, 0]} rotation={[0, 0, 0.65]} edgeColor="#94a3b8" fillColor="#64748b" fillOpacity={0.94} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.oilPickupBell} position={[-0.48, -1.32, 0]} edgeColor="#cbd5e1" fillColor="#64748b" fillOpacity={0.94} clippingPlanes={clippingPlanes} />
           {CYLINDER_X.map((cx, i) => (
             <WireMesh
               key={i}
               geometry={geos.oilCoolingJet}
               position={[cx, 0.56, -0.34]}
               rotation={[0.35, 0, 0]}
-              edgeColor="#fde047"
-              fillColor="#ca8a04"
-              fillOpacity={0.75}
+              edgeColor="#d4af37"
+              fillColor="#a16207"
+              fillOpacity={0.94}
               clippingPlanes={clippingPlanes}
             />
           ))}
-          <group position={POS.oilFilterCooler}>
-            <WireMesh
-              geometry={geos.oilFilter}
-              edgeColor="#facc15"
-              fillColor="#713f12"
-              fillOpacity={0.44}
-              selected={selectedPartId === 'lubrication_system'}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh
-              geometry={geos.oilCooler}
-              position={[0, 0.32, 0]}
-              edgeColor="#fbbf24"
-              fillOpacity={0.4}
-              clippingPlanes={clippingPlanes}
-            />
-          </group>
-          <WireMesh geometry={geos.turboOilFeed} edgeColor="#facc15" fillOpacity={0.38} clippingPlanes={clippingPlanes} />
-          <PipeEndFittings curve={geos.turboOilFeedCurve} pipeRadius={0.032} style="hex_nut" color="#fde047" clippingPlanes={clippingPlanes} />
-        </PartGroup>
-      )}
-
-      {/* 1B. FRONT-PASSENGER (-X) OPEN-HOOD LANDMARKS: PAS RESERVOIR & YELLOW OIL DIPSTICK */}
-      {showDrivetrain && (
-        <PartGroup
-          partId="pas_reservoir_dipstick"
-          badgeOffset={[POS.pasReservoir[0], POS.pasReservoir[1] + 0.56, POS.pasReservoir[2]]}
-        >
-          <group position={POS.pasReservoir}>
-            <WireMesh
-              geometry={geos.pasBottle}
-              edgeColor="#94a3b8"
-              fillColor="#0f172a"
-              fillOpacity={0.45}
-              selected={selectedPartId === 'pas_reservoir_dipstick'}
-              xrayMode={xrayMode}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh
-              geometry={geos.pasCap}
-              position={[0, 0.26, 0]}
-              edgeColor="#cbd5e1"
-              fillColor="#1e293b"
-              fillOpacity={0.7}
-              selected={selectedPartId === 'pas_reservoir_dipstick'}
-              clippingPlanes={clippingPlanes}
-            />
-          </group>
-          <WireMesh geometry={geos.pasHose} edgeColor="#64748b" fillOpacity={0.35} clippingPlanes={clippingPlanes} />
-          <PipeEndFittings curve={geos.pasHoseCurve} pipeRadius={0.038} style="clamp" color="#cbd5e1" clippingPlanes={clippingPlanes} />
-          <WireMesh
-            geometry={geos.dipstickTube}
-            edgeColor="#94a3b8"
-            fillColor="#334155"
-            fillOpacity={0.45}
-            selected={selectedPartId === 'pas_reservoir_dipstick'}
-            clippingPlanes={clippingPlanes}
-          />
-          <WireMesh
-            geometry={geos.dipstickRing}
-            position={POS.oilDipstickTop}
-            edgeColor="#facc15"
-            fillColor="#eab308"
-            fillOpacity={0.85}
-            selected={selectedPartId === 'pas_reservoir_dipstick'}
-            clippingPlanes={clippingPlanes}
-          />
         </PartGroup>
       )}
 
@@ -950,33 +861,15 @@ export const LubricationAndDrivetrainSubsystem: React.FC<
         </PartGroup>
       )}
 
-      {/* 4A. MECHANICAL AUXILIARIES & REAL UNDER-HOOD ELECTRONIC MODULES (ALWAYS VISIBLE!) */}
+      {/* 4A. LIVE SPINNING A/C COMPRESSOR PULLEY AT X=-2.60 (Static EDU, Fuse Box, ECM, Vacuum Pump, Brake Booster & Reservoir rendered by Studio CAD GLB!) */}
       {showDrivetrain && (
-        <>
-          <PartGroup partId="ecu_edu_auxiliaries" badgeOffset={[POS.eduModule[0], POS.eduModule[1] + 0.62, POS.eduModule[2]]}>
-            {/* Engine Room Relay & Fuse Box No. 1 (82720-05xxx, +X Driver Fender beside Battery!) */}
-            <WireMesh geometry={geos.fuseRelayBox} position={POS.fuseRelayBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#0f172a" fillOpacity={0.72} faultLevel={chargingFaultActive ? 0.5 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-            {/* Finned Die-Cast Aluminum EDU Piezo Driver (89871-20080, -X Passenger Firewall Apron!) */}
-            <WireMesh geometry={geos.eduHousing} position={POS.eduModule} edgeColor="#cbd5e1" fillColor="#475569" fillOpacity={0.76} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-            {/* Engine Control Module ECM (89661-05A60, Denso) */}
-            <WireMesh geometry={geos.ecuHousing} position={POS.ecuBox} edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'} fillColor="#1e293b" fillOpacity={0.62} faultLevel={chargingFaultActive ? 0.55 : 0} selected={selectedPartId === 'ecu_edu_auxiliaries'} clippingPlanes={clippingPlanes} />
-          </PartGroup>
-
-          <PartGroup partId="brake_master_reservoir" badgeOffset={[POS.brakeBooster[0], POS.brakeBooster[1] + 0.78, POS.brakeBooster[2] + 0.4]}>
-            <group position={POS.acCompressor}>
-              <WireMesh geometry={geos.acBody} rotation={[0, 0, Math.PI / 2]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.48} clippingPlanes={clippingPlanes} />
-              <group ref={acPulleyRef} position={[-2.6 - POS.acCompressor[0], 0, 0]}>
-                <WireMesh geometry={geos.acPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-              </group>
+        <PartGroup partId="ac_compressor" suppressBadge>
+          <group position={POS.acCompressor}>
+            <group ref={acPulleyRef} position={[-2.6 - POS.acCompressor[0], 0, 0]}>
+              <WireMesh geometry={geos.acPulley} rotation={[0, 0, Math.PI / 2]} edgeColor="#64748b" fillColor="#1b2028" fillOpacity={0.96} metalness={0.86} roughness={0.28} clippingPlanes={clippingPlanes} />
             </group>
-
-            <WireMesh geometry={geos.vacuumPump} position={POS.vacuumPump} rotation={[0, 0, Math.PI / 2]} edgeColor="#a855f7" fillOpacity={0.52} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.brakeVacLine} edgeColor="#c084fc" fillOpacity={0.42} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.brakeBoosterDrum} position={POS.brakeBooster} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.55} selected={selectedPartId === 'brake_master_reservoir'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.brakeFluidReservoir} position={POS.brakeFluidReservoir} edgeColor="#e2e8f0" fillColor="#f8fafc" fillOpacity={0.48} selected={selectedPartId === 'brake_master_reservoir'} clippingPlanes={clippingPlanes} />
-            <WireMesh geometry={geos.brakeFluidCap} position={[POS.brakeFluidReservoir[0], POS.brakeFluidReservoir[1] + 0.32, POS.brakeFluidReservoir[2] + 0.06]} edgeColor="#334155" fillColor="#0f172a" fillOpacity={0.88} clippingPlanes={clippingPlanes} />
-          </PartGroup>
-        </>
+          </group>
+        </PartGroup>
       )}
     </group>
   );

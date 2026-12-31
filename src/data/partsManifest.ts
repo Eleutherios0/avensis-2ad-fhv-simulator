@@ -1043,6 +1043,384 @@ export const PARTS_MANIFEST: PartManifestEntry[] = [
     repairGuidance:
       'DOT 4 əyləc mayesi hər 2 ildən bir dəyişdirilməlidir (eyni çən EA60 hidravlik mufta silindrini də qidalandırır!).',
   },
+
+  // --- 1:1 STUDIO CAD EXPANSION: EVERY THIN PIPE, BRACKET, COOLER, SENSOR & BAY MODULE (27 NEW OEM ENTRIES) ---
+  {
+    id: 'hp_injector_lines_clamps',
+    name: '5× 6mm Yüksək Təzyiq Polad Boruları & Rezin-Yastıqlı P-Klamlar (23701–23704 / 23801)',
+    subsystem: 'fuel',
+    teardownOrder: 2,
+    explodeVector: [0.0, 2.5, 0.9],
+    functionSummary:
+      'Common Rail (23810-0R010) reykasından 1,800 bar təzyiq altında 4 Piezo forsunkaya gedən 4 ədəd CNC-əyilmiş 6.0mm polad boru (23701–23704-26010) + HP3 nasosundan reykanın 5-ci radial girişinə gələn 6.4mm qida borusu (23801-26010) və vibrasiya çatlarının qarşısını alan 3 ədəd rezin-yastıqlı sinklənmiş polad P-klamı (23769). #2 boru qara yağ qapağının solundan S-döngə ilə fırlanır.',
+    faultSymptoms: [
+      'P-klamlar sökülüb yenidən taxılmadıqda 1,800 bar pulsasiya polad boruda mikro-çat yaradıb yanacaq püskürdür',
+      '17mm qaykalar normadan az sıxıldıqda (35 N·m) reyka təzyiqi düşür və P0093 yanır',
+    ],
+    relatedSensors: ['Fuel Rail Pressure (FRP 30–180 MPa)'],
+    repairGuidance:
+      'Bütün 5 polad borunun rezin-yastıqlı P-klamlarını mütləq yerinə bərkidin; 17mm birləşmə qaykalarını 35 N·m momentlə sıxın.',
+  },
+  {
+    id: 'injector_return_rail',
+    name: '4.5mm Lehimli Polad Forsunka "Obratka" Magistralı & 4 Banjo Boltu (23760-26010)',
+    subsystem: 'fuel',
+    teardownOrder: 2,
+    explodeVector: [0.4, 2.6, -0.5],
+    functionSummary:
+      '4 Denso Piezo forsunkanın arxasını birləşdirən incə 4.5mm zeytuni-sinklənmiş polad geri-qayıdış magistralı (4 halqavari banjo + M8 deşikli bolt + mis şaybalar). Piezo klapanının idarəetmə yanacağını +X qayıdış kollektoru və EPDM şlanqı vasitəsilə yanacaq filtrinə/çənə qaytarır.',
+    faultSymptoms: [
+      'Bir Piezo forsunkanın daxili geri-qayıdışı həddən artıq artdıqda (şpris testi >40 mL/dəq) motor gec işə düşür',
+      'Əzilmiş banjo mis şaybası klapan qapağı vadisində dizel sızıntısı yaradır',
+    ],
+    relatedSensors: ['Actual Rail Pressure (MPa)', 'Injector Feedback Val (#1–#4)'],
+    repairGuidance:
+      'Hər forsunka sökülüşündə obratka banjo boltlarının bir-dəfəlik alüminium/mis araqat şaybalarını yenisi ilə dəyişin.',
+  },
+  {
+    id: 'top_vacuum_hardlines',
+    name: 'Üst-Arxa Qoşa Polad Vakuum Magistralı & Toxunma Corablı VNT Şlanqı (25715-26010)',
+    subsystem: 'intake_turbo',
+    teardownOrder: 2,
+    explodeVector: [0.0, 2.3, -1.3],
+    functionSummary:
+      '+X eksantrik vallı Vakuum Nasosundan çıxaraq klapan qapağının arxa kənarı boyu uzanan qoşa paralel 4.0mm polad borular və 3.5mm EPDM / toxunma istilik-corablı vakuum şlanqları. Vakuum resiverini, E-VRV turbo solenoidini, IHI RHF5V VNT göbələyini və EGR soyuducu Bypass klapanını bəsləyir.',
+    faultSymptoms: [
+      'VNT göbələyinə gedən nazik şlanqın çatlaması və ya çıxması boş dövriyyə vakuumunu 42 kPa-dan ~3 kPa-a salıb P0299 verir',
+    ],
+    relatedSensors: ['E-VRV Vacuum (kPa)', 'MAP Boost (kPa)'],
+    repairGuidance:
+      'Toxunma qoruyucu corabın altındakı 3.5mm rezin vakuum şlanqını vakuum manometri ilə sızmaya yoxlayın.',
+  },
+  {
+    id: 'front_egr_pipe_bellows',
+    name: 'Ön Büzməli Paslanmayan EGR Borusu, Toxunma Tor & 90° Tökmə Dirsək (25611-26010)',
+    subsystem: 'exhaust_dcat',
+    teardownOrder: 3,
+    explodeVector: [0.4, 1.8, 2.4],
+    functionSummary:
+      'Silindr başlığının ön (+Z, +X) 2-boltlu dairəvi EGR portundan çıxaraq sorma kollektorunun qarşısı ilə üfüqi (+X → -X) uzanan, üzərində 7-qabırğalı hidroform körük və toxunma paslanmayan tor olan 25611-26010 borusu; -X ucunda tünd 90° tökmə dirsək və 2× M8 flans qaykası ilə EGR klapanının üstünə oturur.',
+    faultSymptoms: [
+      'Körükdə yaranan çat kapot altında kəskin egzoz iyi və qara his izi yaradır',
+      'İçi qalın hislə tutulduqda P0400 EGR axın çatışmazlığı xətası düşür',
+    ],
+    relatedSensors: ['MAF (g/s)', 'Target EGR Position (%)'],
+    repairGuidance:
+      'EGR təmizləyərkən bu borunu da 2 ön bolt + 2 üst dirsək qaykasını açıb yuyun və metal araqatlarını yeniləyin.',
+  },
+  {
+    id: 'internal_head_egr_passage',
+    name: 'Silindr Başlığı Daxili +X Su-Köynəkli EGR Kanalı (NCF288E 288EG100Y)',
+    subsystem: 'exhaust_dcat',
+    teardownOrder: 6,
+    explodeVector: [1.6, 1.2, 0.0],
+    functionSummary:
+      '2AD-FHV silindr başlığının +X (#4 silindr) divarının İÇİNDƏ tökmə zamanı yaradılmış düz arxadan-önə (-Z → +Z) daxili EGR tuneli! Arxa EGR soyuducunun +X çıxışından daxil olan soyudulmuş qaz xarici borusuz birbaşa alüminium başlığın içindən keçib ön 2-boltlu Ø26mm dəlikdən 25611-26010 borusuna çıxır.',
+    faultSymptoms: [
+      'Ön Ø26mm dəliyin ağzında 5–10mm qalınlıqda bərk his tıxacı yığılaraq EGR axınını tam boğa bilər (P0400)',
+    ],
+    relatedSensors: ['MAF Drop at Idle (g/s)', 'EGR Actual Flow (%)'],
+    repairGuidance:
+      'Ön EGR borusunu sökdükdə başlığın +X üzündəki dairəvi dəliyin içini tozsoranla birlikdə ehtiyatla təmizləyin.',
+  },
+  {
+    id: 'valeo_oil_cooler',
+    name: 'Ön Blok Çox-Lövhəli Valeo Su-Yağ Soyuducusu (15710-26010)',
+    subsystem: 'lubrication',
+    teardownOrder: 5,
+    explodeVector: [-0.2, 0.5, 2.2],
+    functionSummary:
+      'Sorma kollektorunun düz altında, alüminium mühərrik blokunun ön (+Z) mərkəzinə üfüqi boltlanan Valeo çox-lövhəli alüminium istilik dəyişdiricisi (ad_cooling.png #6). İsti mühərrik yağını antifrizlə soyudur (soyuq startda isə əksinə yağı tez qızdırır).',
+    faultSymptoms: [
+      'Daxili lövhələrin və ya O-ring kipləşdiricilərin sızması antifriz çəninə yağ qarışmasına (və ya çöldən yağ axmasına) səbəb olur',
+    ],
+    relatedSensors: ['Coolant Temp ECT (°C)', 'Oil Temp (°C)'],
+    repairGuidance:
+      'Antifriz çənində yağ filmi görünərsə silindr başlığı araqatından əvvəl məhz bu Valeo yağ soyuducusunu təzyiqlə yoxlayın.',
+  },
+  {
+    id: 'cartridge_oil_filter',
+    name: 'Alt Kartric Yağ Filtri Stəkanı (15620-26010, 64.5mm 14-Qabırğa)',
+    subsystem: 'lubrication',
+    teardownOrder: 4,
+    explodeVector: [-1.4, -1.6, 1.5],
+    functionSummary:
+      'Blokun ön-alt -X küncündən şaquli aşağı baxan 14-qabırğalı qara kompozit yağ filtri korpusu. Daxilində kağız kartric element (04152-YZZA5) və 3/8" drenaj tıxacı yerləşir.',
+    faultSymptoms: [
+      'Səhv oturdulmuş O-ring rezin halqası yüksək yağ təzyiqində dərhal yağ sızdırır',
+    ],
+    relatedSensors: ['Oil Pressure Switch (83530-60020)'],
+    repairGuidance:
+      '64.5mm 14-dişli Toyota açarı ilə açın, hər yağ dəyişməsində (ACEA C2 5W-30, 5.9 L) O-ringləri yağlayıb 25 N·m sıxın.',
+  },
+  {
+    id: 'oil_level_sensor',
+    name: 'Karter Ön Yağ Səviyyə Xəbərdarlıq Sensoru (89491-26080)',
+    subsystem: 'lubrication',
+    teardownOrder: 5,
+    explodeVector: [0.0, -1.5, 1.4],
+    functionSummary:
+      'Aşağı polad yağ karterinin ön üzünə 4 boltla bərkidilmiş üzgəcli yağ səviyyə sensoru. Yağ səviyyəsi MIN həddinə düşdükdə cihazlar panelində "LOW OIL LEVEL" xəbərdarlığı verir.',
+    faultSymptoms: [
+      'Karterə dəyən zərbə və ya yağ sızması sensor fişini korlayıb yalançı xəbərdarlıq yaradır',
+    ],
+    relatedSensors: ['Oil Level Warning Switch'],
+    repairGuidance:
+      'Yağ dəyişərkən sensorun 4 boltunun ətrafında tərləmə olub-olmadığını və 2-pinli boz fişi yoxlayın.',
+  },
+  {
+    id: 'turbo_water_oil_lines',
+    name: 'IHI RHF5V Turbo Su Soyutma (16281/16282) & Yağ Boruları (15407/15471)',
+    subsystem: 'exhaust_dcat',
+    teardownOrder: 5,
+    explodeVector: [0.8, 0.8, -2.2],
+    functionSummary:
+      '2AD-FHV-nin fərqli cəhəti: IHI RHF5V turbosu həm yağ (üst polad banjo 15407 + alt büzməli drenaj 15471), həm də EGR soyuducusundan qalxan bərk polad su soyutma boruları (16281/16282) ilə 650°C DPNR regenerasiyası zamanı CHRA podşipnikini soyudur!',
+    faultSymptoms: [
+      'Qızmış yağın kokslaşması üst yağ banjo xəttini daraldıb turbo valını yandıra bilər',
+      'Büzməli alt drenaj borusunun araqatından arxa blok boyunca yağ sızması',
+    ],
+    relatedSensors: ['Oil Pressure (bar)', 'Coolant Temp (°C)'],
+    repairGuidance:
+      'Ağır yükdən və ya DPNR regenerasiyasından sonra mühərriki 30–60 saniyə boş dövriyyədə saxlayın ki, su/yağ dövrəsi CHRA-nı soyutsun.',
+  },
+  {
+    id: 'belt_hydraulic_tensioner',
+    name: '6PK Avtomatik Tarımlayıcı & Maili Hidravlik Amortizator (16620-0R010)',
+    subsystem: 'mechanical',
+    teardownOrder: 3,
+    explodeVector: [-2.6, 0.4, 1.2],
+    functionSummary:
+      '-X qayış tərəfində 6PK serpantin qayışının gərginliyini sabit saxlayan tökmə alüminium qol, 19mm açar çıxıntısı və ona maili bağlanan gümüşü hidravlik yay-amortizator silindri (16620-0R010).',
+    faultSymptoms: [
+      'Yağı axmış hidravlik amortizator və ya tutulmuş generator OAD muftası boş dövriyyədə kəskin metal tıqqıltı/cırıltı verir',
+    ],
+    relatedSensors: ['Alternator OAD Pulley'],
+    repairGuidance:
+      'Qayış çırpınırsa əvvəlcə generatorun birtərəfli INA muftasını, sonra bu hidravlik amortizatorun burçlarını yoxlayın.',
+  },
+  {
+    id: 'pas_pump',
+    name: 'Hidravlik Sükan Nasosu HPS (44310-05090, -X Arxa-Alt Qayış)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 4,
+    explodeVector: [-2.6, 0.2, -1.2],
+    functionSummary:
+      '6PK qayışla fırlanan qanadlı hidravlik sükan nasosu: sükan reykasına 8–85 bar arası DEXRON III hidravlik təzyiq verir.',
+    faultSymptoms: [
+      'Yağ səviyyəsi aşağı düşdükdə sükanı çevirərkən kəskin uğultu səsi gəlir',
+    ],
+    relatedSensors: ['PAS Pressure Switch'],
+    repairGuidance:
+      'Yalnız təmiz DEXRON II/III ATF istifadə edin və yüksək təzyiq banjo birləşməsini sızmaya yoxlayın.',
+  },
+  {
+    id: 'ac_compressor',
+    name: 'Denso Kondisioner Kompressoru & Elektromaqnit Mufta (88310-05100)',
+    subsystem: 'cooling',
+    teardownOrder: 4,
+    explodeVector: [-2.6, -1.1, 1.6],
+    functionSummary:
+      '-X ön-alt hissədə 6PK qayışla idarə olunan Denso R134a kompressoru. A/C düyməsi basıldıqda elektromaqnit mufta bağlanıb qazı kondensatora vurur.',
+    faultSymptoms: [
+      'Aşınmış mufta podşipniki A/C bağlı olanda belə uğultu verir',
+    ],
+    relatedSensors: ['A/C Pressure Sensor (88719-33020)'],
+    repairGuidance:
+      'Kompressor muftasının hava boşluğunu (0.35–0.65mm) və kondisioner təzyiqini yoxlayın.',
+  },
+  {
+    id: 'upper_water_outlet',
+    name: '+X Ön Üst Radiator Su Çıxış Boğazı & ECT Sensoru (16331-26010)',
+    subsystem: 'cooling',
+    teardownOrder: 4,
+    explodeVector: [1.6, 0.6, 1.4],
+    functionSummary:
+      'Silindr başlığının +X (#4 silindr) ön üzündə, düz dairəvi EGR portunun altında yerləşən tökmə su çıxış dirsəyi (ad_cooling.png #5) və bürünc ECT antifriz temperatur sensoru (89422-33030). İsti antifrizi üst radiator şlanqı ilə radiatora göndərir.',
+    faultSymptoms: [
+      'Səhv oxuyan ECT sensoru (89422-33030) soyuq startda şamların yanmamasına və ya ventilyatorların daimi işləməsinə səbəb olur',
+    ],
+    relatedSensors: ['Coolant Temp ECT (°C)'],
+    repairGuidance:
+      'Soyuq mühərrikdə ECT göstəricisi ətraf hava temperaturu (IAT) ilə ±3°C daxilində eyni olmalıdır.',
+  },
+  {
+    id: 'thermostat_inlet',
+    name: '-X Alt Termostat Giriş Gövdəsi (82°C, 16321-26010)',
+    subsystem: 'cooling',
+    teardownOrder: 4,
+    explodeVector: [-1.8, -0.5, 1.8],
+    functionSummary:
+      'Blokun -X ön-alt tərəfində, su nasosunun girişində yerləşən 82°C termostat gövdəsi (ad_cooling.png #7/#8). Mühərrik 82°C-ə çatana qədər radiatorun soyuq alt şlanqını bağlı saxlayır.',
+    faultSymptoms: [
+      'Açıq ilişmiş termostat trasda temperaturu 65–72°C-də saxlayıb DPNR regenerasiyasını bloklayır!',
+    ],
+    relatedSensors: ['Coolant Temp ECT (°C)', 'Radiator Temp (°C)'],
+    repairGuidance:
+      '20°C soyuq startda ECT 82°C-ə çatana qədər alt radiator şlanqı tam soyuq qalmalıdır.',
+  },
+  {
+    id: 'coolant_expansion_tank',
+    name: 'SLLC Antifriz Genişlənmə Çəni & 108 kPa Sarı Qapaq (16470-26030)',
+    subsystem: 'cooling',
+    teardownOrder: 2,
+    explodeVector: [-2.4, 1.4, 2.4],
+    functionSummary:
+      'Ön-sol (-X) radiator dəstəyində yerləşən yarım-şəffaf polipropilen genişlənmə çəni. İçində çəhrayı Toyota Super Long Life Coolant (SLLC) dövr edir; 108 kPa (1.1 bar) qapağı sistem təzyiqini qoruyur.',
+    faultSymptoms: [
+      'Silindr #2 baş araqatı (GBC) sızdıqda bu çəndə yanma qazı qabarcıqları yaranır və təzyiq artaraq antifrizi daşırdır!',
+    ],
+    relatedSensors: ['Coolant Pressure (bar)', 'Coolant Temp (°C)'],
+    repairGuidance:
+      'Yalnız Toyota Pink SLLC istifadə edin; qaz qabarcığı şübhəsində CO2 kimyəvi indikator testi edin.',
+    microCutaway: 'head_gasket_cyl2',
+  },
+  {
+    id: 'pas_fluid_reservoir',
+    name: 'HPS Sükan Hidravlik Yağ Çəni (44360-05030, Qara Qapaq)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [-2.4, 1.3, 1.8],
+    functionSummary:
+      '-X ön tərəfdə sarı yağ çubuğu ilə antifriz çəni arasında yerləşən qara silindrik sükan yağı çəni (DEXRON III ATF).',
+    faultSymptoms: ['Köpüklənən yağ sorma şlanqından hava çəkildiyini göstərir'],
+    relatedSensors: ['HPS Steering Pressure'],
+    repairGuidance: 'Səviyyəni HOT/COLD nişanları arasında saxlayın.',
+  },
+  {
+    id: 'oil_dipstick',
+    name: 'Mühərrik Yağ Səviyyə Çubuğu (Dipstick 15301-26020, Sarı Halqa)',
+    subsystem: 'lubrication',
+    teardownOrder: 2,
+    explodeVector: [-1.6, 2.0, 1.4],
+    functionSummary:
+      'Kapotun ön-sol (-X) hissəsində sarı dartma halqalı yağ ölçü çubuğu. 2AD-FHV-də uğursuz DPNR regenerasiyaları zamanı dizelin karterə qarışması nəticəsində yağ səviyyəsinin "X" nişanından yuxarı qalxıb-qalxmadığını yoxlamaq üçün əsas vasitədir.',
+    faultSymptoms: ['Yağ səviyyəsinin artması (dizel qarışması) motorun "raznos" riski yaratdığını bildirir!'],
+    relatedSensors: ['Oil Level Sensor (89491-26080)'],
+    repairGuidance: 'Səviyyəni həftədə bir düz yerdə yoxlayın; MAX nöqtəsindən yuxarı qalxıbsa dərhal yağı dəyişin.',
+  },
+  {
+    id: 'edu_piezo_driver',
+    name: 'Qabırğalı Alüminium EDU Yüksək-Gərginlik (150V) Piezo Sürücüsü (89871-20080)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [-3.2, 1.4, -1.2],
+    functionSummary:
+      '-X sərnişin qanad önlüyünə bərkidilmiş soyutma qabırğalı tökmə alüminium modul. 12V bort gərginliyini daxili DC-DC çevirici ilə ~150V-a qaldıraraq 4 Piezo forsunkanı mikro-saniyə dəqiqliyi ilə (pilot + əsas + post) idarə edir.',
+    faultSymptoms: [
+      'EDU sıradan çıxdıqda və ya INJF geri-əlaqə siqnalı kəsildikdə mühərrik dərhal sönür (P0200 / P062D)',
+    ],
+    relatedSensors: ['EDU INJF (B32-51)', 'Injector #1–#4 Drive'],
+    repairGuidance: 'EDU yüksək gərginlik (150V!) çıxarır — mühərrik işləyərkən Piezo fişlərinə əl vurmayın.',
+  },
+  {
+    id: 'fuse_box_no1',
+    name: 'Mühərrik Bölməsi Qoruyucu & Rele Bloku №1 (82720-05xxx, +X Qanad)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [3.2, 1.4, 1.2],
+    functionSummary:
+      'Akkumulyator və hava qutusunun düz yanında (+X) yerləşən əsas güc paylama qutusu: EFI MAIN, EDU 25A, ALT 140A, GLOW 80A, ABS/VSC və ventilyator relelərini saxlayır.',
+    faultSymptoms: ['Yanmış EFI və ya EDU qoruyucusu starterin fırlanmasına baxmayaraq mühərrikin işə düşməməsinə səbəb olur'],
+    relatedSensors: ['Battery Voltage (+B)', 'IGSW'],
+    repairGuidance: 'Qapağın iç tərəfində bütün qoruyucu və relelərin sxemi həkk olunub.',
+  },
+  {
+    id: 'ecm_engine_ecu',
+    name: 'Denso 2AD-FHV Mühərrik İdarəetmə Bloku ECM (89661-05A60)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 2,
+    explodeVector: [-2.8, 1.2, -2.0],
+    functionSummary:
+      'Bütün yanacaq xəritələrini, VNT turbo təzyiqini, EGR dövrəsini, DPNR 5-ci forsunka regenerasiyasını və RLO ağıllı şarj sistemini idarə edən əsas Denso 32-bit kompüter.',
+    faultSymptoms: ['Zəif akkumulyator (<9.6V) zamanı İmmobilayzer (IMO/IMI) əlaqəsi pozulub B2799 yarada bilər'],
+    relatedSensors: ['All Engine PIDs (Techstream)'],
+    repairGuidance: 'B2799 halında 12V şarj cihazı qoşub DLC3 Pin 4–13 35 dəqiqə sinxronizasiya edin.',
+  },
+  {
+    id: 'abs_vsc_modulator_lines',
+    name: 'Advics ABS/VSC Hidravlik Modulyatoru & 6× Polad Əyləc Borusu (44050-05xxx)',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 3,
+    explodeVector: [2.8, 1.2, -1.8],
+    functionSummary:
+      '+X sürücü tərəf motor şitində yerləşən Advics ABS/VSC/TRC hidravlik klapan bloku + 12V nasos motoru + baş silindrdən gələn 2 əsas və 4 təkərə paylanan 4 çıxış (cəmi 6 ədəd) CNC-əyilmiş 4.75mm zeytuni polad əyləc borusu.',
+    faultSymptoms: ['Köhnəlmiş nəmli DOT 4 mayesi daxili solenoid klapanlarını paslandırıb C12xx xətaları yaradır'],
+    relatedSensors: ['4× ABS Wheel Speed Sensors', 'Yaw / G Sensor'],
+    repairGuidance: 'Əyləc mayesini 2 ildən bir dəyişin və 6 polad borunun giriş fitinqlərini pas/sızmaya yoxlayın.',
+  },
+  {
+    id: 'ea60_shift_tower_linkage',
+    name: 'EA60 6MT Üst Seçici Qüllə, Əks-Çəki Topuzu & Hidravlik Mufta Xətti',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 3,
+    explodeVector: [2.2, 1.6, 0.2],
+    functionSummary:
+      'Kapot altında hava qutusunun altından görünən EA60 6-pilləli sürətlər qutusunun üst seçici mexanizmi: ötürmə keçidlərini yumşaldan ağır tökmə əks-çəki (counterweight) qolu, 2 buraz kronşteyni, sapun qapağı və hidravlik mufta borusu.',
+    faultSymptoms: ['Aşınmış seçici qol burçları və ya buraz tənzimləməsi 1-ci və arxa (R) ötürmənin çətin keçməsinə səbəb olur'],
+    relatedSensors: ['Reverse Lamp Switch (84210)'],
+    repairGuidance: 'Seçici qolun oynaqlarını və mufta xəttinin havalandırma ştutserini yoxlayın.',
+  },
+  {
+    id: 'dcat_acoustic_cover',
+    name: 'Çıxarıla Bilən TOYOTA D-CAT Üst Akustik Mühərrik Qapağı (12601-26010)',
+    subsystem: 'mechanical',
+    teardownOrder: 1,
+    explodeVector: [0.0, 3.2, 0.4],
+    functionSummary:
+      'Zavodda mühərrikin üstünə 2 ön şpilka və 2 arxa rezin yuva ilə oturan səsboğucu plastik/köpük qapaq. Piezo forsunka və HP3 mexaniki səsini udur. Menyudan "Üst Qapaq" düyməsi ilə istədiyiniz vaxt taxıb çıxara bilərsiniz!',
+    faultSymptoms: ['Qırılmış rezin yuva boş dövriyyədə qapağın titrəyib səs salmasına səbəb olur'],
+    relatedSensors: ['Acoustic NVH Attenuation'],
+    repairGuidance: 'Mühərrikin üstündəki bütün 5 polad yanacaq borusunu və Piezo fişlərini görmək üçün qapağı açıq saxlayın.',
+  },
+  {
+    id: 'af_lambda_sensor',
+    name: 'Genişzolaqlı Planar A/F Oksigen/Lambda Sensoru (89467-26010)',
+    subsystem: 'exhaust_dcat',
+    teardownOrder: 3,
+    explodeVector: [1.0, 1.0, -2.4],
+    functionSummary:
+      'NSR+DPNR konverterinin giriş boğazına bağlanan planar genişzolaqlı A/F (Air-Fuel Ratio) sensoru (NCF288E s.1207). 5-ci forsunka ilə NOx bərpası ("rich spike") zamanı egzoz lambda nisbətini dəqiq ölçür.',
+    faultSymptoms: ['Çirklənmiş A/F sensoru 5-ci forsunka dozalamasını pozub ağ tüstü və ya P2002 yaradır'],
+    relatedSensors: ['AF Lambda B1S1 (1.0–5.0)'],
+    repairGuidance: 'Boş dövriyyədə AF Lambda ~3.5–4.5 (arıq dizel qarışığı), rich NOx spike zamanı < 1.0 düşməlidir.',
+  },
+  {
+    id: 'vacuum_pump',
+    name: 'Eksantrik Vallı Qanadlı Vakuum Nasosu (29300-26010, +X Arxa)',
+    subsystem: 'mechanical',
+    teardownOrder: 4,
+    explodeVector: [2.2, 1.2, -0.8],
+    functionSummary:
+      'Dizel mühərriklərdə sorma vakuumu olmadığı üçün buraxılış eksantrik valının +X ucundan mexaniki fırlanan yağ-möhürlü qanadlı vakuum nasosu. Həm əyləc vakuum gücləndiricisini, həm də VNT turbo + EGR bypass vakuum dövrəsini bəsləyir.',
+    faultSymptoms: ['Zəifləmiş vakuum nasosu həm sərt əyləc pedalı, həm də turbo gecikməsi (P0299) yaradır'],
+    relatedSensors: ['VNT Vacuum (kPa)'],
+    repairGuidance: 'Çıxışda sabit -80..-90 kPa vakuum yaratmalıdır.',
+  },
+  {
+    id: 'vacuum_reservoir_tank',
+    name: 'Arxa Vakuum Resiver Çəni ("Бочонок", 25719-26010)',
+    subsystem: 'intake_turbo',
+    teardownOrder: 3,
+    explodeVector: [-0.8, 1.8, -1.6],
+    functionSummary:
+      'Klapan qapağının arxa-üst kronşteynində E-VRV və ECBV solenoidlərinin yanında yerləşən qara silindrik vakuum akkumulyator çəni. Turbo VNT idarəetməsi zamanı vakuum dalğalanmalarını hamarlayır.',
+    faultSymptoms: ['Çatlamış resiver çəni və ya boşalmış şlanq qəfil boost itkisi yaradır'],
+    relatedSensors: ['E-VRV Vacuum (kPa)'],
+    repairGuidance: 'Əl vakuum pompası ilə çənin sızdırmazlığını yoxlayın.',
+  },
+  {
+    id: 'hood_prop_hinges_framing',
+    name: 'Mühərrik Bölməsi Çərçivəsi, Stakanlar, Motor Şiti Keçəsi & Kapot Dayağı',
+    subsystem: 'drivetrain_aux',
+    teardownOrder: 1,
+    explodeVector: [0.0, 2.2, 1.4],
+    functionSummary:
+      'Assetto Corsa Avensis T25 kuzovunun kapotu açıldıqda ətrafı tam bağlayan boya-rəngli daxili qanad önlükləri, 3-şpilkalı MacPherson stakan günbəzləri, motor şiti termo-akustik keçəsi (55770), silecek su novu, CAUTION etiketli radiator örtüyü (53295), kapot petlələri və polad kapot dayaq çubuğu (53440).',
+    faultSymptoms: ['Kuzov açıq ikən kapot dayaq çubuğu kapotla birlikdə avtomatik açılıb-bağlanır'],
+    relatedSensors: ['Hood Open Switch'],
+    repairGuidance: 'Kuzov düyməsini açın və Kapot Açıq/Bağlı rejimi ilə tam 1:1 mühərrik bölməsinə baxın.',
+  },
 ];
 
 export const PARTS_BY_ID: Record<string, PartManifestEntry> = Object.fromEntries(

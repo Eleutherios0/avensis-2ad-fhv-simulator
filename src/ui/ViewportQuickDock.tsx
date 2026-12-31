@@ -24,6 +24,7 @@ export const ViewportQuickDock: React.FC = () => {
   const show3DBadges = useSimulatorStore((s) => s.show3DBadges);
   const showGhostWheels = useSimulatorStore((s) => s.showGhostWheels);
   const showWagonBody = useSimulatorStore((s) => s.showWagonBody);
+  const showEngineCover = useSimulatorStore((s) => s.showEngineCover);
   const showChassisFrame = useSimulatorStore((s) => s.showChassisFrame);
   const showLoadVectors = useSimulatorStore((s) => s.showLoadVectors);
   const showRoadSurface = useSimulatorStore((s) => s.showRoadSurface);
@@ -42,6 +43,7 @@ export const ViewportQuickDock: React.FC = () => {
   const setShow3DBadges = useSimulatorStore((s) => s.setShow3DBadges);
   const setShowGhostWheels = useSimulatorStore((s) => s.setShowGhostWheels);
   const setShowWagonBody = useSimulatorStore((s) => s.setShowWagonBody);
+  const setShowEngineCover = useSimulatorStore((s) => s.setShowEngineCover);
   const setShowChassisFrame = useSimulatorStore((s) => s.setShowChassisFrame);
   const setShowLoadVectors = useSimulatorStore((s) => s.setShowLoadVectors);
   const setShowRoadSurface = useSimulatorStore((s) => s.setShowRoadSurface);
@@ -245,6 +247,13 @@ export const ViewportQuickDock: React.FC = () => {
           >
             <Car size={12} />
             <span className="hide-xs">Kuzov</span>
+          </button>
+          <button
+            className={`dock-toggle ${showEngineCover ? 'on' : ''}`}
+            onClick={() => setShowEngineCover(!showEngineCover)}
+            title="TOYOTA D-CAT Üst Plastik Mühərrik Qapağını (12601-26010) Tax / Çıxar"
+          >
+            <span>D-CAT Qapaq</span>
           </button>
           <button
             className={`dock-toggle ${showChassisFrame ? 'on' : ''}`}

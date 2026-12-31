@@ -46,16 +46,17 @@ export const HEAD_TOP_Y = 3.25;
 export const CAM_Y = 3.58;
 export const INTAKE_CAM_Z = 0.34;
 export const EXHAUST_CAM_Z = -0.34;
-export const RAIL_Y = 3.74;
-export const RAIL_Z = 0.92;
+export const RAIL_Y = 3.30;
+export const RAIL_Z = 0.74;
 
 export const POS = {
   // Core Mechanical & Rotating
   crankCenter: [0, 0, 0] as [number, number, number],
   oilSump: [0, -1.15, 0] as [number, number, number],
-  oilLevelSensor: [0.0, -0.88, 0.78] as [number, number, number],
-  oilFilterCooler: [-1.38, -0.35, 1.28] as [number, number, number],
-  oilDipstickTop: [-1.78, 3.15, 1.48] as [number, number, number],
+  oilLevelSensor: [0.0, -0.92, 0.86] as [number, number, number],
+  valeoOilCooler: [-0.12, 1.58, 1.08] as [number, number, number],
+  oilFilterCooler: [-1.38, -0.38, 1.18] as [number, number, number],
+  oilDipstickTop: [-1.78, 3.18, 1.48] as [number, number, number],
   balanceShaftLeft: [0, -0.82, 0.44] as [number, number, number],
   balanceShaftRight: [0, -0.82, -0.44] as [number, number, number],
   timingChainX: -2.08,
@@ -71,17 +72,17 @@ export const POS = {
   mountRight: [-2.65, 1.65, 0.0] as [number, number, number],
   mountLeft: [4.35, 0.95, 0.0] as [number, number, number],
 
-  // Engine-Bay Sensors (Photo-verified Avensis T25 2AD-FHV positions!)
+  // Engine-Bay Sensors (Photo-verified Avensis T25 2AD-FHV positions — ig_buscapiezas_014 & DPAMFMIPVFE_001!)
   ckpSensor: [-1.85, -0.22, -0.68] as [number, number, number],
   cmpSensor: [1.52, 3.68, -0.58] as [number, number, number],
-  ectSensor: [-1.72, 2.25, 0.86] as [number, number, number],
-  mapSensor: [-1.36, 3.16, 1.38] as [number, number, number],
-  mapGasFilter: [-1.48, 3.02, 1.56] as [number, number, number],
-  iat2Sensor: [-1.42, 2.68, 1.82] as [number, number, number],
+  ectSensor: [1.74, 2.52, 0.94] as [number, number, number],
+  mapSensor: [-1.42, 3.22, 1.44] as [number, number, number],
+  mapGasFilter: [-1.54, 3.04, 1.56] as [number, number, number],
+  iat2Sensor: [-1.56, 2.18, 1.68] as [number, number, number],
   oilPressureSwitch: [-1.52, 0.18, -0.75] as [number, number, number],
-  evrvTurboSolenoid: [1.95, 3.38, -2.18] as [number, number, number],
-  vacuumReservoirTank: [0.88, 3.22, -2.12] as [number, number, number],
-  ecbvEgrVsv: [-1.35, 2.52, -1.48] as [number, number, number],
+  evrvTurboSolenoid: [0.12, 3.68, -0.86] as [number, number, number],
+  vacuumReservoirTank: [-0.68, 3.66, -0.86] as [number, number, number],
+  ecbvEgrVsv: [-0.28, 3.68, -0.86] as [number, number, number],
   fuelTempSensor: [2.22, 3.08, 0.12] as [number, number, number],
   acPressureSensor: [-3.68, 2.55, 2.65] as [number, number, number],
 
@@ -115,35 +116,39 @@ export const POS = {
   brakeBooster: [3.15, 2.85, -3.15] as [number, number, number],
   brakeFluidReservoir: [3.15, 3.45, -2.55] as [number, number, number],
 
-  // Cooling System (-X Passenger / Water-Pump Side)
+  // Cooling System (Verified ad_cooling.png: +X Upper Water Outlet #5, -X Lower Thermostat #7/#8 & Water Pump!)
   radiator: [0.0, 1.45, 4.35] as [number, number, number],
-  coolantTank: [-2.95, 2.78, 3.55] as [number, number, number],
+  coolantTank: [-3.05, 2.82, 3.55] as [number, number, number],
   waterPump: [-2.32, 0.35, 0.72] as [number, number, number],
   thermostat: [-1.72, 0.78, 1.32] as [number, number, number],
+  upperWaterOutlet: [1.68, 2.46, 0.86] as [number, number, number],
   heaterCore: [0.35, 2.55, -3.75] as [number, number, number],
 
-  // Air Induction (+X Driver Side) -> VNT Turbo -> Intercooler -> Cold Pipe (-X) -> Diesel Throttle -> Manifold
+  // Air Induction (+X Driver Side) -> VNT Turbo -> Intercooler -> Cold Pipe (-X) -> Vertical Diesel Throttle -> Box Plenum Manifold
   intakeSnorkel: [3.48, 2.48, 3.75] as [number, number, number],
   airbox: [3.55, 2.38, 0.95] as [number, number, number],
   mafSensor: [2.72, 2.52, -0.18] as [number, number, number],
   pcvBreatherPort: [1.82, 3.44, -0.48] as [number, number, number],
-  turboDuctSeal: [1.18, 2.22, -1.86] as [number, number, number],
-  turboCenter: [0.55, 2.15, -1.92] as [number, number, number],
+  turboDuctSeal: [1.28, 2.48, -1.78] as [number, number, number],
+  turboCenter: [0.68, 2.48, -1.78] as [number, number, number],
   intercooler: [0.0, 0.25, 3.65] as [number, number, number],
-  dieselThrottle: [-1.58, 2.52, 1.92] as [number, number, number],
-  intakeManifold: [0.0, 2.75, 1.18] as [number, number, number],
+  dieselThrottle: [-1.52, 2.34, 1.52] as [number, number, number],
+  intakeManifold: [0.0, 2.80, 1.12] as [number, number, number],
 
   // Fuel System (+X Driver Side: True-Scale 60L Tank under Rear Seats Z=-22.8 -> Fuel Filter -> HP3+SCV -> Common Rail)
   fuelTank: [-1.45, -0.35, -22.8] as [number, number, number],
-  fuelFilter: [2.55, 2.75, -1.55] as [number, number, number],
+  fuelFilter: [2.55, 2.75, -1.75] as [number, number, number],
   hpPumpScv: [2.15, 3.22, 0.42] as [number, number, number],
   commonRail: [0.0, RAIL_Y, RAIL_Z] as [number, number, number],
 
-  // Exhaust, Real Front-Mounted 25620-26090 Dual-Valve EGR & True-Scale Full Underbody Exhaust (3.58 m)
+  // Exhaust, Real Front-Mounted 25620-26090 Dual-Valve EGR, Internal +X Cylinder-Head Bore & Rear 5-Layer Cooler!
   exhaustManifold: [0.0, 2.68, -1.15] as [number, number, number],
-  egrCooler: [-0.85, 2.18, -1.48] as [number, number, number],
-  egrValve: [-0.78, 2.84, 1.56] as [number, number, number],
-  fifthInjector: [1.54, 2.74, -1.06] as [number, number, number],
+  egrCooler: [-0.05, 1.82, -1.36] as [number, number, number],
+  egrBypassPod: [0.88, 1.88, -1.36] as [number, number, number],
+  egrHeadRearPort: [1.82, 2.76, -0.82] as [number, number, number],
+  egrHeadFrontPort: [1.82, 2.86, 0.76] as [number, number, number],
+  egrValve: [-1.12, 2.86, 1.48] as [number, number, number],
+  fifthInjector: [1.52, 2.74, -1.04] as [number, number, number],
   dpnrCenter: [0.55, 0.45, -3.95] as [number, number, number],
   egtB1S1: [0.55, 0.85, -3.02] as [number, number, number],
   egtB1S2: [0.55, 0.85, -4.88] as [number, number, number],

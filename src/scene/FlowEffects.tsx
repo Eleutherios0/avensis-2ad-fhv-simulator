@@ -108,14 +108,15 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.105
     );
 
-    // 2B. Intercooler-Cooled Charge Air: -X Intercooler End-Tank -> Front-Left Cold Pipe -> Diesel Throttle -> Intake Plenum (Exact coldChargeCurve!)
+    // 2B. Intercooler-Cooled Charge Air: -X Intercooler End-Tank -> Up into Vertical Diesel Throttle -> Cast Box Intake Plenum!
     const coldBoost = makeStream(
       [
         new THREE.Vector3(POS.intercooler[0] - 1.38, POS.intercooler[1], POS.intercooler[2]),
-        new THREE.Vector3(-1.72, 0.62, 3.12),
-        new THREE.Vector3(-1.74, 1.72, 2.48),
-        new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1], POS.dieselThrottle[2]),
-        new THREE.Vector3(-1.38, POS.intakeManifold[1], POS.intakeManifold[2] + 0.16),
+        new THREE.Vector3(-1.72, 0.58, 2.95),
+        new THREE.Vector3(-1.56, 1.48, 1.92),
+        new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1] - 0.16, POS.dieselThrottle[2]),
+        new THREE.Vector3(POS.dieselThrottle[0], POS.dieselThrottle[1] + 0.34, POS.dieselThrottle[2] - 0.18),
+        new THREE.Vector3(-1.12, POS.intakeManifold[1], POS.intakeManifold[2]),
         new THREE.Vector3(1.25, POS.intakeManifold[1], POS.intakeManifold[2]),
       ],
       0.062,
@@ -127,20 +128,21 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
 
     // 2C. Boost Hose Leak Jet (only visible when boostLeakRatio fault > 0.15)
     const leakCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.72, 1.55, 2.55),
-      new THREE.Vector3(-2.15, 1.95, 3.05),
-      new THREE.Vector3(-2.65, 2.45, 3.65),
+      new THREE.Vector3(-1.62, 1.48, 2.15),
+      new THREE.Vector3(-2.15, 1.95, 2.85),
+      new THREE.Vector3(-2.65, 2.45, 3.45),
     ]);
 
-    // 3. Diesel Fuel Stream: Fuel Filter -> Outboard +X Low-Pressure Line -> HP3 Pump -> Common Rail (Exact lpLineCurve + hpFeedCurve!)
+    // 3. Diesel Fuel Stream: Fuel Filter -> Outboard +X Low-Pressure Line -> HP3 Pump -> Top Supply Pipe -> Rail Port #4 -> Rail!
     const fuel = makeStream(
       [
         new THREE.Vector3(POS.fuelFilter[0] + 0.08, POS.fuelFilter[1] + 0.34, POS.fuelFilter[2] + 0.08),
         new THREE.Vector3(2.74, 2.98, -0.58),
         new THREE.Vector3(POS.hpPumpScv[0] + 0.22, POS.hpPumpScv[1] + 0.06, POS.hpPumpScv[2] - 0.14),
-        new THREE.Vector3(POS.hpPumpScv[0] - 0.1, POS.hpPumpScv[1] + 0.26, POS.hpPumpScv[2] + 0.08),
-        new THREE.Vector3(1.88, 3.68, 0.72),
-        new THREE.Vector3(1.62, RAIL_Y, RAIL_Z),
+        new THREE.Vector3(2.12, 3.48, 0.46),
+        new THREE.Vector3(1.82, 3.84, 0.50),
+        new THREE.Vector3(1.16, 3.84, 0.50),
+        new THREE.Vector3(0.96, RAIL_Y, RAIL_Z),
         new THREE.Vector3(-1.44, RAIL_Y, RAIL_Z),
       ],
       0.022,
@@ -150,28 +152,30 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.055
     );
 
-    // 4. Recirculated EGR Gas: Rear Exhaust -> Water-Cooled EGR Cooler -> Continuous +X Head Gallery Pipe -> Front Corrugated Pipe 25611-26010 -> Front EGR Valve 25620-26090 -> Intake!
+    // 4. PHOTO-VERIFIED EGR Gas Path (NCF288E p.79 + ig_buscapiezas_014 + DPAMFMIPVFE_001):
+    // Rear Exhaust (-X #1 drop) -> Rear 5-Layer EGR Cooler -> +X Bypass Valve -> INTERNAL +X CYLINDER HEAD BORE (Z=-0.82 -> +0.76)
+    // -> Front 2-Bolt Head Port -> Front Corrugated Stainless Pipe 25611-26010 -> Front 25620-26090 EGR Valve -> Intake!
     const egr = makeStream(
       [
-        new THREE.Vector3(-1.26, POS.exhaustManifold[1] - 0.06, -1.04),
-        new THREE.Vector3(POS.egrCooler[0] - 0.56, POS.egrCooler[1] + 0.04, POS.egrCooler[2]),
-        new THREE.Vector3(POS.egrCooler[0] + 0.56, POS.egrCooler[1] + 0.06, POS.egrCooler[2]),
-        new THREE.Vector3(0.62, 2.38, -1.46),
-        new THREE.Vector3(1.78, 2.68, -1.05),
-        new THREE.Vector3(1.92, 2.86, -0.15),
-        new THREE.Vector3(1.82, POS.egrValve[1] + 0.04, 0.72),
-        new THREE.Vector3(1.68, POS.egrValve[1] + 0.24, 1.12),
-        new THREE.Vector3(1.28, POS.egrValve[1] + 0.33, POS.egrValve[2] + 0.1),
-        new THREE.Vector3(0.45, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.14),
-        new THREE.Vector3(POS.egrValve[0] + 0.22, POS.egrValve[1] + 0.35, POS.egrValve[2] + 0.15),
+        new THREE.Vector3(-1.32, POS.exhaustManifold[1] - 0.08, -1.04),
+        new THREE.Vector3(-0.98, POS.egrCooler[1] + 0.06, POS.egrCooler[2]),
+        new THREE.Vector3(POS.egrCooler[0], POS.egrCooler[1], POS.egrCooler[2]),
+        new THREE.Vector3(POS.egrBypassPod[0], POS.egrBypassPod[1], POS.egrBypassPod[2]),
+        new THREE.Vector3(1.48, 2.38, -1.16),
+        new THREE.Vector3(POS.egrHeadRearPort[0], POS.egrHeadRearPort[1], POS.egrHeadRearPort[2]),
+        new THREE.Vector3(POS.egrHeadFrontPort[0], POS.egrHeadFrontPort[1], POS.egrHeadFrontPort[2]),
+        new THREE.Vector3(1.74, 2.94, 1.38),
+        new THREE.Vector3(0.85, 3.16, 1.56),
+        new THREE.Vector3(-0.15, 3.18, 1.56),
+        new THREE.Vector3(POS.egrValve[0] + 0.08, POS.egrValve[1] + 0.30, POS.egrValve[2] + 0.08),
         new THREE.Vector3(POS.egrValve[0], POS.egrValve[1], POS.egrValve[2]),
-        new THREE.Vector3(POS.egrValve[0], POS.intakeManifold[1] + 0.04, POS.intakeManifold[2] + 0.08),
+        new THREE.Vector3(POS.egrValve[0], POS.intakeManifold[1] + 0.02, POS.intakeManifold[2]),
       ],
-      0.045,
-      40,
+      0.044,
+      44,
       18,
-      0.068,
-      0.085
+      0.066,
+      0.084
     );
 
     // 5. Full 3.56m Exhaust Gas Path: Collector -> VNT Turbine -> Downpipe -> DPNR -> DOC -> Resonator -> Over-Axle -> Muffler -> Tailpipe!
@@ -227,12 +231,12 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.062
     );
 
-    // 6B. Thermostat-Gated Upper Hot Radiator Hose: Head Outlet -> Radiator Top (Flows ONLY when >=82°C Thermostat opens!)
+    // 6B. Thermostat-Gated Upper Hot Radiator Hose (Verified ad_cooling.png #5): +X Front Cylinder Head Outlet -> Radiator Top!
     const coolantUpper = makeStream(
       [
-        new THREE.Vector3(-1.58, 2.45, 0.88),
-        new THREE.Vector3(-1.95, 2.38, 2.45),
-        new THREE.Vector3(-1.62, 2.15, POS.radiator[2] - 0.12),
+        new THREE.Vector3(POS.upperWaterOutlet[0], POS.upperWaterOutlet[1], POS.upperWaterOutlet[2]),
+        new THREE.Vector3(1.92, 2.32, 2.35),
+        new THREE.Vector3(1.58, 2.15, POS.radiator[2] - 0.12),
       ],
       0.052,
       24,
@@ -241,11 +245,11 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
       0.088
     );
 
-    // 6C. Thermostat-Gated Lower Cold Radiator Hose: Radiator Bottom -> Thermostat -> Water Pump (Flows ONLY when >=82°C Thermostat opens!)
+    // 6C. Thermostat-Gated Lower Cold Radiator Hose (Verified ad_cooling.png #7/#8): -X Radiator Bottom -> -X Thermostat -> Water Pump!
     const coolantLower = makeStream(
       [
-        new THREE.Vector3(1.65, 0.78, POS.radiator[2] - 0.12),
-        new THREE.Vector3(-0.65, 0.62, 3.25),
+        new THREE.Vector3(-1.62, 0.78, POS.radiator[2] - 0.12),
+        new THREE.Vector3(-1.82, 0.68, 2.85),
         new THREE.Vector3(POS.thermostat[0], POS.thermostat[1], POS.thermostat[2]),
         new THREE.Vector3(-1.95, 0.48, 1.05),
         new THREE.Vector3(POS.waterPump[0] + 0.22, POS.waterPump[1], POS.waterPump[2] + 0.12),
@@ -294,9 +298,11 @@ export const FlowEffects: React.FC<FlowEffectsProps> = ({ clippingPlanes }) => {
   useFrame((_, dt) => {
     const state = useSimulatorStore.getState();
     const { telemetry } = liveSim;
-    const { faults, visibleSubsystems, teardownProgress, partSpreadFactor } = state;
+    const { faults, visibleSubsystems, teardownProgress, partSpreadFactor, xrayMode, cutawayAxis } = state;
     const hideBecauseExploded = teardownProgress > 0.25 || partSpreadFactor > 0.12;
-    const running = telemetry.rpm > 90 && !hideBecauseExploded;
+    // In Realistic Solid PBR Studio Mode (!xrayMode & no cutaway), hide internal pipe fluid streaks so solid metal pipes look 100% real!
+    const showInternalFlows = xrayMode || cutawayAxis !== 'none';
+    const running = telemetry.rpm > 90 && !hideBecauseExploded && showInternalFlows;
 
     if (!state.paused && running) {
       const speedMult = Math.max(0.22, (telemetry.rpm / 1100) * Math.max(0.38, state.timeScale * 4.8));

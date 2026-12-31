@@ -85,6 +85,7 @@ interface SimulatorStore {
   isolateSelectedPart: boolean;
   showGhostWheels: boolean;
   showWagonBody: boolean;
+  showEngineCover: boolean;
   showChassisFrame: boolean;
   showLoadVectors: boolean;
   showRoadSurface: boolean;
@@ -164,6 +165,7 @@ interface SimulatorStore {
   setIsolateSelectedPart: (isolate: boolean) => void;
   setShowGhostWheels: (show: boolean) => void;
   setShowWagonBody: (show: boolean) => void;
+  setShowEngineCover: (show: boolean) => void;
   setShowChassisFrame: (show: boolean) => void;
   setShowLoadVectors: (show: boolean) => void;
   setShowRoadSurface: (show: boolean) => void;
@@ -251,6 +253,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   isolateSelectedPart: false,
   showGhostWheels: false,
   showWagonBody: false,
+  showEngineCover: false,
   showChassisFrame: false,
   showLoadVectors: false,
   showRoadSurface: false,
@@ -960,6 +963,7 @@ export const useSimulatorStore = create<SimulatorStore>((set, get) => ({
   setIsolateSelectedPart: (isolateSelectedPart) => set({ isolateSelectedPart }),
   setShowGhostWheels: (showGhostWheels) => set({ showGhostWheels }),
   setShowWagonBody: (showWagonBody) => set({ showWagonBody }),
+  setShowEngineCover: (showEngineCover) => set({ showEngineCover }),
   setShowChassisFrame: (showChassisFrame) => set({ showChassisFrame }),
   setShowLoadVectors: (showLoadVectors) => set({ showLoadVectors }),
   setShowRoadSurface: (showRoadSurface) => set({ showRoadSurface }),

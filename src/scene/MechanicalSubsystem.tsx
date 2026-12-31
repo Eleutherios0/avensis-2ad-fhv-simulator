@@ -15,7 +15,6 @@ import {
   CYLINDER_X,
   DECK_Y,
   EXHAUST_CAM_Z,
-  HEAD_TOP_Y,
   INTAKE_CAM_Z,
   PISTON_HEIGHT,
   POS,
@@ -549,36 +548,24 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
 
   if (!visible) return null;
 
-  const altFaultLevel = chargingFaultActive ? 1.0 : faults.alternatorFailure;
   const maxCompLoss = Math.max(...faults.compressionLoss);
   // Always show Battery, Starter & Alternator in BOTH Basic & Advanced modes so the user clearly sees what starts & powers the engine!
   const showChargingParts = true;
 
   return (
     <group>
-      {/* 1. SCULPTED ALUMINUM ENGINE BLOCK & 4 CYLINDER BORE SLEEVES */}
+      {/* 1. INTERNAL CYLINDER BORE SLEEVES & LIVE COMBUSTION FLASHES (Outer Cast Block & Ribs rendered by Studio CAD GLB!) */}
       <PartGroup partId="engine_block" badgeOffset={[0, 2.55, 0]}>
-        <WireMesh
-          geometry={geos.blockOuter}
-          position={[0, 0, 0]}
-          edgeColor="#475569"
-          fillColor="#0f172a"
-          fillOpacity={0.14}
-          tempC={coolantThermalC}
-          selected={selectedPartId === 'engine_block'}
-          xrayMode={xrayMode}
-          clippingPlanes={clippingPlanes}
-        />
-        {/* Exterior Cast-Aluminum Stiffening Bulkhead Ribs between Cylinders (Merged into 1 draw call!) */}
-        <WireMesh geometry={geos.mergedBlockRibs} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.12} tempC={coolantThermalC} clippingPlanes={clippingPlanes} />
         {CYLINDER_X.map((cx, i) => (
           <group key={i}>
             <WireMesh
               geometry={geos.boreSleeve}
               position={[cx, 1.45, 0]}
-              edgeColor={faults.compressionLoss[i] > 0.35 ? '#ef4444' : '#38bdf8'}
-              fillColor="#1e293b"
-              fillOpacity={0.08}
+              edgeColor={faults.compressionLoss[i] > 0.35 ? '#ef4444' : '#94a3b8'}
+              fillColor="#334155"
+              fillOpacity={0.92}
+              metalness={0.86}
+              roughness={0.32}
               tempC={cylThermalC}
               faultLevel={faults.compressionLoss[i]}
               selected={selectedPartId === 'engine_block'}
@@ -884,63 +871,10 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
         )}
       </PartGroup>
 
-      {/* 3. SCULPTED 16V DOHC CYLINDER HEAD & TWIN-CAM VALVE COVER (Oil Filler Cap on Front-Left -X!) */}
-      <PartGroup partId="cylinder_head" badgeOffset={[0, 3.4, 0]} showBadgeWhenRealCase>
-        <WireMesh
-          geometry={geos.headBox}
-          position={[0, DECK_Y, 0]}
-          edgeColor="#60a5fa"
-          fillColor="#1e293b"
-          fillOpacity={0.14}
-          tempC={coolantThermalC + 6}
-          verifiedHealthy={realCaseMode}
-          selected={selectedPartId === 'cylinder_head'}
-          xrayMode={xrayMode}
-          clippingPlanes={clippingPlanes}
-        />
-        <WireMesh
-          geometry={geos.valveCover}
-          position={[0, HEAD_TOP_Y + 0.18, 0]}
-          edgeColor="#38bdf8"
-          fillColor="#0f172a"
-          fillOpacity={0.12}
-          tempC={coolantThermalC}
-          selected={selectedPartId === 'cylinder_head'}
-          xrayMode={xrayMode}
-          clippingPlanes={clippingPlanes}
-        />
-        <WireMesh
-          geometry={geos.oilCap}
-          position={[-0.95, HEAD_TOP_Y + 0.56, 0.34]}
-          edgeColor="#facc15"
-          fillColor="#422006"
-          fillOpacity={0.55}
-          clippingPlanes={clippingPlanes}
-        />
-      </PartGroup>
-
-      {/* 3B. NEW REAL BAY PART: 4x CERAMIC GLOW PLUGS & SINGLE COMMON METAL POWER BUSBAR ("СИЛОВАЯ ШИНА" c3ky4c_q1HA) */}
+      {/* 3B. LIVE GLOWING CERAMIC GLOW PLUG TIPS (Outer Head, Valve Cover, Oil Cap & Glow Busbar rendered by Studio CAD GLB!) */}
       <PartGroup partId="glow_plugs_busbar" badgeOffset={[0.18, DECK_Y + 0.95, 0.52]}>
         {CYLINDER_X.map((cx, i) => (
-          <group key={i} position={[cx + 0.18, DECK_Y + 0.26, 0.32]} rotation={[-0.38, 0, 0]}>
-            <WireMesh
-              geometry={geos.glowPlugBody}
-              edgeColor="#cbd5e1"
-              fillColor="#1e293b"
-              fillOpacity={0.48}
-              selected={selectedPartId === 'glow_plugs_busbar'}
-              xrayMode={xrayMode}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh
-              geometry={geos.glowNut}
-              position={[0, 0.34, 0]}
-              edgeColor="#fde047"
-              fillColor="#713f12"
-              fillOpacity={0.75}
-              selected={selectedPartId === 'glow_plugs_busbar'}
-              clippingPlanes={clippingPlanes}
-            />
+          <group key={i} position={[cx + 0.16, DECK_Y + 0.26, 0.32]} rotation={[-0.38, 0, 0]}>
             <mesh
               ref={(el) => {
                 glowTipRefs.current[i] = el;
@@ -957,16 +891,6 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
             </mesh>
           </group>
         ))}
-        {/* Single Flat Copper/Steel Power Busbar seated directly on all 4 Glow Plug M4 Terminal Nuts! */}
-        <WireMesh
-          geometry={geos.glowBusbar}
-          position={[0.18, 2.956, 0.446]}
-          edgeColor="#f59e0b"
-          fillColor="#92400e"
-          fillOpacity={0.76}
-          selected={selectedPartId === 'glow_plugs_busbar'}
-          clippingPlanes={clippingPlanes}
-        />
       </PartGroup>
 
       {/* 3C. GROUP A: MLS MULTI-LAYER STEEL HEAD GASKET + 16x ANIMATED ROLLER ROCKERS & 16x HLAs */}
@@ -1098,176 +1022,59 @@ export const MechanicalSubsystem: React.FC<MechanicalSubsystemProps> = React.mem
         />
         <WireMesh geometry={geos.chainGuideBar} position={[POS.timingChainX, 1.72, 0.48]} rotation={[0.08, 0, 0]} edgeColor="#e2e8f0" fillColor="#475569" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
         <WireMesh geometry={geos.chainGuideBar} position={[POS.timingChainX, 1.72, -0.48]} rotation={[-0.08, 0, 0]} edgeColor="#e2e8f0" fillColor="#475569" fillOpacity={0.55} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.chainTensioner} position={[POS.timingChainX, 1.95, -0.68]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#38bdf8" fillColor="#0c4a6e" fillOpacity={0.62} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.timingCoverPlate} position={[POS.timingChainX - 0.22, 0.0, 0]} edgeColor="#94a3b8" fillColor="#0f172a" fillOpacity={0.14} selected={selectedPartId === 'timing_chain'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, INTAKE_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, EXHAUST_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#fde047" fillOpacity={0.45} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.chainTensioner} position={[POS.timingChainX, 1.95, -0.68]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.92} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, INTAKE_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.94} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketBig} position={[POS.timingChainX, CAM_Y, EXHAUST_CAM_Z]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.94} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sprocketSmall} position={[POS.timingChainX, 0, 0]} rotation={[0, 0, Math.PI / 2]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.94} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 5B. GROUP A: 22mm AUTO BELT TENSIONER, RIBBED IDLER PULLEY & SCULPTED BELT-DRIVEN HYDRAULIC PAS PUMP (-X, PULLEYS AT X=-2.60) */}
-      <PartGroup partId="belt_tensioner_pas_pump" badgeOffset={[POS.pasPump[0] - 0.3, POS.pasPump[1] + 0.55, POS.pasPump[2]]}>
+      {/* 5B. LIVE SPINNING 6PK BELT TENSIONER & PAS PULLEYS AT X=-2.60 (Static Housings & Hydraulic Damper rendered by Studio CAD GLB!) */}
+      <PartGroup partId="belt_hydraulic_tensioner" suppressBadge>
         <group position={POS.beltTensioner}>
-          <WireMesh geometry={geos.tensionerBody} edgeColor="#94a3b8" fillColor="#334155" fillOpacity={0.68} selected={selectedPartId === 'belt_tensioner_pas_pump'} clippingPlanes={clippingPlanes} />
           <group ref={tensionerPulleyRef} position={[-2.6 - POS.beltTensioner[0], 0.18, 0.03]}>
-            <WireMesh geometry={geos.tensionerPulley} edgeColor="#fde047" fillColor="#1e293b" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.tensionerPulley} edgeColor="#94a3b8" fillColor="#1b2028" fillOpacity={0.96} metalness={0.86} roughness={0.28} clippingPlanes={clippingPlanes} />
           </group>
         </group>
+      </PartGroup>
+      <PartGroup partId="pas_pump" suppressBadge>
         <group position={POS.pasPump}>
-          <WireMesh geometry={geos.pasPumpBody} edgeColor="#38bdf8" fillColor="#0f172a" fillOpacity={0.62} selected={selectedPartId === 'belt_tensioner_pas_pump'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
           <group ref={pasPulleyRef} position={[-2.6 - POS.pasPump[0], 0, 0]}>
-            <WireMesh geometry={geos.pasPumpPulley} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.7} clippingPlanes={clippingPlanes} />
+            <WireMesh geometry={geos.pasPumpPulley} edgeColor="#94a3b8" fillColor="#1b2028" fillOpacity={0.96} metalness={0.86} roughness={0.28} clippingPlanes={clippingPlanes} />
           </group>
         </group>
       </PartGroup>
 
-      {/* 5C-1. DEDICATED PHOTO-VERIFIED MAP SENSOR (89421-20200) + WHITE INLINE GAS FILTER (90917-11036) RIGHT BESIDE EGR! */}
-      <PartGroup partId="map_sensor_filter" badgeOffset={[POS.mapSensor[0], POS.mapSensor[1] + 0.42, POS.mapSensor[2]]}>
-        <WireMesh
-          geometry={geos.sensorBoxBody}
-          position={POS.mapSensor}
-          edgeColor="#38bdf8"
-          fillColor="#0f172a"
-          fillOpacity={0.78}
-          selected={selectedPartId === 'map_sensor_filter'}
-          clippingPlanes={clippingPlanes}
-        />
-        {/* Iconic Cream/White Inline MAP Vacuum Gas Filter Drum (OEM 90917-11036, b3iAK_1553k 02:26!) */}
-        <WireMesh
-          geometry={geos.mapGasFilterDrum}
-          position={POS.mapGasFilter}
-          edgeColor="#fef3c7"
-          fillColor="#e7e5e4"
-          fillOpacity={0.86}
-          selected={selectedPartId === 'map_sensor_filter'}
-          clippingPlanes={clippingPlanes}
-        />
-        <WireMesh
-          geometry={geos.mapVacHose}
-          edgeColor="#64748b"
-          fillColor="#1e293b"
-          fillOpacity={0.82}
-          clippingPlanes={clippingPlanes}
-        />
-      </PartGroup>
-
-      {/* 5C-2. DEDICATED BROWN DENSO E-VRV VNT VACUUM REGULATING SOLENOID (25819-27050) + ECBV BYPASS VSV */}
-      <PartGroup partId="evrv_vacuum_solenoid" badgeOffset={[POS.evrvTurboSolenoid[0], POS.evrvTurboSolenoid[1] + 0.46, POS.evrvTurboSolenoid[2]]}>
-        <WireMesh
-          geometry={geos.vsvSolenoidBody}
-          position={POS.evrvTurboSolenoid}
-          edgeColor="#fb923c"
-          fillColor="#7c2d12"
-          fillOpacity={0.82}
-          faultLevel={faults.vacuumLeakRatio ?? 0}
-          selected={selectedPartId === 'evrv_vacuum_solenoid'}
-          clippingPlanes={clippingPlanes}
-        />
-        <WireMesh
-          geometry={geos.vsvSolenoidBody}
-          position={POS.ecbvEgrVsv}
-          edgeColor="#c084fc"
-          fillColor="#581c87"
-          fillOpacity={0.78}
-          selected={selectedPartId === 'evrv_vacuum_solenoid'}
-          clippingPlanes={clippingPlanes}
-        />
-      </PartGroup>
-
-      {/* 5C-3. SCULPTED OEM ENGINE-BAY SENSORS (CKP, CMP, ECT, IAT2, OIL PRESSURE SWITCH, FUEL TEMP) */}
-      <PartGroup partId="engine_bay_sensors" badgeOffset={[POS.ectSensor[0], POS.ectSensor[1] + 0.45, POS.ectSensor[2]]}>
-        {/* 1. CKP (Crankshaft Position Sensor 90919-05060 — lower -X block near crank pulsar gear) */}
+      {/* 5C-3. INTERNAL/BLOCK ENGINE SENSORS (CKP, CMP, IAT2, OIL PRESSURE SWITCH) */}
+      <PartGroup partId="engine_bay_sensors" badgeOffset={[POS.ckpSensor[0], POS.ckpSensor[1] + 0.45, POS.ckpSensor[2]]}>
         <group position={POS.ckpSensor} rotation={[Math.PI / 2, 0, 0]}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.94} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
         </group>
-        {/* 2. CMP (Camshaft Position Sensor 90919-05060 — +X rear cylinder head) */}
         <group position={POS.cmpSensor}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#22d3ee" fillColor="#0e7490" fillOpacity={0.8} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+          <WireMesh geometry={geos.sensorCylBody} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.94} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
         </group>
-        {/* 3. ECT (Engine Coolant Temperature Sensor 89422-33030 — -X water outlet) */}
-        <group position={POS.ectSensor} rotation={[0, 0, Math.PI / 2]}>
-          <WireMesh geometry={geos.sensorCylBody} edgeColor="#fb7185" fillColor="#881337" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        </group>
-        {/* 4. IAT #2 (Post-Intercooler Intake Air Temp Sensor 89424-60010 — intake manifold inlet) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.iat2Sensor} edgeColor="#7dd3fc" fillColor="#0284c7" fillOpacity={0.82} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 5. Oil Pressure Switch (83530-60020 — lower -X oil gallery near oil cooler) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.oilPressureSwitch} rotation={[Math.PI / 2, 0, 0]} edgeColor="#facc15" fillColor="#a16207" fillOpacity={0.84} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
-        {/* 6. Fuel Temperature Sensor (89454-20010 — on HP3 pump body) */}
-        <WireMesh geometry={geos.sensorCylBody} position={POS.fuelTempSensor} edgeColor="#4ade80" fillColor="#15803d" fillOpacity={0.84} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sensorCylBody} position={POS.iat2Sensor} edgeColor="#64748b" fillColor="#1e293b" fillOpacity={0.94} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.sensorCylBody} position={POS.oilPressureSwitch} rotation={[Math.PI / 2, 0, 0]} edgeColor="#d4af37" fillColor="#b45309" fillOpacity={0.94} selected={selectedPartId === 'engine_bay_sensors'} clippingPlanes={clippingPlanes} />
       </PartGroup>
 
-      {/* 6. ALTERNATOR (-X PASSENGER BELT SIDE) & 12V BATTERY + B31 (+X DRIVER CORNER!) */}
+      {/* 6. LIVE SPINNING ALTERNATOR OAD PULLEY & 6PK MULTI-RIBBED SERPENTINE BELT (Housings & Battery rendered by Studio CAD GLB!) */}
       {showChargingParts && (
-        <>
-          <PartGroup
-            partId="alternator"
-            badgeOffset={[POS.alternator[0], POS.alternator[1] + 0.72, POS.alternator[2]]}
-            showBadgeWhenRealCase
-            overrideFaultActive={chargingFaultActive}
-          >
-            <WireMesh
-              geometry={geos.altBody}
-              position={POS.alternator}
-              rotation={[0, 0, Math.PI / 2]}
-              edgeColor={chargingFaultActive ? '#ff2e4c' : '#22d3ee'}
-              fillColor={chargingFaultActive ? '#7f1d1d' : '#164e63'}
-              fillOpacity={chargingFaultActive ? 0.42 : 0.28}
-              faultLevel={altFaultLevel}
-              selected={selectedPartId === 'alternator'}
-              xrayMode={xrayMode}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh
-              geometry={geos.altEndCap}
-              position={[POS.alternator[0] + 0.36, POS.alternator[1], POS.alternator[2]]}
-              rotation={[0, 0, -Math.PI / 2]}
-              edgeColor={chargingFaultActive ? '#ff2e4c' : '#38bdf8'}
-              fillOpacity={0.35}
-              clippingPlanes={clippingPlanes}
-            />
-            <group ref={altPulleyRef} position={[-2.6, POS.alternator[1], POS.alternator[2]]}>
-              <WireMesh geometry={geos.altPulley} edgeColor="#fde047" fillColor="#334155" fillOpacity={0.66} clippingPlanes={clippingPlanes} />
-            </group>
-            <WireMesh geometry={geos.driveBelt} edgeColor="#94a3b8" fillColor="#0f172a" fillOpacity={0.72} clippingPlanes={clippingPlanes} />
-            {show3DBadges && !activeMicroCutaway && chargingFaultActive && (
-              <Html position={[POS.alternator[0], POS.alternator[1] - 0.62, POS.alternator[2] + 0.25]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-                <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #f87171', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
-                  ⚡ ALT {batteryVoltageV.toFixed(1)}V
-                </div>
-              </Html>
-            )}
-          </PartGroup>
-
-          <PartGroup
-            partId="battery_bus"
-            badgeOffset={[POS.battery[0], POS.battery[1] + 0.68, POS.battery[2]]}
-            showBadgeWhenRealCase
-            overrideFaultActive={chargingFaultActive}
-          >
-            <WireMesh
-              geometry={geos.batteryBox}
-              position={POS.battery}
-              edgeColor={chargingFaultActive ? '#f87171' : '#38bdf8'}
-              fillColor="#0f172a"
-              fillOpacity={0.34}
-              faultLevel={altFaultLevel * 0.85}
-              selected={selectedPartId === 'battery_bus'}
-              xrayMode={xrayMode}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh geometry={geos.battPost} position={[POS.battery[0] - 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#ef4444" fillColor="#ef4444" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
-            {/* B31 Hall-IC Battery Current (IB) & Temperature (THB) Sensor + 140A ALT Fuse Block */}
-            <WireMesh
-              geometry={geos.b31CurrentSensor}
-              position={[POS.battery[0] - 0.28, POS.battery[1] + 0.52, POS.battery[2] + 0.1]}
-              edgeColor="#fde047"
-              fillColor="#713f12"
-              fillOpacity={0.62}
-              clippingPlanes={clippingPlanes}
-            />
-            <WireMesh geometry={geos.battPost} position={[POS.battery[0] + 0.28, POS.battery[1] + 0.42, POS.battery[2]]} edgeColor="#94a3b8" fillColor="#475569" fillOpacity={0.75} clippingPlanes={clippingPlanes} />
-          </PartGroup>
-        </>
+        <PartGroup
+          partId="alternator"
+          badgeOffset={[POS.alternator[0], POS.alternator[1] + 0.72, POS.alternator[2]]}
+          suppressBadge
+        >
+          <group ref={altPulleyRef} position={[-2.6, POS.alternator[1], POS.alternator[2]]}>
+            <WireMesh geometry={geos.altPulley} edgeColor="#64748b" fillColor="#1b2028" fillOpacity={0.96} metalness={0.86} roughness={0.28} clippingPlanes={clippingPlanes} />
+          </group>
+          <WireMesh geometry={geos.driveBelt} edgeColor="#334155" fillColor="#14171c" fillOpacity={0.98} metalness={0.05} roughness={0.86} clippingPlanes={clippingPlanes} />
+          {show3DBadges && !activeMicroCutaway && chargingFaultActive && (
+            <Html position={[POS.alternator[0], POS.alternator[1] - 0.62, POS.alternator[2] + 0.25]} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+              <div style={{ background: 'rgba(153, 27, 27, 0.94)', border: '1px solid #f87171', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontSize: '9.5px', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                ⚡ ALT {batteryVoltageV.toFixed(1)}V
+              </div>
+            </Html>
+          )}
+        </PartGroup>
       )}
     </group>
   );

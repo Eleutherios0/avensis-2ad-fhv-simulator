@@ -1227,18 +1227,13 @@ export const ChassisSubsystem: React.FC<ChassisSubsystemProps> = React.memo(({ c
       </PartGroup>
 
       {/* =====================================================================
-          4. MASTER CYLINDER, ABS/VSC HYDRAULIC ACTUATOR BLOCK & 4-WHEEL BRAKE LINES
+          4. UNDERBODY 4-WHEEL BRAKE LINES (Master Cylinder, Advics ABS/VSC Block & 6 Engine-Bay Steel Lines rendered by Studio CAD GLB!)
          ===================================================================== */}
       <PartGroup partId="hydraulic_brake_system" badgeOffset={[POS.absHydraulicBlock[0], POS.absHydraulicBlock[1] + 0.65, POS.absHydraulicBlock[2]]}>
-        <WireMesh geometry={geos.masterCylinder} position={[POS.brakeBooster[0], POS.brakeBooster[1], POS.brakeBooster[2] + 0.45]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#f87171" fillColor="#7f1d1d" fillOpacity={0.72} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
-        <group position={POS.absHydraulicBlock}>
-          <WireMesh geometry={geos.absBlockBody} edgeColor="#ef4444" fillColor="#7f1d1d" fillOpacity={0.65} selected={selectedPartId === 'hydraulic_brake_system'} xrayMode={xrayMode} clippingPlanes={clippingPlanes} />
-          <WireMesh geometry={geos.absMotorCan} position={[0, 0, -0.52]} rotation={[Math.PI / 2, 0, 0]} edgeColor="#cbd5e1" fillColor="#334155" fillOpacity={0.7} clippingPlanes={clippingPlanes} />
-        </group>
-        <WireMesh geometry={geos.brakeLineFL} edgeColor="#f87171" fillColor="#991b1b" fillOpacity={0.62} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.brakeLineFR} edgeColor="#f87171" fillColor="#991b1b" fillOpacity={0.62} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.brakeLineRL} edgeColor="#f87171" fillColor="#991b1b" fillOpacity={0.62} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
-        <WireMesh geometry={geos.brakeLineRR} edgeColor="#f87171" fillColor="#991b1b" fillOpacity={0.62} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.brakeLineFL} edgeColor="#64748b" fillColor="#4d533c" fillOpacity={0.92} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.brakeLineFR} edgeColor="#64748b" fillColor="#4d533c" fillOpacity={0.92} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.brakeLineRL} edgeColor="#64748b" fillColor="#4d533c" fillOpacity={0.92} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
+        <WireMesh geometry={geos.brakeLineRR} edgeColor="#64748b" fillColor="#4d533c" fillOpacity={0.92} selected={selectedPartId === 'hydraulic_brake_system'} clippingPlanes={clippingPlanes} />
       </PartGroup>
     </group>
   );
